@@ -185,21 +185,21 @@ export default function Hero3DCoin() {
             />
           ))}
 
-          {/* Front Face: Single Clean Circular Face (Only One Circle matching reference) */}
+          {/* Front Face: Clean Coin Face with pure '3' mark (circle removed) */}
           <div className="hero-3d-coin__face hero-3d-coin__face--front">
             <img
-              src="/assets/blck-monogram.png"
-              alt="BLCK Logo"
+              src="/assets/blck-coin-mark.png"
+              alt="BLCK 3"
               className="hero-3d-coin__logo"
               draggable="false"
             />
           </div>
 
-          {/* Back Face: Single Clean Circular Face */}
+          {/* Back Face: Clean Coin Face with pure '3' mark (circle removed) */}
           <div className="hero-3d-coin__face hero-3d-coin__face--back">
             <img
-              src="/assets/blck-monogram.png"
-              alt="BLCK Logo"
+              src="/assets/blck-coin-mark.png"
+              alt="BLCK 3"
               className="hero-3d-coin__logo"
               draggable="false"
             />

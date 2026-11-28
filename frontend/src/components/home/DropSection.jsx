@@ -4,28 +4,25 @@ import {
   ArrowUpRight,
   Bookmark,
   Check,
-  Layers,
   Package,
-  ShoppingBag,
+  ShoppingCart,
   Sparkles,
   Truck,
 } from 'lucide-react';
 import { products } from '../../data/products.js';
 import { useCart } from '../../context/CartContext.jsx';
-import { formatINR } from '../../utils/currency.js';
 import toast from 'react-hot-toast';
 
 export default function DropSection() {
-  const { addItem } = useCart();
-  const [activeSockIndex, setActiveSockIndex] = useState(0);
+  const { addToCart, setDrawerOpen } = useCart();
   const [bookmarked, setBookmarked] = useState(false);
   const [added, setAdded] = useState(false);
 
   // The 3 signature sock pairs in this single bundle card
   const trioSocks = [
-    products[0], // Teal Monster
-    products[1], // Tejas Crimson
-    products[2], // Night Market Black
+    products[0], // Padres Crew
+    products[1], // Wisco Crew
+    products[2], // Tejas Crew
   ];
 
   const bundlePrice = 1999;
@@ -33,9 +30,10 @@ export default function DropSection() {
   const savings = originalPrice - bundlePrice;
 
   const handleAddBundle = () => {
-    trioSocks.forEach((p) => addItem(p.id, 'One Size', 1));
+    trioSocks.forEach((p) => addToCart(p, 'One Size', 1));
     setAdded(true);
-    toast.success('3-Pair Pack added to your bag!', {
+    setDrawerOpen(true);
+    toast.success('3-Pair Trio Bundle added to your cart!', {
       duration: 3000,
       icon: '🧦',
     });
@@ -52,253 +50,172 @@ export default function DropSection() {
   };
 
   return (
-    <section className="py-16 md:py-24 bg-[#f4f4f0] border-t border-b border-[#e5e5df]" id="signature-trio">
-      <div className="max-w-[1460px] w-[calc(100%-40px)] md:w-[calc(100%-80px)] mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-
-          {/* ============================================================ */}
-          {/* LEFT COLUMN: TEXT CONTENT & BUNDLE VALUE STORY               */}
-          {/* ============================================================ */}
-          <div className="lg:col-span-6 flex flex-col justify-center">
-            {/* Eyebrow Pill */}
-            <div className="flex items-center gap-2 mb-3">
-              <span className="inline-flex items-center gap-1.5 bg-black text-white text-[10px] font-mono font-bold tracking-widest px-2.5 py-1 rounded uppercase">
-                <Layers size={12} className="text-[#028f99]" />
-                01 / SIGNATURE TRIO
+    <section
+      className="relative w-full pb-14 sm:pb-18 md:pb-20 bg-[#7CC5BE] text-[#04161d] font-sans overflow-hidden"
+      id="signature-trio"
+    >
+      <div className="w-full max-w-[1720px] mx-auto px-3 sm:px-5 md:px-8 relative z-10">
+        {/* Full-Width Trio Collection Card (Same style as the 3 collection cards above) */}
+        <div className="group relative bg-[#09373f]/95 border border-[#165863]/60 hover:border-[#7CC5BE]/50 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 backdrop-blur-md transition-all duration-300 shadow-[0_20px_50px_rgba(4,29,35,0.35)] overflow-hidden">
+          {/* Card Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-white/15 mb-6">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#7CC5BE] text-[#09373f] font-sans font-black text-xs shadow-[0_0_12px_rgba(124,197,190,0.45)]">
+                04
               </span>
-              <span className="text-[11px] font-mono text-[#028f99] font-bold tracking-wider uppercase bg-[#028f99]/10 px-2 py-0.5 rounded">
-                SAVE ₹{savings}
-              </span>
-            </div>
-
-            {/* Main Headline */}
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-bold tracking-tight text-neutral-900 m-0 leading-[1.05] mb-5">
-              THE 3-PAIR <br />
-              <em className="text-neutral-900 font-medium italic">COLLECTION.</em>
-            </h2>
-
-            {/* Narrative / Description */}
-            <p className="text-neutral-600 text-sm md:text-base leading-relaxed mb-6 font-normal max-w-[540px]">
-              Engineered for the daily rotation. One curated card featuring our three
-              inaugural designs — <strong>Teal Monster</strong>, <strong>Tejas Crimson</strong>, and{' '}
-              <strong>Night Market Skate Crew</strong>. Premium combed cotton with stay-up arch compression.
-            </p>
-
-            {/* 3 Items Breakdown Mini-List */}
-            <div className="bg-white border border-[#e5e5df] rounded-xl p-4 sm:p-5 mb-6 shadow-xs max-w-[540px]">
-              <span className="text-[10px] font-mono tracking-widest uppercase text-neutral-400 block mb-3 font-bold">
-                WHAT'S IN THE PACK (3 ITEMS):
-              </span>
-              <div className="space-y-2.5">
-                {trioSocks.map((sock, i) => (
-                  <div
-                    key={sock.id}
-                    onMouseEnter={() => setActiveSockIndex(i)}
-                    className={`flex items-center justify-between p-2 rounded-lg transition-colors cursor-pointer ${activeSockIndex === i ? 'bg-[#f4f4f0]' : 'hover:bg-[#fafaf7]'
-                      }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-5 h-5 rounded-full bg-neutral-900 text-white font-mono text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                        {i + 1}
-                      </span>
-                      <div>
-                        <strong className="text-xs sm:text-sm font-bold text-neutral-900 block tracking-tight">
-                          {sock.name}
-                        </strong>
-                        <span className="text-[11px] text-neutral-500 font-mono">
-                          {sock.color}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-xs font-mono font-bold text-neutral-800">
-                      {formatINR(sock.samplePrice)}
-                    </span>
-                  </div>
-                ))}
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="text-lg sm:text-2xl md:text-3xl font-extrabold uppercase tracking-tight text-white m-0 font-sans">
+                    THE 3-PAIR COLLECTION
+                  </h3>
+                  <span className="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full bg-[#7CC5BE]/20 text-[#7CC5BE] border border-[#7CC5BE]/30 tracking-wide">
+                    3-PACK BUNDLE
+                  </span>
+                  <span className="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tracking-wide">
+                    SAVE ₹{savings}
+                  </span>
+                </div>
+                <p className="text-[#7CC5BE]/80 text-[11px] sm:text-xs font-sans mt-0.5 mb-0 font-medium">
+                  Signature Trio Pack — Curated daily rotation featuring Padres Crew, Wisco Crew, and Tejas Crew
+                </p>
               </div>
             </div>
 
-            {/* Price & CTA Block */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6 max-w-[540px]">
-              <div className="font-mono">
-                <span className="text-xs uppercase text-neutral-400 block tracking-wider">
-                  BUNDLE PRICE (3 PAIRS)
-                </span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl md:text-4xl font-bold text-neutral-900 leading-none">
-                    {formatINR(bundlePrice)}
+            {/* Header Right Action */}
+            <div className="flex items-center gap-2 sm:gap-3 self-end sm:self-center">
+              <button
+                type="button"
+                onClick={handleBookmark}
+                className={`p-2 rounded-full border transition-all cursor-pointer ${
+                  bookmarked
+                    ? 'bg-[#7CC5BE] border-[#7CC5BE] text-[#09373f]'
+                    : 'border-white/20 bg-black/20 hover:bg-white/20 text-white'
+                }`}
+                aria-label={bookmarked ? 'Remove from wishlist' : 'Save to wishlist'}
+                title="Bookmark Trio Pack"
+              >
+                <Bookmark size={14} fill={bookmarked ? 'currentColor' : 'none'} strokeWidth={2.5} />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleAddBundle}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#7CC5BE] hover:bg-white text-[#09373f] hover:text-black text-[11px] font-sans font-black uppercase tracking-wider transition-all duration-300 shadow-md cursor-pointer"
+              >
+                {added ? (
+                  <>
+                    <Check size={14} strokeWidth={3} />
+                    <span>3 PAIRS IN CART!</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart size={14} strokeWidth={2.5} />
+                    <span>ADD TRIO · ₹{bundlePrice}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* 3 Socks Display (Identical Height & Width as Cards Above) */}
+          <div className="flex flex-wrap sm:flex-nowrap items-stretch justify-center gap-4 sm:gap-6 my-4 sm:my-6">
+            {trioSocks.map((product, idx) => (
+              <div
+                key={product.id}
+                className="group/item relative flex-1 min-w-[200px] max-w-[320px] bg-[#052429]/90 hover:bg-[#072d34] border border-[#14606c]/40 hover:border-[#7CC5BE] p-3 sm:p-4 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 shadow-md rounded-xl"
+              >
+                {/* 1:1 Aspect Ratio Square Image Box */}
+                <Link
+                  to={`/product/${product.slug}`}
+                  className="block relative w-full aspect-square bg-[#fcfcfc] rounded-lg overflow-hidden p-3 mb-3 shadow-sm"
+                >
+                  <span className="absolute top-2 left-2 z-10 text-[8.5px] font-sans font-bold px-1.5 py-0.5 rounded bg-[#09373f]/90 text-white backdrop-blur-sm border border-white/10 tracking-wider">
+                    PAIR 0{idx + 1} // {product.sku}
                   </span>
-                  <span className="text-sm text-neutral-400 line-through">
-                    {formatINR(originalPrice)}
-                  </span>
+
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="w-full h-full object-contain group-hover/item:scale-108 transition-transform duration-500"
+                    loading="lazy"
+                  />
+                </Link>
+
+                {/* Product Info */}
+                <div className="flex flex-col justify-between min-h-[68px] gap-1 font-sans">
+                  <div>
+                    <Link
+                      to={`/product/${product.slug}`}
+                      className="text-sm font-bold text-white tracking-tight hover:text-[#7CC5BE] transition-colors line-clamp-1 block font-sans"
+                      title={product.name}
+                    >
+                      {product.name}
+                    </Link>
+
+                    <span className="text-[11px] font-sans text-[#7CC5BE]/75 line-clamp-1 block font-medium">
+                      {product.color}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10 mt-1 font-sans">
+                    <span className="text-xs text-white/50 uppercase tracking-wider font-semibold">
+                      INCLUDED IN PACK
+                    </span>
+                    <span className="text-xs font-extrabold text-white">
+                      ₹{product.samplePrice}
+                    </span>
+                  </div>
                 </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Bundle Footer Banner & Value Summary */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 border-t border-white/15 mt-5">
+            <div className="flex items-center gap-4 text-xs font-sans text-white/80 flex-wrap">
+              <span className="flex items-center gap-1.5">
+                <Truck size={14} className="text-[#7CC5BE]" />
+                <span>FREE EXPRESS SHIPPING</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Package size={14} className="text-[#7CC5BE]" />
+                <span>SIGNATURE COMMEMORATIVE TRIO BOX</span>
+              </span>
+              <span className="flex items-center gap-1.5 text-emerald-300 font-bold">
+                <Sparkles size={14} />
+                <span>SAVE ₹{savings} ON THE PACK</span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <span className="text-[10px] uppercase text-white/50 block tracking-wider font-medium">
+                  BUNDLE VALUE ₹{originalPrice}
+                </span>
+                <span className="text-base sm:text-lg font-black text-white">
+                  ₹{bundlePrice}
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={handleAddBundle}
-                className={`flex-1 min-h-[50px] px-6 py-3.5 rounded-lg font-bold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 shadow-sm ${added
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#111] hover:bg-[#028f99] text-white hover:shadow-md'
-                  }`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#7CC5BE] hover:bg-white text-[#09373f] hover:text-black text-xs font-sans font-black uppercase tracking-wider transition-all duration-300 shadow-md cursor-pointer"
               >
                 {added ? (
                   <>
-                    <Check size={16} />
-                    <span>3 PAIRS IN YOUR BAG!</span>
+                    <Check size={14} strokeWidth={3} />
+                    <span>3 PAIRS IN CART!</span>
                   </>
                 ) : (
                   <>
-                    <ShoppingBag size={16} />
-                    <span>ADD 3-PAIR PACK TO BAG</span>
+                    <ShoppingCart size={14} strokeWidth={2.5} />
+                    <span>ADD ALL 3 PAIRS TO BAG · ₹{bundlePrice}</span>
                   </>
                 )}
               </button>
             </div>
-
-            {/* Badges & Secondary links */}
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-mono text-neutral-500 pt-3 border-t border-[#deded8] max-w-[540px]">
-              <span className="flex items-center gap-1.5 text-neutral-700">
-                <Truck size={14} className="text-[#028f99]" /> FREE SHIPPING ACROSS INDIA
-              </span>
-              <span className="flex items-center gap-1.5 text-neutral-700">
-                <Package size={14} className="text-[#028f99]" /> COLLECTOR TRIO PACKAGING
-              </span>
-              <Link
-                to="/collections"
-                className="text-neutral-900 font-bold hover:text-[#028f99] flex items-center gap-1 ml-auto"
-              >
-                VIEW ALL DROP <ArrowUpRight size={13} />
-              </Link>
-            </div>
           </div>
-
-          {/* ============================================================ */}
-          {/* RIGHT COLUMN: SINGLE CARD WITH ALL 3 SOCKS TOGETHER         */}
-          {/* ============================================================ */}
-          <div className="lg:col-span-6 flex justify-center">
-            <article className="group relative w-full max-w-[560px] bg-white rounded-2xl p-4 sm:p-6 border border-[#e5e5df] shadow-md hover:shadow-xl transition-all">
-
-              {/* Card Top Badges & Bookmark */}
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="bg-[#111] text-white text-[10px] font-bold font-mono tracking-wider px-2.5 py-1 rounded uppercase flex items-center gap-1">
-                    <Sparkles size={12} className="text-[#028f99]" />
-                    3-PACK BUNDLE
-                  </span>
-                  <span className="bg-[#028f99]/10 text-[#028f99] text-[10px] font-bold font-mono tracking-wider px-2 py-0.5 rounded uppercase">
-                    3 ITEMS INCLUDED
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleBookmark}
-                  className={`p-2 rounded-full transition-all ${bookmarked
-                      ? 'bg-black text-white'
-                      : 'bg-[#f4f4f0] text-neutral-700 hover:bg-neutral-200'
-                    }`}
-                  aria-label={bookmarked ? 'Remove from wishlist' : 'Save to wishlist'}
-                >
-                  <Bookmark size={15} fill={bookmarked ? 'currentColor' : 'none'} strokeWidth={2} />
-                </button>
-              </div>
-
-              {/* CARD MEDIA STAGE: ALL 3 SOCKS SIDE-BY-SIDE INSIDE THIS ONE CARD */}
-              <div className="relative aspect-[4/3.4] sm:aspect-[4/3.2] w-full bg-[#f7f7f4] rounded-xl overflow-hidden border border-[#eaeae4] p-3 sm:p-6 flex items-end justify-center">
-                {/* Background subtle watermark logo */}
-                <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none select-none">
-                  <span className="font-extrabold text-[120px] font-mono tracking-tighter">
-                    BLCK
-                  </span>
-                </div>
-
-                {/* 3 Socks Trio Display standing together */}
-                <div className="relative w-full h-full grid grid-cols-3 gap-2 sm:gap-3 items-end justify-items-center z-10">
-                  {trioSocks.map((sock, idx) => {
-                    const isHovered = activeSockIndex === idx;
-                    return (
-                      <Link
-                        key={sock.id}
-                        to={`/product/${sock.slug}`}
-                        onMouseEnter={() => setActiveSockIndex(idx)}
-                        className={`group/sock flex flex-col items-center justify-end h-full w-full transition-all duration-300 ${isHovered
-                            ? 'scale-105 -translate-y-2 z-20'
-                            : 'opacity-90 hover:opacity-100'
-                          }`}
-                      >
-                        {/* Individual Sock Image */}
-                        <div className="w-full flex-1 flex items-center justify-center p-1 sm:p-2">
-                          <img
-                            src={sock.image}
-                            alt={sock.name}
-                            className="max-h-[220px] sm:max-h-[260px] md:max-h-[280px] w-auto object-contain filter drop-shadow-md transition-transform duration-300"
-                          />
-                        </div>
-
-                        {/* Sock mini tag at bottom of each sock */}
-                        <div
-                          className={`mt-1 px-2 py-1 rounded text-[10px] font-mono font-bold tracking-wider uppercase text-center transition-all ${isHovered
-                              ? 'bg-[#111] text-white shadow-xs'
-                              : 'bg-white/80 text-neutral-700 border border-neutral-200'
-                            }`}
-                        >
-                          PAIR 0{idx + 1}
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-
-                {/* Quick Add Overlay inside the card on hover */}
-                <div className="absolute inset-x-4 bottom-4 z-20 translate-y-14 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-                  <button
-                    type="button"
-                    onClick={handleAddBundle}
-                    className="w-full bg-[#111] hover:bg-[#028f99] text-white text-xs font-bold tracking-wider py-3 px-4 rounded-lg flex items-center justify-center gap-2 shadow-xl transition-colors uppercase font-mono"
-                  >
-                    <ShoppingBag size={15} />
-                    <span>ADD ALL 3 PAIRS TO BAG · {formatINR(bundlePrice)}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* CARD DETAILS BELOW IMAGE */}
-              <div className="pt-4 pb-1">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-base sm:text-lg font-bold tracking-tight text-neutral-900 m-0">
-                      BLCK / SIGNATURE TRIO PACK (3 PAIRS)
-                    </h3>
-                    <p className="text-xs text-neutral-500 font-mono mt-0.5">
-                      Includes Teal Monster · Tejas Crimson · Night Market Skate Crew
-                    </p>
-                  </div>
-
-                  <div className="text-right flex-shrink-0 font-mono">
-                    <span className="text-base sm:text-lg font-bold text-neutral-900 block leading-tight">
-                      {formatINR(bundlePrice)}
-                    </span>
-                    <span className="text-[11px] text-neutral-400 line-through block">
-                      {formatINR(originalPrice)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Active sock indicator pill bar */}
-                <div className="mt-3.5 pt-3 border-t border-[#f0f0ea] flex items-center justify-between text-xs font-mono">
-                  <span className="text-neutral-400 text-[11px]">
-                    HOVERED PAIR:
-                  </span>
-                  <span className="text-[#028f99] font-bold text-[11px] uppercase tracking-wider">
-                    {trioSocks[activeSockIndex].name} ({trioSocks[activeSockIndex].color})
-                  </span>
-                </div>
-              </div>
-
-            </article>
-          </div>
-
         </div>
       </div>
     </section>

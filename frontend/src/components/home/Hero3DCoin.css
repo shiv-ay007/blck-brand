@@ -79,16 +79,17 @@
   border-radius: 50%;
   background: radial-gradient(
     circle at 50% 50%,
-    #56585d 0%,
-    #4a4c51 70%,
-    #3b3d42 100%
+    #0aa8a8 0%,
+    #068F8F 55%,
+    #046d6d 82%,
+    #024747 100%
   );
-  border: 1px solid #5d6066;
-  box-shadow: 0 0 1px rgba(0, 0, 0, 0.5);
+  border: 1px solid #0dc4c4;
+  box-shadow: 0 0 1px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 
-/* Front & Back Faces - Pure Clean Single Circle (Only One Circle, No Nested Rings) */
+/* Front & Back Faces - Luxury Metallic #068F8F Coin with High-End Studio Shimmer */
 .hero-3d-coin__face {
   position: absolute;
   inset: 0;
@@ -100,15 +101,16 @@
   border: none;
   background: radial-gradient(
     circle at 34% 28%,
-    #c4c6cb 0%,
-    #a6a9ae 40%,
-    #919499 80%,
-    #84878c 100%
+    #25f0f0 0%,
+    #0cc2c2 28%,
+    #068F8F 62%,
+    #047070 85%,
+    #024a4a 100%
   );
   box-shadow:
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.55),
-    inset 0 -2.5px 4px rgba(0, 0, 0, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.4);
+    inset 0 2px 3.5px rgba(255, 255, 255, 0.7),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.45),
+    0 4px 12px rgba(6, 143, 143, 0.4);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -121,13 +123,13 @@
   transform: translateZ(-7.5px) rotateY(180deg);
 }
 
-/* Clean Carved/Debossed Emblem directly on the single circular face */
+/* Clean Carved/Debossed Emblem directly on the single circular face (Circle Removed) */
 .hero-3d-coin__logo {
-  width: 66%;
-  height: 66%;
+  width: 65%;
+  height: 65%;
   object-fit: contain;
-  opacity: 0.88;
-  filter: drop-shadow(0 2px 1.5px rgba(255, 255, 255, 0.45)) drop-shadow(0 -1.5px 2px rgba(0, 0, 0, 0.65));
+  opacity: 0.95;
+  filter: drop-shadow(0 2px 1.5px rgba(255, 255, 255, 0.6)) drop-shadow(0 -2px 2.5px rgba(0, 0, 0, 0.7));
   pointer-events: none;
   user-select: none;
 }

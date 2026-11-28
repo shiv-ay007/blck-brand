@@ -12,23 +12,6 @@ export default function HeroBridgeSection() {
 
   return (
     <div className="w-full bg-[#f7f7f4]">
-      {/* Top dark ticker strip matching hero bottom */}
-      <div className="w-full bg-[#040d12] h-12 overflow-hidden flex items-center">
-        <div className="flex w-max animate-[ticker_28s_linear_infinite]">
-          {Array.from({ length: 8 }, (_, i) => (
-            <span
-              key={i}
-              className="text-white/60 text-[11px] font-bold font-mono tracking-[0.16em] uppercase flex items-center gap-3 px-4 whitespace-nowrap"
-            >
-              <span>BLCK IS A STATE OF MIND</span>
-              <span className="text-[#028f99] text-base">✳</span>
-              <span>NOT HERE TO FIT IN</span>
-              <span className="text-[#028f99] text-base">✳</span>
-            </span>
-          ))}
-        </div>
-      </div>
-
       {/* 4 Stats Grid in Pure Tailwind */}
       <div className="max-w-[1460px] w-[calc(100%-40px)] md:w-[calc(100%-80px)] mx-auto border-b border-[#deded8]">
         <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#deded8]">

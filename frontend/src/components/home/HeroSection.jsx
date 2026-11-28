@@ -6,9 +6,9 @@ import './HeroSection.css';
 
 function getHeroVideoSrc() {
   if (typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches) {
-    return '/assets/blck-hero-mobile.mp4';
+    return '/assets/blck-hero-mobile-teal.mp4';
   }
-  return '/assets/blck-hero-desktop.mp4';
+  return '/assets/blck-hero-desktop-teal.mp4';
 }
 
 /**
@@ -20,7 +20,7 @@ export default function HeroSection() {
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 760px)');
     const updateVideoSrc = () => {
-      setVideoSrc(mediaQuery.matches ? '/assets/blck-hero-mobile.mp4' : '/assets/blck-hero-desktop.mp4');
+      setVideoSrc(mediaQuery.matches ? '/assets/blck-hero-mobile-teal.mp4' : '/assets/blck-hero-desktop-teal.mp4');
     };
 
     updateVideoSrc();
