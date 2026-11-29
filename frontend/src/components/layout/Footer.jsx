@@ -58,7 +58,7 @@ export default function Footer() {
           <a href="https://wa.me/919899733351" target="_blank" rel="noreferrer">
             WhatsApp: +91 98997 33351 <ArrowUpRight size={12}/>
           </a>
-          <span>New Delhi, India</span>
+          <span> India</span>
         </div>
       </div>
       <div className="shell footer__bottom">
