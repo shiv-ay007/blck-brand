@@ -1,121 +1,103 @@
-import { useState } from 'react';
-import { ArrowUpRight, ArrowRight, Sparkles, MessageCircle, ShieldCheck } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { ArrowUpRight, MessageCircle, Sparkles, ShieldCheck, Zap, Instagram, Package, Gift } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function CommunitySection() {
-  const [email, setEmail] = useState('');
-  const [joined, setJoined] = useState(false);
-
-  const handleJoin = (e) => {
-    e.preventDefault();
-    if (email.trim()) {
-      setJoined(true);
-      toast.success('Welcome to the BLCK Drop Squad! VIP access confirmed.', {
-        duration: 3500,
-        icon: '⚡',
-      });
-      setEmail('');
-    }
-  };
-
   return (
-    <section className="py-8 pb-16 md:py-12 md:pb-20 bg-[#f7f7f4]">
-      <div className="max-w-[1460px] w-[calc(100%-40px)] md:w-[calc(100%-80px)] mx-auto">
-        <div className="relative overflow-hidden bg-[#040d12] text-white rounded-3xl p-7 sm:p-10 md:p-14 lg:p-16 border border-white/10 shadow-2xl">
-          {/* Ambient Streetwear Glow Accents */}
-          <div className="absolute top-0 right-0 w-[420px] h-[420px] bg-[#028f99]/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-10 -left-10 w-72 h-72 bg-[#028f99]/10 rounded-full blur-2xl pointer-events-none" />
+    <section className="relative w-full py-16 sm:py-20 md:py-24 bg-[#041a20] text-white font-sans overflow-hidden border-t border-[#0f4a54]">
+      {/* Ambient Radial Lights in Signature Teal */}
+      <div
+        className="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-[#7CC5BE]/10 rounded-full blur-[140px] pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute -bottom-32 right-1/4 w-[500px] h-[500px] bg-[#068F8F]/15 rounded-full blur-[140px] pointer-events-none"
+        aria-hidden="true"
+      />
 
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Headline, Concept & Perks */}
-            <div className="lg:col-span-7">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 bg-[#028f99]/20 border border-[#028f99]/40 text-[#028f99] text-[10px] sm:text-[11px] font-mono font-bold tracking-widest px-3 py-1 rounded-full uppercase">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#028f99] animate-pulse" />
-                  03 / BLCK DROP SQUAD · VIP ACCESS
-                </span>
-              </div>
-
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight font-heading text-white leading-[0.95] mb-4">
-                STAY IN<br />
-                <span className="text-[#028f99] italic font-serif">THE LOOP.</span>
-              </h2>
-
-              <p className="text-white/70 text-sm sm:text-base max-w-[480px] leading-relaxed mb-6 font-sans">
-                Never miss an exclusive release. Get direct alerts for limited capsule drops, private restocks, and members-only secret perks before items sell out.
-              </p>
-
-              {/* VIP Perks Pills */}
-              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-xs font-mono">
-                <span className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white/80">
-                  ⚡ 1-Hour Early Access
-                </span>
-                <span className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white/80">
-                  📦 Secret Capsule Restocks
-                </span>
-                <span className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white/80">
-                  🎁 Private Community Drops
-                </span>
-              </div>
+      <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 md:px-8 relative z-10">
+        
+        {/* Full-width seamless grid layout (No floating box cards!) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+          
+          {/* Left Column: Heading & VIP Perks */}
+          <div className="lg:col-span-7">
+            {/* VIP Eyebrow Badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#7CC5BE]/15 border border-[#7CC5BE]/30 text-[#7CC5BE] text-xs font-bold uppercase tracking-widest mb-4">
+              <span className="w-2 h-2 rounded-full bg-[#7CC5BE] animate-ping" />
+              03 // BLCK Drop Squad · VIP Access
             </div>
 
-            {/* Right Column: Interactive Connect Box */}
-            <div className="lg:col-span-5 bg-white/5 border border-white/10 rounded-2xl p-6 sm:p-8 backdrop-blur-md flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-1.5">
-                  <Sparkles size={16} className="text-[#028f99]" />
-                  <h3 className="text-sm sm:text-base font-bold font-heading uppercase text-white tracking-wider">
-                    Join The Inner Circle
-                  </h3>
-                </div>
-                <p className="text-xs text-white/60 mb-5 font-sans leading-relaxed">
-                  Connect directly with the BLCK team on WhatsApp for instant release drops and private assistance.
-                </p>
+            {/* Giant Title */}
+            <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.05] mb-4 font-sans">
+              STAY IN <span className="text-[#7CC5BE]">THE LOOP.</span>
+            </h2>
 
-                {/* Primary WhatsApp VIP CTA */}
-                <a
-                  href="https://wa.me/919899733351?text=Hi%20BLCK%2C%20please%20keep%20me%20updated%20about%20new%20drops."
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full py-3.5 px-5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-black font-bold font-mono tracking-wider text-xs sm:text-sm uppercase flex items-center justify-center gap-2.5 transition-all shadow-lg hover:shadow-[#25D366]/25 hover:scale-[1.02] active:scale-95 no-underline mb-4"
-                >
-                  <MessageCircle size={17} strokeWidth={2.5} />
-                  <span>CONNECT ON WHATSAPP</span>
-                  <ArrowUpRight size={16} strokeWidth={2.5} />
-                </a>
+            {/* Description */}
+            <p className="text-white/70 text-sm sm:text-base max-w-xl leading-relaxed mb-8 font-sans">
+              Never miss an exclusive release. Get direct alerts for limited capsule drops, private restocks, and members-only secret perks before items sell out.
+            </p>
 
-                {/* Quick Email Drop Alert Form */}
-                <form onSubmit={handleJoin} className="space-y-2">
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="ENTER YOUR EMAIL..."
-                      className="flex-1 px-4 py-2.5 bg-black/40 border border-white/15 rounded-xl text-white text-xs font-mono placeholder-white/30 focus:outline-none focus:border-[#028f99] focus:ring-1 focus:ring-[#028f99]"
-                    />
-                    <button
-                      type="submit"
-                      className="py-2.5 px-4 bg-white hover:bg-neutral-200 text-black font-bold font-mono text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <span>JOIN VIP</span>
-                      <ArrowRight size={13} />
-                    </button>
-                  </div>
-                </form>
+            {/* VIP Perks Pill Badges */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs sm:text-[13px] font-sans">
+              <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white/90 backdrop-blur-sm">
+                <Zap size={14} className="text-[#7CC5BE]" />
+                1-Hour Early Access
+              </span>
+              <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white/90 backdrop-blur-sm">
+                <Package size={14} className="text-[#7CC5BE]" />
+                Secret Capsule Restocks
+              </span>
+              <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white/90 backdrop-blur-sm">
+                <Gift size={14} className="text-[#7CC5BE]" />
+                Private Community Drops
+              </span>
+            </div>
+          </div>
+
+          {/* Right Column: Sleek Direct WhatsApp VIP Connect */}
+          <div className="lg:col-span-5 flex flex-col justify-center">
+            <div className="p-6 sm:p-8 rounded-2xl bg-[#09373f]/60 border border-[#165863] backdrop-blur-md shadow-2xl relative overflow-hidden group">
+              {/* Subtle Light Reflection Swipe */}
+              <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none" />
+
+              <div className="flex items-center gap-2.5 mb-2">
+                <Sparkles size={18} className="text-[#7CC5BE]" />
+                <h3 className="text-base sm:text-lg font-extrabold uppercase text-white tracking-wider font-sans">
+                  Join The Inner Circle
+                </h3>
               </div>
 
-              <div className="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-white/40">
-                <span className="flex items-center gap-1">
-                  <ShieldCheck size={13} className="text-emerald-400" />
-                  <span>NEW DELHI STUDIO</span>
+              <p className="text-xs sm:text-sm text-white/65 mb-6 font-sans leading-relaxed">
+                Connect directly with the BLCK design studio on WhatsApp for instant drop alerts, priority sizing help, and private VIP access.
+              </p>
+
+              {/* High-Contrast WhatsApp CTA Button */}
+              <a
+                href="https://wa.me/919899733351?text=Hi%20BLCK%2C%20please%20add%20me%20to%20the%20VIP%20Drop%20Squad."
+                target="_blank"
+                rel="noreferrer"
+                className="w-full py-4 px-6 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-black font-extrabold tracking-wider text-xs sm:text-sm uppercase flex items-center justify-center gap-2.5 transition-all shadow-[0_10px_25px_rgba(37,211,102,0.3)] hover:shadow-[0_12px_30px_rgba(37,211,102,0.45)] hover:scale-[1.02] active:scale-98 no-underline"
+              >
+                <MessageCircle size={19} strokeWidth={2.5} />
+                <span>Connect on WhatsApp</span>
+                <ArrowUpRight size={17} strokeWidth={2.5} />
+              </a>
+
+              {/* Secondary Community Link */}
+              <div className="mt-4 flex items-center justify-between pt-4 border-t border-white/10 text-xs text-white/50 font-sans">
+                <span className="flex items-center gap-1.5 text-white/70">
+                  <ShieldCheck size={14} className="text-[#7CC5BE]" />
+                  India Studio
                 </span>
-                <span className="text-[#028f99] font-bold">100% INDEPENDENT</span>
+                <span className="text-[#7CC5BE] font-bold tracking-wider uppercase text-[11px]">
+                  ● 100% Independent
+                </span>
               </div>
             </div>
           </div>
+
         </div>
+
       </div>
     </section>
   );

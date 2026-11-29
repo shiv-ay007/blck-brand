@@ -29,7 +29,8 @@ export function CartProvider({ children }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items]);
 
-  const addItem = (id, size = 'One Size', qty = 1) => {
+  const addItem = (idOrProduct, size = 'One Size', qty = 1) => {
+    const id = typeof idOrProduct === 'object' && idOrProduct?.id ? idOrProduct.id : idOrProduct;
     const quantity = Math.min(10, Math.max(1, Number(qty) || 1));
     if (!products.some((product) => product.id === id)) return;
     setItems((existing) => {
@@ -46,6 +47,8 @@ export function CartProvider({ children }) {
     toast.success('Added to your bag');
     setDrawerOpen(true);
   };
+
+  const addToCart = (productOrId, size = 'One Size', qty = 1) => addItem(productOrId, size, qty);
 
   const updateQty = (id, size, qty) =>
     setItems((current) =>
@@ -85,6 +88,7 @@ export function CartProvider({ children }) {
     itemCount,
     subtotal,
     addItem,
+    addToCart,
     updateQty,
     removeItem,
     clearCart,

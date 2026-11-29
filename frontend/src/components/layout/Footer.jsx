@@ -35,7 +35,7 @@ export default function Footer() {
       <div className="shell footer__grid">
         <div className="footer__brand">
           <BrandLogo inverse />
-          <p>Unapologetic. Independent. Different by design. Streetwear from New Delhi.</p>
+          <p>Unapologetic. Independent. Different by design. Streetwear from India</p>
         </div>
         <div>
           <p className="footer__label">EXPLORE</p>

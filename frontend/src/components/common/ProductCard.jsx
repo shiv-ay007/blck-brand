@@ -5,13 +5,6 @@ import { formatINR } from '../../utils/currency.js';
 import { useCart } from '../../context/CartContext.jsx';
 import toast from 'react-hot-toast';
 
-/**
- * Modern streetwear product card matching reference (Image 3):
- * - Top-left: "New" pill tag
- * - Top-right: Bookmark / Wishlist icon
- * - Tall vertical aspect ratio (3/4)
- * - Clean title & subtitle typography below
- */
 export default function ProductCard({ product }) {
   const { addItem } = useCart();
   const [bookmarked, setBookmarked] = useState(false);
@@ -32,79 +25,91 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <article className="group flex flex-col w-full flex-1">
-      {/* Card Media Container with taller editorial streetwear height */}
-      <Link
-        to={`/product/${product.slug}`}
-        className="relative block aspect-[3/4.2] min-h-[340px] sm:min-h-[380px] md:min-h-[400px] w-full bg-[#f4f4f0] rounded-lg overflow-hidden border border-[#e5e5df] hover:border-black transition-all shadow-xs hover:shadow-md"
-        aria-label={`View ${product.name}`}
-      >
-        {/* Top-left: "New" tag pill */}
-        <span className="absolute top-3 left-3 z-10 bg-white/95 text-black text-[10px] font-bold font-mono tracking-wider px-2 py-0.5 rounded shadow-xs backdrop-blur-xs uppercase">
-          {product.tag || 'New'}
+    <article className="group flex flex-col w-full h-full select-none">
+      {/* Card Media Container */}
+      <div className="relative w-full aspect-square rounded-2xl bg-white border border-gray-200/90 group-hover:border-[#7CC5BE] transition-all duration-300 shadow-sm group-hover:shadow-[0_12px_28px_rgba(6,143,143,0.12)] overflow-hidden flex items-center justify-center p-5">
+        
+        {/* Top-left: Drop / Edition Tag Pill */}
+        <span className="absolute top-3 left-3 z-10 bg-black/80 backdrop-blur-md text-white text-[10px] sm:text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full uppercase shadow-xs">
+          {product.tag || 'DROP 01'}
         </span>
 
-        {/* Top-right: Bookmark button */}
+        {/* Top-right: Bookmark / Wishlist button */}
         <button
           type="button"
           onClick={handleBookmark}
-          className={`absolute top-3 right-3 z-10 p-1.5 rounded-full backdrop-blur-xs transition-all ${
+          className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
             bookmarked
-              ? 'bg-black text-white'
-              : 'bg-white/80 text-black/70 hover:bg-white hover:text-black shadow-xs'
+              ? 'bg-[#068F8F] text-white shadow-sm scale-105'
+              : 'bg-gray-100/80 hover:bg-white text-gray-600 hover:text-black shadow-xs hover:scale-105'
           }`}
           aria-label={bookmarked ? 'Remove from wishlist' : 'Save to wishlist'}
         >
-          <Bookmark size={14} fill={bookmarked ? 'currentColor' : 'none'} strokeWidth={2} />
+          <Bookmark size={14} fill={bookmarked ? 'currentColor' : 'none'} strokeWidth={2.2} />
         </button>
 
-        {/* Product Image */}
-        <div className="w-full h-full p-4 flex items-center justify-center">
+        {/* Product Image Link */}
+        <Link
+          to={`/product/${product.slug}`}
+          className="w-full h-full flex items-center justify-center"
+          aria-label={`View ${product.name}`}
+        >
           <img
             src={product.image}
             alt={product.name}
             loading="lazy"
-            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+            className="max-h-full max-w-full object-contain group-hover:scale-108 transition-transform duration-500 ease-out"
           />
-        </div>
+        </Link>
 
-        {/* Quick Add Overlay on hover */}
-        <div className="absolute inset-x-2 bottom-2 z-10 translate-y-12 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+        {/* Quick Add To Bag Button (Slides up smoothly on hover) */}
+        <div className="absolute inset-x-3 bottom-3 z-20 translate-y-12 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 ease-out">
           <button
             type="button"
             onClick={handleQuickAdd}
-            className="w-full bg-[#111] hover:bg-[#028f99] text-white text-xs font-bold tracking-wider py-2.5 px-3 rounded flex items-center justify-center gap-2 shadow-lg transition-colors uppercase"
+            className="w-full bg-[#0f172a] hover:bg-[#068F8F] text-white text-xs font-bold tracking-wider py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition-colors uppercase active:scale-98"
           >
-            <ShoppingBag size={14} />
-            <span>ADD TO BAG · {formatINR(product.samplePrice)}</span>
+            <ShoppingBag size={14} strokeWidth={2.2} />
+            <span>Add to Bag • {formatINR(product.samplePrice)}</span>
           </button>
         </div>
-      </Link>
+      </div>
 
-      {/* Card Information Below (matching Image 3 reference) */}
-      <div className="pt-3 pb-1 flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      {/* Card Details Below Image */}
+      <div className="pt-3.5 pb-2 flex flex-col justify-between flex-1 text-left">
+        <div>
+          {/* Subtitle / Category */}
+          <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 font-sans truncate">
+            {product.category || 'Graphic Crew Edition'}
+          </div>
+
+          {/* Product Title */}
           <Link
             to={`/product/${product.slug}`}
-            className="block text-xs md:text-sm font-bold tracking-tight text-neutral-900 truncate hover:text-[#028f99] transition-colors"
+            className="block text-sm sm:text-base font-extrabold tracking-tight text-[#0f172a] hover:text-[#068F8F] transition-colors truncate mt-0.5 leading-snug"
           >
-            {product.subName || product.name}
+            {product.name}
           </Link>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[11px] font-mono text-neutral-500 tracking-wide uppercase">
-              {product.color}
-            </span>
+
+          {/* Colorway details */}
+          <div className="text-xs text-gray-500 font-sans mt-0.5 truncate">
+            {product.color || 'Signature Combed Cotton'}
           </div>
         </div>
 
-        {/* Price */}
-        <div className="text-right flex-shrink-0">
-          <span className="text-xs md:text-sm font-bold text-neutral-900 block font-mono">
+        {/* Price Row */}
+        <div className="flex items-center gap-2 mt-2 pt-1.5 border-t border-gray-100">
+          <span className="text-sm sm:text-base font-extrabold text-[#0f172a] font-sans">
             {formatINR(product.samplePrice)}
           </span>
           {product.compareAt && (
-            <span className="text-[10px] text-neutral-400 line-through block font-mono">
+            <span className="text-xs text-gray-400 line-through font-sans">
               {formatINR(product.compareAt)}
+            </span>
+          )}
+          {product.compareAt && (
+            <span className="text-[10px] font-bold text-[#068F8F] bg-[#7CC5BE]/15 px-1.5 py-0.5 rounded ml-auto">
+              SAVE {formatINR(product.compareAt - product.samplePrice)}
             </span>
           )}
         </div>

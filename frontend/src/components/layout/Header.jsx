@@ -336,7 +336,7 @@ export default function Header() {
                   />
                   <text className="text-[7.5px] font-mono tracking-[0.24em] fill-white/60 uppercase">
                     <textPath href="#circlePath" startOffset="0%">
-                      ✦ BLCK ARCHIVE ✦ NEW DELHI ✦ NO RESTOCKS ✦ EST. 2026 ✦
+                      ✦ BLCK ARCHIVE ✦ INDIA ✦ NO RESTOCKS ✦ EST. 2026 ✦
                     </textPath>
                   </text>
                 </svg>

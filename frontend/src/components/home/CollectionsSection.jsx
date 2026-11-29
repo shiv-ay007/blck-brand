@@ -1,47 +1,86 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ShoppingCart, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ShoppingCart, Check, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { collections, products } from '../../data/products.js';
 import { useCart } from '../../context/CartContext.jsx';
 
 export default function CollectionsSection() {
-  const { addToCart, setDrawerOpen } = useCart();
+  const { addItem, setDrawerOpen } = useCart();
   const [addedId, setAddedId] = useState(null);
+  const [pausedColId, setPausedColId] = useState(null);
   const scrollRefs = useRef({});
 
-  const handleQuickAdd = (product, e) => {
+  const handleQuickAdd = (p, e) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart(product, 'One Size', 1);
-    setAddedId(product.id);
+    addItem(p.id, 'One Size', 1);
+    setAddedId(p.id);
     setTimeout(() => setAddedId(null), 1800);
     setDrawerOpen(true);
   };
 
-  const handleScroll = (colId, distance) => {
+  const handleScroll = (colId, direction) => {
     const el = scrollRefs.current[colId];
-    if (el) {
-      el.scrollBy({ left: distance, behavior: 'smooth' });
-    }
+    if (!el) return;
+    const card = el.firstElementChild;
+    const cardWidth = card ? card.getBoundingClientRect().width : 280;
+    const gap = 24;
+    const distance = direction === 'left' ? -(cardWidth + gap) : (cardWidth + gap);
+    el.scrollBy({ left: distance, behavior: 'smooth' });
+
+    // Pause auto-slide briefly after manual click
+    setPausedColId(colId);
+    setTimeout(() => setPausedColId(null), 5000);
   };
 
+  // Auto-Slide Effect for all 3 collections
+  useEffect(() => {
+    const interval = setInterval(() => {
+      collections.forEach((col) => {
+        // Skip if user is hovering this collection
+        if (pausedColId === col.id) return;
+
+        const el = scrollRefs.current[col.id];
+        if (!el) return;
+
+        const { scrollLeft, scrollWidth, clientWidth } = el;
+        // Loop back to start if at the end
+        if (scrollLeft >= scrollWidth - clientWidth - 25) {
+          el.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+          const card = el.firstElementChild;
+          const cardWidth = card ? card.getBoundingClientRect().width : 280;
+          const gap = 24;
+          el.scrollBy({ left: cardWidth + gap, behavior: 'smooth' });
+        }
+      });
+    }, 3800);
+
+    return () => clearInterval(interval);
+  }, [pausedColId]);
+
   return (
-    <section className="relative w-full py-14 sm:py-18 md:py-20 bg-[#7CC5BE] text-[#04161d] overflow-hidden border-t border-black/10">
-      <div className="w-full max-w-[1720px] mx-auto px-3 sm:px-5 md:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 sm:pb-8 border-b border-[#04161d]/15 mb-8 sm:mb-12">
+    <section className="relative w-full py-14 sm:py-18 md:py-22 bg-[#7CC5BE] text-[#04161d] font-sans border-t border-black/10">
+      <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 md:px-8 relative z-10">
+        
+        {/* Main Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 sm:pb-8 border-b border-[#04161d]/15 mb-10 sm:mb-14">
           <div>
-            <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-[#04161d] m-0">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#04161d]/80 mb-2.5">
+              <Sparkles size={13} className="text-[#04161d]" />
+              Official Drops // 2026 Archive
+            </div>
+            <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-[#04161d] m-0 font-sans">
               COLLECTIONS
             </h2>
           </div>
-          <p className="text-[#04161d]/85 text-xs sm:text-sm font-mono max-w-md m-0 leading-relaxed font-medium">
+          <p className="text-[#04161d]/85 text-xs sm:text-sm font-sans max-w-md m-0 leading-relaxed font-medium">
             Three signature series crafted with premium combed cotton, high-density jacquard graphics, and organic bamboo fiber.
           </p>
         </div>
 
-        {/* 3 Full-Width Collection Cards */}
-        <div className="flex flex-col gap-8 sm:gap-10 md:gap-12">
+        {/* 3 Collections Rows */}
+        <div className="space-y-12 sm:space-y-16 md:space-y-20">
           {collections.map((col, colIdx) => {
             const colProducts = products.filter((p) => p.collectionId === col.id);
 
@@ -49,140 +88,148 @@ export default function CollectionsSection() {
               <div
                 key={col.id}
                 id={col.id}
-                className="group relative bg-[#09373f]/95 border border-[#165863]/60 hover:border-[#7CC5BE]/50 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 backdrop-blur-md transition-all duration-300 shadow-[0_20px_50px_rgba(4,29,35,0.35)] overflow-hidden"
+                className="relative"
+                onMouseEnter={() => setPausedColId(col.id)}
+                onMouseLeave={() => setPausedColId(null)}
+                onTouchStart={() => setPausedColId(col.id)}
+                onTouchEnd={() => setPausedColId(null)}
               >
-                {/* Card Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-white/15 mb-5 sm:mb-6">
+                {/* Collection Row Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 sm:pb-5 border-b border-[#04161d]/15 mb-6">
                   <div className="flex items-center gap-3 sm:gap-4">
-                    <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#7CC5BE] text-[#09373f] font-mono font-black text-xs shadow-[0_0_12px_rgba(124,197,190,0.45)]">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#04161d] text-white font-sans font-black text-xs shadow-sm">
                       0{colIdx + 1}
                     </span>
                     <div>
-                      <div className="flex items-center gap-2.5">
-                        <h3 className="text-lg sm:text-2xl md:text-3xl font-extrabold uppercase tracking-tight text-white m-0">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h3 className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight text-[#04161d] m-0 font-sans">
                           {col.name}
                         </h3>
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#7CC5BE]/20 text-[#7CC5BE] border border-[#7CC5BE]/30">
+                        <span className="text-[10px] sm:text-[11px] font-sans font-bold px-2.5 py-0.5 rounded-full bg-white/80 text-[#04161d] border border-[#04161d]/20 shadow-xs">
                           {col.count} PRODUCTS
                         </span>
                       </div>
-                      <p className="text-[#7CC5BE]/80 text-[11px] sm:text-xs font-mono mt-0.5 mb-0">
+                      <p className="text-[#04161d]/80 text-xs font-sans mt-0.5 mb-0 font-medium">
                         {col.categoryName} — {col.tagline}
                       </p>
                     </div>
                   </div>
 
-                  {/* Header Actions: Slider navigation arrows + View All */}
-                  <div className="flex items-center gap-2 sm:gap-3 self-end sm:self-center">
+                  {/* Header Actions: Navigation Chevrons + High-Contrast VIEW ALL Button */}
+                  <div className="flex items-center gap-3 self-end sm:self-center">
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => handleScroll(col.id, -320)}
-                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/20 bg-black/20 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                        onClick={() => handleScroll(col.id, 'left')}
+                        className="w-8 h-8 rounded-full border border-[#04161d]/20 hover:border-[#04161d] bg-white/90 hover:bg-white text-[#04161d] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95"
                         aria-label={`Scroll ${col.name} left`}
                       >
                         <ChevronLeft size={16} />
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleScroll(col.id, 320)}
-                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-white/20 bg-black/20 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                        onClick={() => handleScroll(col.id, 'right')}
+                        className="w-8 h-8 rounded-full border border-[#04161d]/20 hover:border-[#04161d] bg-white/90 hover:bg-white text-[#04161d] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95"
                         aria-label={`Scroll ${col.name} right`}
                       >
                         <ChevronRight size={16} />
                       </button>
                     </div>
 
+                    {/* Bulletproof High-Contrast VIEW ALL Button */}
                     <Link
                       to="/shop"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#7CC5BE]/60 bg-[#7CC5BE]/20 hover:bg-[#7CC5BE] text-white hover:text-[#09373f] text-[11px] font-mono font-bold uppercase tracking-wider transition-all duration-300 shadow-sm"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#04161d] hover:bg-black active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider transition-all duration-200 shadow-sm border border-[#04161d] cursor-pointer no-underline"
                     >
-                      <span>VIEW ALL</span>
-                      <ArrowUpRight size={13} />
+                      <span className="text-white font-extrabold">VIEW ALL</span>
+                      <ArrowUpRight size={14} className="text-white stroke-[2.5]" />
                     </Link>
                   </div>
                 </div>
 
-                {/* Uniform Product Scroll Track — full-bleed so cards don't cut on right */}
+                {/* Horizontal Product Track (Exactly 4 Cards on Desktop without Cutoff) */}
                 <div
                   ref={(el) => (scrollRefs.current[col.id] = el)}
-                  className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto scrollbar-none scroll-smooth pb-2 pt-1 -mx-4 sm:-mx-6 md:-mx-8 px-4 sm:px-6 md:px-8 pr-8 sm:pr-10 md:pr-12"
+                  className="flex gap-4 sm:gap-5 md:gap-6 overflow-x-auto py-3 px-1 scrollbar-none scroll-smooth snap-x snap-mandatory"
+                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                 >
-                  {colProducts.map((product) => (
-                    <div
-                      key={product.id}
-                      className="group/item relative flex-shrink-0 w-[180px] sm:w-[210px] md:w-[230px] bg-[#052429]/90 hover:bg-[#072d34] border border-[#14606c]/40 hover:border-[#7CC5BE] p-3 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 shadow-md"
-                    >
-                      {/* 1:1 Aspect Ratio Square Image Box */}
-                      <Link
-                        to={`/product/${product.slug}`}
-                        className="block relative w-full aspect-square bg-[#fcfcfc] rounded-lg overflow-hidden p-2.5 mb-2.5 shadow-sm"
+                  {colProducts.map((p) => {
+                    const isAdded = addedId === p.id;
+
+                    return (
+                      <div
+                        key={p.id}
+                        className="w-[78vw] sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start group relative rounded-2xl bg-white border border-gray-200 hover:border-[#04161d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col justify-between p-4"
                       >
-                        <span className="absolute top-2 left-2 z-10 text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#09373f]/90 text-white backdrop-blur-sm border border-white/10">
-                          {product.sku}
-                        </span>
-
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          className="w-full h-full object-contain group-hover/item:scale-108 transition-transform duration-500"
-                          loading="lazy"
-                        />
-                      </Link>
-
-                      {/* Product Info - Fixed Uniform Height Container */}
-                      <div className="flex flex-col justify-between min-h-[68px] gap-1">
-                        <div>
-                          <Link
-                            to={`/product/${product.slug}`}
-                            className="text-xs sm:text-[13px] font-bold text-white tracking-tight hover:text-[#7CC5BE] transition-colors line-clamp-1 block"
-                            title={product.name}
-                          >
-                            {product.name}
-                          </Link>
-
-                          <span className="text-[10px] font-mono text-[#7CC5BE]/70 line-clamp-1 block">
-                            {product.color}
+                        {/* 1:1 Clean Image Box */}
+                        <Link
+                          to={`/product/${p.slug}`}
+                          className="relative aspect-square w-full rounded-xl bg-gray-50 flex items-center justify-center p-3 overflow-hidden"
+                        >
+                          {/* Top-left Product Code Badge */}
+                          <span className="absolute top-2 left-2 z-10 text-[9px] font-sans font-bold bg-white text-gray-800 px-2 py-0.5 rounded shadow-xs border border-gray-100 uppercase tracking-wider">
+                            {p.productCode || p.id.toUpperCase()}
                           </span>
-                        </div>
 
-                        <div className="flex items-center justify-between pt-1.5 border-t border-white/10 mt-0.5">
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-xs sm:text-[13px] font-extrabold text-white">
-                              ₹{product.samplePrice}
-                            </span>
-                            <span className="text-[10px] text-white/40 line-through">
-                              ₹{product.compareAt}
-                            </span>
+                          <img
+                            src={p.image}
+                            alt={p.name}
+                            loading="lazy"
+                            className="max-h-full max-w-full object-contain group-hover:scale-110 transition-transform duration-500 ease-out"
+                          />
+                        </Link>
+
+                        {/* Product Info */}
+                        <div className="pt-3.5 flex flex-col justify-between flex-1">
+                          <div>
+                            <Link
+                              to={`/product/${p.slug}`}
+                              className="text-xs sm:text-sm font-bold text-[#0f172a] hover:text-[#068F8F] transition-colors truncate block"
+                            >
+                              {p.name}
+                            </Link>
+                            <p className="text-[11px] text-gray-500 truncate mt-0.5">
+                              {p.color}
+                            </p>
                           </div>
 
-                          {/* Quick Add Button */}
-                          <button
-                            type="button"
-                            onClick={(e) => handleQuickAdd(product, e)}
-                            className={`p-1.5 rounded-full border transition-all duration-300 cursor-pointer ${
-                              addedId === product.id
-                                ? 'bg-emerald-400 border-emerald-300 text-black scale-110'
-                                : 'bg-[#7CC5BE] border-[#7CC5BE] text-[#09373f] hover:bg-white hover:text-black hover:scale-110 shadow-sm'
-                            }`}
-                            aria-label={`Add ${product.name} to cart`}
-                            title="Add to cart"
-                          >
-                            {addedId === product.id ? (
-                              <Check size={12} strokeWidth={3} />
-                            ) : (
-                              <ShoppingCart size={12} strokeWidth={2.5} />
-                            )}
-                          </button>
+                          {/* Price & Add to Cart Action */}
+                          <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-gray-100">
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-xs sm:text-sm font-extrabold text-[#0f172a]">
+                                ₹{p.samplePrice}
+                              </span>
+                              {p.compareAt && (
+                                <span className="text-[10px] text-gray-400 line-through">
+                                  ₹{p.compareAt}
+                                </span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => handleQuickAdd(p, e)}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                                isAdded
+                                  ? 'bg-[#068F8F] text-white scale-105'
+                                  : 'bg-gray-100 hover:bg-[#068F8F] text-gray-700 hover:text-white shadow-xs active:scale-95'
+                              }`}
+                              aria-label={`Add ${p.name} to cart`}
+                              title="Add to cart"
+                            >
+                              {isAdded ? <Check size={14} strokeWidth={2.5} /> : <ShoppingCart size={13} strokeWidth={2.2} />}
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );
           })}
         </div>
+
       </div>
     </section>
   );
