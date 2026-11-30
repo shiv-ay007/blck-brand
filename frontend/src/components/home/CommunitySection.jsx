@@ -28,7 +28,7 @@ export default function CommunitySection() {
             </div>
 
             {/* Giant Title */}
-            <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.05] mb-4 font-sans">
+            <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.05] mb-4 font-serif">
               STAY IN <span className="text-[#7CC5BE]">THE LOOP.</span>
             </h2>
 

@@ -101,7 +101,7 @@ export default function LookbookGallerySection() {
         
         {/* Minimal Centered Header */}
         <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#0f172a] font-sans">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#112340] font-serif">
             Explore Look Book
           </h2>
           <p className="mt-2 text-xs sm:text-sm text-gray-500 font-sans tracking-wide">

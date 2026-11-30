@@ -48,6 +48,34 @@ export function CartProvider({ children }) {
     setDrawerOpen(true);
   };
 
+  const addItems = (itemsList, customToastMessage) => {
+    if (!Array.isArray(itemsList) || !itemsList.length) return;
+    setItems((existing) => {
+      let updated = [...existing];
+      itemsList.forEach((item) => {
+        const id = typeof item === 'object' && item?.id ? item.id : item;
+        const size = item?.size || 'One Size';
+        const quantity = Math.min(10, Math.max(1, Number(item?.qty) || 1));
+        if (!products.some((product) => product.id === id)) return;
+        const currentIdx = updated.findIndex((row) => row.id === id && row.size === size);
+        if (currentIdx >= 0) {
+          updated[currentIdx] = {
+            ...updated[currentIdx],
+            qty: Math.min(10, updated[currentIdx].qty + quantity),
+          };
+        } else {
+          updated.push({ id, size, qty: quantity });
+        }
+      });
+      return updated;
+    });
+    toast.success(customToastMessage || `Added ${itemsList.length} items to bag`, {
+      icon: '🧦',
+      duration: 2500,
+    });
+    setDrawerOpen(true);
+  };
+
   const addToCart = (productOrId, size = 'One Size', qty = 1) => addItem(productOrId, size, qty);
 
   const updateQty = (id, size, qty) =>
@@ -88,6 +116,7 @@ export function CartProvider({ children }) {
     itemCount,
     subtotal,
     addItem,
+    addItems,
     addToCart,
     updateQty,
     removeItem,

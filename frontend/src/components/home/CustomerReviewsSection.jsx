@@ -99,7 +99,7 @@ export default function CustomerReviewsSection() {
               <span className="w-6 h-[2px] bg-[#068F8F]" />
               Trusted Across India
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0f172a] font-sans">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#112340] font-serif">
               Loved by <span className="text-[#068F8F]">5 Lakh+</span> Happy Customers
             </h2>
           </div>

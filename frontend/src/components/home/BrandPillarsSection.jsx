@@ -71,7 +71,7 @@ export default function BrandPillarsSection() {
         
         {/* Section Heading matching screenshot */}
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-          <h2 className="text-2xl sm:text-3xl md:text-[38px] font-extrabold tracking-tight text-[#0f172a] font-sans">
+          <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold tracking-tight text-[#112340] font-serif">
             Built with purpose. Delivered with Pride
           </h2>
           <div className="w-16 h-1 bg-[#068F8F] mx-auto mt-4 rounded-full opacity-80" />

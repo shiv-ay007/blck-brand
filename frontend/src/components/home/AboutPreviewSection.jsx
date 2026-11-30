@@ -31,7 +31,7 @@ export default function AboutPreviewSection() {
             WHO WE ARE / THE BLCK STORY
           </span>
 
-          <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-[72px] font-bold tracking-tight text-neutral-900 leading-[0.92] m-0 mb-6">
+          <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-[72px] font-bold font-serif tracking-tight text-[#112340] leading-[0.92] m-0 mb-6">
             NOT HERE <br />
             TO <em className="italic font-medium">FIT IN.</em>
           </h2>

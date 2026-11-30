@@ -39,7 +39,7 @@ export default function ContactInfoSection() {
             <span className="w-5 h-[2px] bg-[#068F8F]" />
             Say What's Up
           </div>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-[#0f172a] font-sans">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-[#112340] font-serif">
             LET'S <span className="text-[#068F8F]">TALK.</span>
           </h1>
           <p className="mt-3 text-sm sm:text-base text-gray-500 max-w-xl font-sans leading-relaxed">
@@ -53,7 +53,7 @@ export default function ContactInfoSection() {
           {/* Left Column: Direct Contact Info & Official BLCK Logo Badge */}
           <div className="lg:col-span-5 flex flex-col justify-between">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] tracking-tight mb-8">
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#112340] font-serif tracking-tight mb-8">
                 DROP US<br />A LINE.
               </h2>
 
@@ -148,7 +148,7 @@ export default function ContactInfoSection() {
                 <span className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-1">
                   Submission Confirmed
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-bold text-[#112340] font-serif tracking-tight">
                   Thank You, {form.name || 'Friend'}!
                 </h2>
                 <p className="text-sm text-gray-600 leading-relaxed mt-3 mb-8">
@@ -170,7 +170,7 @@ export default function ContactInfoSection() {
                     <Sparkles size={12} />
                     Direct Inquiry Desk
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-[#112340] font-serif tracking-tight">
                     Send a Message.
                   </h2>
                   <p className="text-xs sm:text-sm text-gray-500 mt-1.5 leading-relaxed">

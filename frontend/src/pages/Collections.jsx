@@ -130,7 +130,7 @@ export default function Collections() {
               <Sparkles size={14} />
               <span>OFFICIAL DROPS & CAPSULES</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold uppercase tracking-tight text-neutral-900 m-0">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold font-serif uppercase tracking-tight text-[#112340] m-0">
               COLLECTION PRODUCTS
             </h2>
           </div>

@@ -70,7 +70,7 @@ export default function CollectionsSection() {
               <Sparkles size={13} className="text-[#04161d]" />
               Official Drops // 2026 Archive
             </div>
-            <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-[#04161d] m-0 font-sans">
+            <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-[#04161d] m-0 font-serif">
               COLLECTIONS
             </h2>
           </div>
@@ -102,7 +102,7 @@ export default function CollectionsSection() {
                     </span>
                     <div>
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <h3 className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight text-[#04161d] m-0 font-sans">
+                        <h3 className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight text-[#04161d] m-0 font-serif">
                           {col.name}
                         </h3>
                         <span className="text-[10px] sm:text-[11px] font-sans font-bold px-2.5 py-0.5 rounded-full bg-white/80 text-[#04161d] border border-[#04161d]/20 shadow-xs">
