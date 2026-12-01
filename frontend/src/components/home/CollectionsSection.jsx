@@ -5,7 +5,7 @@ import { collections, products } from '../../data/products.js';
 import { useCart } from '../../context/CartContext.jsx';
 
 export default function CollectionsSection() {
-  const { addItem, setDrawerOpen } = useCart();
+  const { addItem } = useCart();
   const [addedId, setAddedId] = useState(null);
   const [pausedColId, setPausedColId] = useState(null);
   const scrollRefs = useRef({});
@@ -16,7 +16,6 @@ export default function CollectionsSection() {
     addItem(p.id, 'One Size', 1);
     setAddedId(p.id);
     setTimeout(() => setAddedId(null), 1800);
-    setDrawerOpen(true);
   };
 
   const handleScroll = (colId, direction) => {

@@ -155,3 +155,17 @@
 .menu-wave-bar {
   animation: menuSoundwave 1.2s ease-in-out infinite;
 }
+
+@keyframes toastTimer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.animate-toast-timer {
+  transform-origin: left center;
+  animation: toastTimer 2.8s linear forwards;
+}
