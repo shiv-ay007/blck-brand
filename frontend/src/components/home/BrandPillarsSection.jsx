@@ -69,8 +69,20 @@ export default function BrandPillarsSection() {
     <section className="relative w-full py-14 sm:py-16 md:py-20 bg-white text-[#111827] font-sans border-t border-gray-100 overflow-hidden">
       <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 md:px-8">
         
-        {/* Section Heading matching screenshot */}
+        {/* Section Heading with BLCK Logo Lockup */}
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+          <div className="flex items-center justify-center gap-3 sm:gap-4 mb-4 sm:mb-5">
+            <span className="w-8 sm:w-12 h-px bg-gradient-to-r from-transparent to-[#068F8F]/70" aria-hidden="true" />
+            <div className="inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#041a20] border border-[#0f4a54] shadow-[0_6px_20px_rgba(6,143,143,0.18)]">
+              <img
+                src="/assets/blck-wordmark.png"
+                alt="BLCK"
+                className="h-3.5 sm:h-4 object-contain brightness-0 invert"
+              />
+            </div>
+            <span className="w-8 sm:w-12 h-px bg-gradient-to-l from-transparent to-[#068F8F]/70" aria-hidden="true" />
+          </div>
+
           <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold tracking-tight text-[#112340] font-serif">
             Built with purpose. Delivered with Pride
           </h2>

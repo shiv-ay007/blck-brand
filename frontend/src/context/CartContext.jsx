@@ -13,8 +13,8 @@ function readInitialCart() {
       .filter((row) => products.some((product) => product.id === row.id))
       .map((row) => ({
         id: row.id,
-        qty: Math.min(10, Math.max(1, Number(row.qty) || 1)),
-        size: 'One Size',
+        qty: Math.max(1, Number(row.qty) || 1),
+        size: row.size || 'One Size',
       }));
   } catch {
     return [];
@@ -31,14 +31,14 @@ export function CartProvider({ children }) {
 
   const addItem = (idOrProduct, size = 'One Size', qty = 1) => {
     const id = typeof idOrProduct === 'object' && idOrProduct?.id ? idOrProduct.id : idOrProduct;
-    const quantity = Math.min(10, Math.max(1, Number(qty) || 1));
+    const quantity = Math.max(1, Number(qty) || 1);
     if (!products.some((product) => product.id === id)) return;
     setItems((existing) => {
       const current = existing.find((row) => row.id === id && row.size === size);
       if (current) {
         return existing.map((row) =>
           row.id === id && row.size === size
-            ? { ...row, qty: Math.min(10, row.qty + quantity) }
+            ? { ...row, qty: row.qty + quantity }
             : row
         );
       }
@@ -55,13 +55,13 @@ export function CartProvider({ children }) {
       itemsList.forEach((item) => {
         const id = typeof item === 'object' && item?.id ? item.id : item;
         const size = item?.size || 'One Size';
-        const quantity = Math.min(10, Math.max(1, Number(item?.qty) || 1));
+        const quantity = Math.max(1, Number(item?.qty) || 1);
         if (!products.some((product) => product.id === id)) return;
         const currentIdx = updated.findIndex((row) => row.id === id && row.size === size);
         if (currentIdx >= 0) {
           updated[currentIdx] = {
             ...updated[currentIdx],
-            qty: Math.min(10, updated[currentIdx].qty + quantity),
+            qty: updated[currentIdx].qty + quantity,
           };
         } else {
           updated.push({ id, size, qty: quantity });
@@ -82,7 +82,7 @@ export function CartProvider({ children }) {
     setItems((current) =>
       current.map((row) =>
         row.id === id && row.size === size
-          ? { ...row, qty: Math.min(10, Math.max(1, Number(qty) || 1)) }
+          ? { ...row, qty: Math.max(1, Number(qty) || 1) }
           : row
       )
     );

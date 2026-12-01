@@ -1,9 +1,9 @@
-/* 3D Coin & Levitation Scene - Clean Single Circle Matte Studio Grey 3D Puck */
+/* 3D Die-Cut Coin & Levitation Scene */
 .hero-3d-scene {
   position: absolute;
   left: 0;
   top: 0;
-  width: clamp(84px, 8.5vw, 118px);
+  width: clamp(92px, 9.2vw, 128px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   perspective: 1100px;
@@ -17,11 +17,10 @@
 
 @media (max-width: 760px) {
   .hero-3d-scene {
-    width: 82px;
+    width: 88px;
   }
 }
 
-/* Native button container for accessibility & cursor feedback */
 .hero-3d-coin-trigger {
   position: absolute;
   inset: 0;
@@ -36,12 +35,12 @@
   border-radius: 50%;
   transform-style: preserve-3d;
   -webkit-tap-highlight-color: transparent;
-  filter: drop-shadow(0 20px 22px rgba(0, 0, 0, 0.52));
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.5));
   transition: filter 0.35s ease;
 }
 
 .hero-3d-coin-trigger:hover {
-  filter: drop-shadow(0 24px 26px rgba(0, 0, 0, 0.58));
+  filter: drop-shadow(0 22px 24px rgba(0, 0, 0, 0.58));
 }
 
 .hero-3d-coin-trigger:active {
@@ -60,57 +59,31 @@
   -webkit-tap-highlight-color: transparent !important;
 }
 
-/* 3D Coin Body (Preserves true 3D spatial geometry) */
 .hero-3d-coin {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
   transform-style: preserve-3d;
   will-change: transform;
 }
 
-/* Cylindrical Edge Slices: Stacks to create real 20px physical thickness ("mota") */
+/* Extruded thickness slices: pure transparent '3' cutout via inline SVG */
 .hero-3d-coin__edge-slice {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 50% 50%,
-    #0aa8a8 0%,
-    #068F8F 55%,
-    #046d6d 82%,
-    #024747 100%
-  );
-  border: 1px solid #0dc4c4;
-  box-shadow: 0 0 1px rgba(0, 0, 0, 0.45);
+  background: transparent;
   pointer-events: none;
 }
 
-/* Front & Back Faces - Luxury Metallic #068F8F Coin with High-End Studio Shimmer */
+/* Front & Back Faces: pure transparent '3' cutout via inline SVG */
 .hero-3d-coin__face {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  border: none;
-  background: radial-gradient(
-    circle at 34% 28%,
-    #25f0f0 0%,
-    #0cc2c2 28%,
-    #068F8F 62%,
-    #047070 85%,
-    #024a4a 100%
-  );
-  box-shadow:
-    inset 0 2px 3.5px rgba(255, 255, 255, 0.7),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.45),
-    0 4px 12px rgba(6, 143, 143, 0.4);
+  background: transparent;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -121,17 +94,6 @@
 
 .hero-3d-coin__face--back {
   transform: translateZ(-7.5px) rotateY(180deg);
-}
-
-/* Clean Carved/Debossed Emblem directly on the single circular face (Circle Removed) */
-.hero-3d-coin__logo {
-  width: 65%;
-  height: 65%;
-  object-fit: contain;
-  opacity: 0.95;
-  filter: drop-shadow(0 2px 1.5px rgba(255, 255, 255, 0.6)) drop-shadow(0 -2px 2.5px rgba(0, 0, 0, 0.7));
-  pointer-events: none;
-  user-select: none;
 }
 
 /* Dynamic Levitation Floor Contact Shadow */

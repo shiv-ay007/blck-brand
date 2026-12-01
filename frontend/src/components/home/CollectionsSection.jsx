@@ -138,7 +138,7 @@ export default function CollectionsSection() {
 
                     {/* Bulletproof High-Contrast VIEW ALL Button */}
                     <Link
-                      to="/shop"
+                      to={`/shop?cat=${col.id}`}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#04161d] hover:bg-black active:scale-95 text-white font-extrabold text-xs uppercase tracking-wider transition-all duration-200 shadow-sm border border-[#04161d] cursor-pointer no-underline"
                     >
                       <span className="text-white font-extrabold">VIEW ALL</span>

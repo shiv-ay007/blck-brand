@@ -1,8 +1,97 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import './Hero3DCoin.css';
 
-const SLICE_COUNT = 17;
-const edgeSlices = Array.from({ length: SLICE_COUNT }, (_, i) => -7 + (i * 14) / (SLICE_COUNT - 1));
+const SLICE_COUNT = 29;
+const edgeSlices = Array.from(
+  { length: SLICE_COUNT },
+  (_, i) => -7 + (i * 14) / (SLICE_COUNT - 1)
+);
+
+// Outer 200x200 circle + inner BLCK '3' mark path (evenodd cutout = true see-through hole)
+const OUTER_CIRCLE_PATH =
+  'M 100 0 A 100 100 0 1 0 100 200 A 100 100 0 1 0 100 0 Z';
+const CUTOUT_THREE_PATH =
+  'M 63.4 38.0 L 122.7 38.0 L 128.1 38.8 L 142.7 48.8 L 151.2 58.0 L 152.8 61.9 L 152.8 68.0 L 153.5 68.8 L 152.8 80.4 L 149.7 88.1 L 144.3 95.8 L 148.1 98.1 L 154.3 104.2 L 158.1 111.2 L 159.7 116.6 L 159.7 132.0 L 155.1 140.4 L 148.1 149.7 L 136.6 159.7 L 124.3 162.0 L 56.5 162.0 L 41.9 149.7 L 40.3 147.4 L 40.3 144.3 L 122.0 144.3 L 125.8 143.5 L 133.5 140.4 L 138.9 135.0 L 142.0 126.6 L 141.2 121.2 L 138.9 115.8 L 132.7 109.6 L 125.0 106.5 L 120.4 105.8 L 41.1 105.8 L 40.3 105.0 L 40.3 88.1 L 118.1 88.1 L 127.3 85.0 L 133.5 78.0 L 135.0 70.3 L 132.7 63.4 L 126.6 58.0 L 119.6 55.7 L 43.4 55.7 L 43.4 52.6 L 47.2 48.8 L 56.5 41.9 L 62.6 38.8 Z';
+const COIN_COMBINED_PATH = `${OUTER_CIRCLE_PATH} ${CUTOUT_THREE_PATH}`;
+
+const DEFAULT_ROT_X = 16;
+
+function CoinSvg({ variant, gradId, mirror = false }) {
+  const isFace = variant === 'face';
+
+  return (
+    <svg
+      viewBox="0 0 200 200"
+      className="w-full h-full block overflow-visible pointer-events-none select-none"
+      aria-hidden="true"
+    >
+      <defs>
+        {isFace ? (
+          <radialGradient id={gradId} cx="34%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#2df5f5" />
+            <stop offset="28%" stopColor="#0cc2c2" />
+            <stop offset="62%" stopColor="#068F8F" />
+            <stop offset="86%" stopColor="#046b6b" />
+            <stop offset="100%" stopColor="#024545" />
+          </radialGradient>
+        ) : (
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#057c7c" />
+            <stop offset="50%" stopColor="#024444" />
+            <stop offset="100%" stopColor="#012424" />
+          </linearGradient>
+        )}
+      </defs>
+
+      <g transform={mirror ? 'translate(200, 0) scale(-1, 1)' : undefined}>
+        <path
+          d={COIN_COMBINED_PATH}
+          fillRule="evenodd"
+          clipRule="evenodd"
+          fill={`url(#${gradId})`}
+        />
+        {isFace ? (
+          <>
+            <circle
+              cx="100"
+              cy="100"
+              r="98.5"
+              fill="none"
+              stroke="rgba(255,255,255,0.42)"
+              strokeWidth="2"
+            />
+            <path
+              d={CUTOUT_THREE_PATH}
+              fill="none"
+              stroke="rgba(255,255,255,0.42)"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </>
+        ) : (
+          <>
+            <circle
+              cx="100"
+              cy="100"
+              r="99"
+              fill="none"
+              stroke="#0dc4c4"
+              strokeOpacity="0.6"
+              strokeWidth="1.5"
+            />
+            <path
+              d={CUTOUT_THREE_PATH}
+              fill="none"
+              stroke="#022e2e"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
 
 export default function Hero3DCoin() {
   const coinRef = useRef(null);
@@ -11,7 +100,7 @@ export default function Hero3DCoin() {
     isDragging: false,
     startX: 0,
     startY: 0,
-    startRotX: 62,
+    startRotX: DEFAULT_ROT_X,
     startRotY: 0,
     lastX: 0,
     lastY: 0,
@@ -21,10 +110,10 @@ export default function Hero3DCoin() {
     totalDist: 0,
   });
 
-  // Current visual angles & offsets
+  // Upright 3D perspective so you clearly see straight through the cut-out '3'
   const stateRef = useRef({
-    rotX: 62, // 3D tilt perspective matching Bluorng reference
-    rotY: -15, // continuous spinning angle
+    rotX: DEFAULT_ROT_X,
+    rotY: -22,
     rotZ: 0,
     levitateY: 0,
     mouseTiltX: 0,
@@ -32,8 +121,6 @@ export default function Hero3DCoin() {
     time: 0,
   });
 
-
-  // Smooth animation loop using requestAnimationFrame
   useEffect(() => {
     let prevTimestamp = performance.now();
 
@@ -47,26 +134,20 @@ export default function Hero3DCoin() {
       s.time += dt;
 
       if (!d.isDragging) {
-        // Inertia damping after release
         if (Math.abs(d.vx) > 0.05) {
           s.rotY += d.vx;
           d.vx *= 0.94;
         } else {
-          // Continuous auto-spin
           s.rotY += 28 * dt;
         }
 
-        // Return rotX gently back to default tilt (62deg)
-        const targetRotX = 62 + s.mouseTiltY;
+        const targetRotX = DEFAULT_ROT_X + s.mouseTiltY;
         s.rotX += (targetRotX - s.rotX) * Math.min(dt * 3, 0.15);
 
-        // Anti-gravity floating oscillation
-        s.levitateY = Math.sin(s.time * 2.2) * 9;
-        // Subtle rhythmic roll wobble
-        s.rotZ = Math.sin(s.time * 1.5) * 3.5;
+        s.levitateY = Math.sin(s.time * 2.2) * 8;
+        s.rotZ = Math.sin(s.time * 1.5) * 3;
       }
 
-      // Update DOM transform directly for 60/120fps performance
       if (coinRef.current) {
         const totalRotX = s.rotX;
         const totalRotY = s.rotY + s.mouseTiltX;
@@ -75,12 +156,12 @@ export default function Hero3DCoin() {
 
         coinRef.current.style.transform = `translate3d(0, ${levY}px, 0) rotateX(${totalRotX}deg) rotateY(${totalRotY}deg) rotateZ(${totalRotZ}deg)`;
 
-        // Update shadow scaling with levitation
-        const shadowEl = coinRef.current.parentElement?.querySelector('.hero-3d-coin__shadow');
+        const shadowEl =
+          coinRef.current.parentElement?.querySelector('.hero-3d-coin__shadow');
         if (shadowEl) {
           const shadowScale = 1 - levY * 0.015;
           const shadowOpacity = Math.max(0.18, 0.42 - levY * 0.01);
-          shadowEl.style.transform = `translate(-50%, -50%) translate3d(0, 48px, -40px) rotateX(90deg) scale(${shadowScale})`;
+          shadowEl.style.transform = `translate(-50%, -50%) translate3d(0, 62px, -40px) rotateX(90deg) scale(${shadowScale})`;
           shadowEl.style.opacity = shadowOpacity.toString();
         }
       }
@@ -94,7 +175,6 @@ export default function Hero3DCoin() {
     };
   }, []);
 
-  // Parallax tilt on hero mousemove
   useEffect(() => {
     const onMouseMove = (e) => {
       if (dragRef.current.isDragging) return;
@@ -110,7 +190,6 @@ export default function Hero3DCoin() {
     return () => window.removeEventListener('mousemove', onMouseMove);
   }, []);
 
-  // Pointer Drag Handlers
   const handlePointerDown = useCallback((e) => {
     if (e.button !== undefined && e.button !== 0) return;
 
@@ -136,7 +215,8 @@ export default function Hero3DCoin() {
 
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
-    d.totalDist = Math.hypot(e.clientX - d.lastX, e.clientY - d.lastY) + d.totalDist;
+    d.totalDist =
+      Math.hypot(e.clientX - d.lastX, e.clientY - d.lastY) + d.totalDist;
 
     const now = performance.now();
     const dt = Math.max(1, now - d.lastTime);
@@ -147,7 +227,7 @@ export default function Hero3DCoin() {
     d.lastTime = now;
 
     stateRef.current.rotY = d.startRotY + dx * 0.85;
-    stateRef.current.rotX = Math.max(20, Math.min(85, d.startRotX - dy * 0.55));
+    stateRef.current.rotX = Math.max(-65, Math.min(65, d.startRotX - dy * 0.55));
   }, []);
 
   const handlePointerUp = useCallback((e) => {
@@ -162,10 +242,8 @@ export default function Hero3DCoin() {
 
   return (
     <div className="hero-3d-scene">
-      {/* Dynamic 3D soft contact shadow on background */}
       <div className="hero-3d-coin__shadow" aria-hidden="true" />
 
-      {/* Interactive 3D Coin Trigger */}
       <div
         role="presentation"
         className="hero-3d-coin-trigger"
@@ -175,34 +253,26 @@ export default function Hero3DCoin() {
         onPointerCancel={handlePointerUp}
       >
         <div ref={coinRef} className="hero-3d-coin">
-          {/* 3D Solid Cylinder Edge Extrusion (Thick "mota" 3D coin depth matching Bluorng reference) */}
+          {/* 3D extruded metallic cutout thickness slices */}
           {edgeSlices.map((z, idx) => (
             <div
               key={idx}
               className="hero-3d-coin__edge-slice"
               style={{ transform: `translateZ(${z.toFixed(2)}px)` }}
               aria-hidden="true"
-            />
+            >
+              <CoinSvg variant="edge" gradId={`blck-coin-edge-grad-${idx}`} />
+            </div>
           ))}
 
-          {/* Front Face: Clean Coin Face with pure '3' mark (circle removed) */}
-          <div className="hero-3d-coin__face hero-3d-coin__face--front">
-            <img
-              src="/assets/blck-coin-mark.png"
-              alt="BLCK 3"
-              className="hero-3d-coin__logo"
-              draggable="false"
-            />
+          {/* Front Face */}
+          <div className="hero-3d-coin__face hero-3d-coin__face--front" aria-hidden="true">
+            <CoinSvg variant="face" gradId="blck-coin-face-front" />
           </div>
 
-          {/* Back Face: Clean Coin Face with pure '3' mark (circle removed) */}
-          <div className="hero-3d-coin__face hero-3d-coin__face--back">
-            <img
-              src="/assets/blck-coin-mark.png"
-              alt="BLCK 3"
-              className="hero-3d-coin__logo"
-              draggable="false"
-            />
+          {/* Back Face (mirrored X to match 180deg Y rotation + inner walls) */}
+          <div className="hero-3d-coin__face hero-3d-coin__face--back" aria-hidden="true">
+            <CoinSvg variant="face" gradId="blck-coin-face-back" mirror />
           </div>
         </div>
       </div>

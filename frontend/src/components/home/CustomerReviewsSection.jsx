@@ -100,7 +100,7 @@ export default function CustomerReviewsSection() {
               Trusted Across India
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#112340] font-serif">
-              Loved by <span className="text-[#068F8F]">5 Lakh+</span> Happy Customers
+              Loved by <span className="text-[#068F8F]">1 Lakh+</span> Happy Customers
             </h2>
           </div>
 
@@ -116,7 +116,7 @@ export default function CustomerReviewsSection() {
                 ))}
               </div>
               <span className="text-[11px] sm:text-xs font-semibold text-gray-500 mt-0.5">
-                50,000+ verified reviews
+                10,000+ verified reviews
               </span>
             </div>
           </div>
@@ -127,7 +127,7 @@ export default function CustomerReviewsSection() {
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#ede8e1]">
             <div className="p-5 sm:p-6 text-center hover:bg-[#FAF8F5]/60 transition-colors">
               <div className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0f172a] tracking-tight">
-                25L+
+                5L+
               </div>
               <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 mt-1">
                 Pairs Sold
@@ -136,7 +136,7 @@ export default function CustomerReviewsSection() {
 
             <div className="p-5 sm:p-6 text-center hover:bg-[#FAF8F5]/60 transition-colors">
               <div className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0f172a] tracking-tight">
-                930+
+                450+
               </div>
               <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 mt-1">
                 Cities in India
@@ -145,7 +145,7 @@ export default function CustomerReviewsSection() {
 
             <div className="p-5 sm:p-6 text-center hover:bg-[#FAF8F5]/60 transition-colors">
               <div className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#0f172a] tracking-tight">
-                500+
+                120+
               </div>
               <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 mt-1">
                 Unique Designs

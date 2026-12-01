@@ -105,7 +105,7 @@ export default function Collections() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <Link
                 to="/product/blck-310-green-monster-socks"
-                className="btn btn-dark !bg-white !text-black hover:!bg-[#028f99] hover:!text-white flex-1 text-center justify-center gap-2 font-bold py-3.5"
+                className="min-h-[50px] px-6 border border-transparent inline-flex items-center justify-center gap-2 text-xs font-bold font-serif tracking-[0.07em] uppercase whitespace-nowrap bg-white text-black hover:bg-[#028f99] hover:text-white transition-all duration-200 hover:-translate-y-0.5 flex-1 rounded-sm text-center"
               >
                 VIEW DROP DETAILS <ArrowUpRight size={16} />
               </Link>
@@ -214,7 +214,7 @@ export default function Collections() {
             <button
               type="button"
               onClick={() => setSelectedColor('all')}
-              className="btn btn-dark"
+              className="min-h-[50px] px-8 border border-transparent inline-flex items-center justify-center font-serif text-xs font-bold tracking-[0.07em] whitespace-nowrap bg-[#0e0e0e] text-white hover:bg-[#147b5b] transition-all duration-200 hover:-translate-y-0.5 rounded-sm cursor-pointer"
             >
               SHOW ALL PRODUCTS
             </button>

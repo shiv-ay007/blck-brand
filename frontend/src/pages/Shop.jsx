@@ -1,2 +1,11 @@
 import ShopCatalogSection from '../components/shop/ShopCatalogSection.jsx';
-export default function Shop() { return <ShopCatalogSection />; }
+import DropSection from '../components/home/DropSection.jsx';
+
+export default function Shop() {
+  return (
+    <>
+      <ShopCatalogSection />
+      <DropSection />
+    </>
+  );
+}

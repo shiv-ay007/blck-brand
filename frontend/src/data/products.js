@@ -3,7 +3,7 @@
 export const collections = [
   {
     id: 'arts-of-product',
-    name: 'Arts of Product',
+    name: 'Arts of Socks',
     categoryName: 'Crew Socks',
     badge: 'COLLECTION 01',
     count: 6,

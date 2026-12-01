@@ -10,7 +10,7 @@ export const trioCombos = [
     pairBadge: 'PAIR 01',
     pairNumber: '01',
     name: 'Heritage Graphic Trio',
-    collectionName: 'Arts of Product',
+    collectionName: 'Arts of Socks',
     categoryName: 'Graphic Crew Socks',
     tagline: 'Collegiate varsity & street-culture motifs',
     tag: 'Bestseller Combo',
@@ -90,7 +90,7 @@ export const trioCombos = [
     pairBadge: 'PAIR 03',
     pairNumber: '03',
     name: 'Statement Icon Trio',
-    collectionName: 'Arts of Product',
+    collectionName: 'Arts of Socks',
     categoryName: 'Limited Edition Crew',
     tagline: 'Architectural knit & high-contrast street art editions',
     tag: 'Limited Capsule',
@@ -337,21 +337,6 @@ export default function DropSection() {
           })}
         </div>
 
-        {/* Bottom Trust Badges */}
-        <div className="mt-8 pt-6 border-t border-[#04161d]/15 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs font-medium text-[#04161d]/80">
-          <span className="inline-flex items-center gap-1.5">
-            <Truck size={14} className="text-[#04161d]" />
-            Free Express Shipping on All Combos
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Package size={14} className="text-[#04161d]" />
-            Custom BLCK Magnetic Gift Box Included
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-[#04161d]" />
-            100% Combed Cotton Guarantee
-          </span>
-        </div>
 
       </div>
     </section>

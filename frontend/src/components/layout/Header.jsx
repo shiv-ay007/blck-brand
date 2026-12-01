@@ -3,10 +3,10 @@ import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Search, ShoppingCart, X, ArrowUpRight, Home } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo.jsx';
 import { useCart } from '../../context/CartContext.jsx';
+import { collections } from '../../data/products.js';
 
 const menuItems = [
   { label: 'Home', to: '/', tag: 'ARCHIVE ENTRY' },
-  { label: 'Collections', to: '/collections', tag: 'LIMITED EDITIONS' },
   { label: 'Shop All', to: '/shop', tag: 'FULL CATALOGUE' },
   { label: 'About', to: '/about', tag: 'THE MANIFESTO' },
   { label: 'Contact', to: '/contact', tag: 'DIRECT DISPATCH' },
@@ -21,6 +21,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [searchCategory, setSearchCategory] = useState('all');
 
   // Handle scroll state for transparent / solid navbar
   useEffect(() => {
@@ -58,8 +59,11 @@ export default function Header() {
 
   const runSearch = (event) => {
     event.preventDefault();
-    if (query.trim()) {
-      navigate(`/shop?q=${encodeURIComponent(query.trim())}`);
+    const nextParams = new URLSearchParams();
+    if (query.trim()) nextParams.set('q', query.trim());
+    if (searchCategory !== 'all') nextParams.set('cat', searchCategory);
+    if (nextParams.toString()) {
+      navigate(`/shop?${nextParams.toString()}`);
       setSearchOpen(false);
     }
   };
@@ -68,12 +72,10 @@ export default function Header() {
   const headerThemeClasses = 'bg-transparent border-transparent text-white';
 
   const tickerPoints = [
-    'Medium Cushioning',
-    'Arch Support',
-    'Seamless Toes Closure',
-    'Targeted Cushioning',
-    'Breathable & Lightweight',
-    '24hr No Odour',
+    'Same Day Dispatch',
+    'Cash On Delivery',
+    '7 Days Easy Return',
+    'Online Support',
   ];
 
   return (
@@ -160,25 +162,25 @@ export default function Header() {
 
           {/* Right Navigation: Fixed Floating Search & Trolley Cart Pill in #068F8F */}
           <div className="flex items-center gap-2 sm:gap-3 z-10 flex-shrink-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border border-[#068F8F] bg-[#068F8F] hover:bg-[#057d7d] text-white shadow-[0_4px_18px_rgba(6,143,143,0.45)] hover:shadow-[0_0_25px_rgba(6,143,143,0.7)] transition-all duration-300">
+            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border border-[#068F8F] bg-[#068F8F] hover:bg-[#057d7d] text-black shadow-[0_4px_18px_rgba(6,143,143,0.45)] hover:shadow-[0_0_25px_rgba(6,143,143,0.7)] transition-all duration-300">
               <button
                 type="button"
-                className="p-1 hover:opacity-85 hover:scale-110 transition-all cursor-pointer text-white"
+                className="p-1 hover:opacity-85 hover:scale-110 transition-all cursor-pointer text-black"
                 aria-label="Search products"
                 onClick={() => setSearchOpen((val) => !val)}
               >
-                <Search size={17} strokeWidth={1.8} />
+                <Search size={17} strokeWidth={2.2} className="text-black" />
               </button>
 
-              <span className="w-px h-3.5 bg-white/40" aria-hidden="true" />
+              <span className="w-px h-3.5 bg-black/40" aria-hidden="true" />
 
               <button
                 type="button"
-                className="relative p-1 flex items-center gap-1.5 hover:opacity-85 hover:scale-105 transition-all cursor-pointer text-white"
+                className="relative p-1 flex items-center gap-1.5 hover:opacity-85 hover:scale-105 transition-all cursor-pointer text-black"
                 aria-label={`Open cart with ${itemCount} items`}
                 onClick={() => setDrawerOpen(true)}
               >
-                <ShoppingCart size={18} strokeWidth={1.8} />
+                <ShoppingCart size={18} strokeWidth={2.2} className="text-black" />
                 <span className="text-[10px] sm:text-[11px] font-bold font-mono bg-black/85 text-white px-1.5 py-0.2 rounded-full min-w-[18px] text-center shadow-xs">
                   {itemCount}
                 </span>
@@ -187,36 +189,91 @@ export default function Header() {
           </div>
         </nav>
 
-        {/* Dropdown Search Bar */}
+        {/* Dropdown Search Bar with Category Filter */}
         {searchOpen && (
-          <form
-            onSubmit={runSearch}
-            className="w-full mt-2 border-t border-b px-4 sm:px-6 md:px-16 py-3 sm:py-4 flex items-center gap-3 sm:gap-4 animate-in slide-in-from-top-2 duration-200 bg-[#031d24]/98 backdrop-blur-xl border-[#028f99]/30 text-white shadow-xl pointer-events-auto"
-          >
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="SEARCH DROPS, SOCKS, APPAREL..."
-              className="w-full bg-transparent text-xs sm:text-sm md:text-base font-bold tracking-wider outline-none placeholder-white/40 text-white font-mono"
-              aria-label="Search query"
-            />
-            <button
-              type="submit"
-              className="p-1 hover:text-[#028f99] transition-colors text-white"
-              aria-label="Submit search"
-            >
-              <ArrowUpRight size={18} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(false)}
-              className="p-1 hover:text-[#028f99] transition-colors text-white/70"
-              aria-label="Close search"
-            >
-              <X size={17} />
-            </button>
-          </form>
+          <div className="w-full mt-2 border-t border-b px-4 sm:px-6 md:px-16 py-3 sm:py-4 flex flex-col gap-3 animate-in slide-in-from-top-2 duration-200 bg-[#031d24]/98 backdrop-blur-xl border-[#028f99]/30 text-white shadow-xl pointer-events-auto">
+            <form onSubmit={runSearch} className="flex items-center gap-3 sm:gap-4">
+              <select
+                value={searchCategory}
+                onChange={(e) => setSearchCategory(e.target.value)}
+                aria-label="Filter search by category"
+                className="bg-[#062b34] border border-[#0f4a54] rounded-lg px-2.5 sm:px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[#7CC5BE] outline-none cursor-pointer flex-shrink-0"
+              >
+                <option value="all">All Categories</option>
+                {collections.map((col) => (
+                  <option key={col.id} value={col.id}>
+                    {col.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="SEARCH DROPS, SOCKS, COLORS..."
+                className="w-full bg-transparent text-xs sm:text-sm md:text-base font-bold tracking-wider outline-none placeholder-white/40 text-white font-mono"
+                aria-label="Search query"
+              />
+              <button
+                type="submit"
+                className="p-1 hover:text-[#028f99] transition-colors text-white cursor-pointer"
+                aria-label="Submit search"
+              >
+                <ArrowUpRight size={18} strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="p-1 hover:text-[#028f99] transition-colors text-white/70 cursor-pointer"
+                aria-label="Close search"
+              >
+                <X size={17} />
+              </button>
+            </form>
+
+            {/* Quick Category Pills */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-white/45 mr-1">
+                CATEGORIES:
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchCategory('all');
+                  navigate('/shop');
+                  setSearchOpen(false);
+                }}
+                className={`px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                  searchCategory === 'all'
+                    ? 'bg-[#068F8F] text-white border-[#068F8F]'
+                    : 'bg-white/5 text-white/75 border-white/15 hover:border-[#7CC5BE] hover:text-white'
+                }`}
+              >
+                All
+              </button>
+              {collections.map((col) => (
+                <button
+                  key={col.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchCategory(col.id);
+                    const nextParams = new URLSearchParams();
+                    nextParams.set('cat', col.id);
+                    if (query.trim()) nextParams.set('q', query.trim());
+                    navigate(`/shop?${nextParams.toString()}`);
+                    setSearchOpen(false);
+                  }}
+                  className={`px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
+                    searchCategory === col.id
+                      ? 'bg-[#068F8F] text-white border-[#068F8F]'
+                      : 'bg-white/5 text-white/75 border-white/15 hover:border-[#7CC5BE] hover:text-white'
+                  }`}
+                >
+                  {col.name}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </header>
 
