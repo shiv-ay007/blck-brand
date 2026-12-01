@@ -11,7 +11,7 @@ export default function Footer() {
           <span className="inline-block text-[11px] font-mono font-bold tracking-[0.16em] uppercase text-[#7CC5BE]">
             THE BLCK UNIVERSE
           </span>
-          <h2 className="text-[clamp(56px,8vw,132px)] leading-[0.82] mt-5 sm:mt-6 mb-0 text-[#7CC5BE] font-serif font-black tracking-tight">
+          <h2 className="text-[clamp(42px,8vw,132px)] leading-[0.82] mt-5 sm:mt-6 mb-0 text-[#7CC5BE] font-serif font-black tracking-tight">
             WEAR YOUR
             <br />
             <em className="italic font-medium text-white">OWN ENERGY.</em>

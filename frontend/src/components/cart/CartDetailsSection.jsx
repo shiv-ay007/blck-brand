@@ -1,4 +1,4 @@
-import { ArrowRight, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck, Trash2, Truck, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatINR } from '../../utils/currency.js';
@@ -7,63 +7,96 @@ export default function CartDetailsSection() {
   const { lines, itemCount, subtotal, updateQty, removeItem } = useCart();
 
   return (
-    <section className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[72px] sm:pt-[86px] pb-[120px] min-h-[65vh]">
-      <div className="pt-[75px] sm:pt-[100px] pb-[48px] sm:pb-[65px]">
-        <span className="inline-block font-serif text-[11px] font-bold tracking-[0.16em] uppercase text-[#112340]">
-          WHAT YOU PICKED
-        </span>
-        <h1 className="font-serif text-[clamp(58px,13vw,90px)] lg:text-[clamp(70px,9.5vw,150px)] leading-[0.82] tracking-[-0.02em] text-[#112340] mt-6 mb-0">
-          YOUR BAG
-          <span className="text-[clamp(26px,3vw,50px)] align-top text-[#aaa] font-serif font-normal">
-            {' '}
-            ({itemCount})
+    <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[104px] sm:pt-[118px] pb-24 min-h-[70vh]">
+      {/* Page Header */}
+      <div className="pb-6 sm:pb-8 border-b border-[#deded8] mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span className="inline-block font-mono text-[11px] font-bold tracking-[0.16em] uppercase text-[#068F8F] mb-2">
+            WHAT YOU PICKED
           </span>
-        </h1>
+          <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-bold leading-none tracking-tight text-[#112340] m-0">
+            YOUR BAG{' '}
+            <span className="text-2xl sm:text-3xl text-[#068F8F] font-mono font-bold align-middle">
+              ({itemCount})
+            </span>
+          </h1>
+        </div>
+        <Link
+          to="/shop"
+          className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#112340] hover:text-[#068F8F] transition-colors"
+        >
+          <ArrowLeft size={14} /> CONTINUE SHOPPING
+        </Link>
       </div>
 
       {lines.length ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] gap-[50px] lg:gap-[70px] items-start">
-          <div className="flex flex-col">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Items List */}
+          <div className="lg:col-span-8 flex flex-col gap-4">
             {lines.map((line) => (
               <div
-                className="grid grid-cols-[110px_1fr_auto] sm:grid-cols-[155px_1fr_auto] gap-[18px] sm:gap-[25px] border-t border-[#deded8] py-6"
+                className="rounded-2xl bg-white border border-[#e5e5e0] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 shadow-2xs hover:border-[#7CC5BE] transition-colors"
                 key={line.id + line.size}
               >
-                <Link to={`/product/${line.product.slug}`}>
-                  <img
-                    src={line.product.image}
-                    alt={line.product.name}
-                    className="w-[110px] sm:w-[155px] h-[120px] sm:h-[164px] object-cover bg-[#f0f0ef]"
-                  />
-                </Link>
-                <div className="flex flex-col items-start">
+                <div className="flex items-center gap-4 flex-1 min-w-0">
                   <Link
                     to={`/product/${line.product.slug}`}
-                    className="font-serif text-lg sm:text-[22px] font-bold tracking-[-0.04em] text-[#112340] hover:text-[#14a36d] transition-colors"
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-[#f7f7f4] border border-[#ecece6] p-2.5 flex items-center justify-center shrink-0 overflow-hidden"
                   >
-                    {line.product.name}
+                    <img
+                      src={line.product.image}
+                      alt={line.product.name}
+                      className="max-h-full max-w-full object-contain"
+                    />
                   </Link>
-                  <p className="text-[#888] text-xs mt-2 mb-6">BLCK / {line.size}</p>
-                  <div className="flex items-center gap-5 mt-auto">
-                    <div className="inline-flex items-center border border-[#ccc] min-h-[36px] bg-transparent">
-                      <button
-                        className="border-0 bg-transparent w-9 h-[34px] grid place-items-center text-inherit hover:bg-black/5 transition-colors cursor-pointer"
-                        onClick={() => updateQty(line.id, line.size, line.qty - 1)}
-                        aria-label="Decrease quantity"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="min-w-[29px] text-center text-xs font-medium">{line.qty}</span>
-                      <button
-                        className="border-0 bg-transparent w-9 h-[34px] grid place-items-center text-inherit hover:bg-black/5 transition-colors cursor-pointer"
-                        onClick={() => updateQty(line.id, line.size, line.qty + 1)}
-                        aria-label="Increase quantity"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
+
+                  <div className="flex-1 min-w-0">
+                    <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-gray-400">
+                      {line.product.category}
+                    </span>
+                    <Link
+                      to={`/product/${line.product.slug}`}
+                      className="block font-serif text-lg sm:text-xl font-bold tracking-tight text-[#112340] hover:text-[#068F8F] transition-colors truncate mt-0.5"
+                    >
+                      {line.product.name}
+                    </Link>
+                    <p className="text-xs font-mono text-gray-500 mt-1 mb-0">
+                      Size: <strong className="text-[#112340]">{line.size}</strong> · {formatINR(line.product.samplePrice)} each
+                    </p>
+                  </div>
+                </div>
+
+                {/* Controls + Line Total */}
+                <div className="flex items-center justify-between sm:justify-end gap-5 pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+                  <div className="inline-flex items-center border border-[#d6d6d0] rounded-xl h-10 bg-[#f7f7f4] px-1">
                     <button
-                      className="border-0 bg-transparent text-[#777] hover:text-[#0e0e0e] transition-colors p-1 cursor-pointer"
+                      type="button"
+                      className="w-8 h-full grid place-items-center text-[#112340] hover:text-[#068F8F] transition-colors cursor-pointer bg-transparent border-0"
+                      onClick={() => updateQty(line.id, line.size, line.qty - 1)}
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span className="min-w-[28px] text-center text-xs font-mono font-bold text-[#112340]">
+                      {line.qty}
+                    </span>
+                    <button
+                      type="button"
+                      className="w-8 h-full grid place-items-center text-[#112340] hover:text-[#068F8F] transition-colors cursor-pointer bg-transparent border-0"
+                      onClick={() => updateQty(line.id, line.size, line.qty + 1)}
+                      aria-label="Increase quantity"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <strong className="font-sans text-base sm:text-lg font-extrabold text-[#112340] min-w-[68px] text-right">
+                      {formatINR(line.product.samplePrice * line.qty)}
+                    </strong>
+                    <button
+                      type="button"
+                      className="w-8 h-8 rounded-full hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors grid place-items-center cursor-pointer bg-transparent border-0"
                       onClick={() => removeItem(line.id, line.size)}
                       aria-label="Remove item"
                     >
@@ -71,60 +104,74 @@ export default function CartDetailsSection() {
                     </button>
                   </div>
                 </div>
-                <strong className="font-serif text-[15px] font-bold text-[#112340]">
-                  {formatINR(line.product.samplePrice * line.qty)}
-                </strong>
               </div>
             ))}
           </div>
 
-          <aside className="bg-[#ecece8] p-6 sm:p-[31px] lg:sticky lg:top-[110px]">
-            <h2 className="font-serif text-[25px] font-bold tracking-[-0.02em] text-[#112340] mb-8">
+          {/* Right Order Summary */}
+          <aside className="lg:col-span-4 rounded-2xl bg-white border border-[#e5e5e0] shadow-sm p-6 sm:p-7 lg:sticky lg:top-[110px]">
+            <h2 className="font-serif text-2xl font-bold tracking-tight text-[#112340] mb-6 pb-4 border-b border-[#ecece6]">
               ORDER SUMMARY
             </h2>
-            <div className="py-[18px] border-b border-[#d2d2cb] flex items-center justify-between gap-2.5 font-serif text-[11px] font-bold tracking-[0.06em] text-[#112340]">
-              <span>SUBTOTAL</span>
-              <strong className="text-[15px] font-bold">{formatINR(subtotal)}</strong>
+
+            <div className="space-y-4 text-xs font-mono">
+              <div className="flex items-center justify-between text-[#112340]">
+                <span className="text-gray-500 font-bold uppercase tracking-wider">SUBTOTAL ({itemCount} ITEMS)</span>
+                <strong className="text-sm font-sans font-extrabold">{formatINR(subtotal)}</strong>
+              </div>
+              <div className="flex items-center justify-between text-[#112340]">
+                <span className="text-gray-500 font-bold uppercase tracking-wider">DELIVERY</span>
+                <span className="font-bold text-[#068F8F]">FREE PAN-INDIA</span>
+              </div>
             </div>
-            <div className="py-[18px] border-b border-[#d2d2cb] flex items-center justify-between gap-2.5 font-serif text-[11px] font-bold tracking-[0.06em] text-[#112340]">
-              <span>DELIVERY</span>
-              <span className="font-semibold text-neutral-600">TO BE CONFIRMED</span>
+
+            <div className="my-6 py-4 border-y border-[#ecece6] flex items-center justify-between">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#112340]">
+                ITEMS TOTAL
+              </span>
+              <strong className="font-sans text-xl font-black text-[#112340]">
+                {formatINR(subtotal)}
+              </strong>
             </div>
-            <div className="py-7 border-b-0 flex items-center justify-between gap-2.5 font-serif text-[11px] font-bold tracking-[0.06em] text-[#112340]">
-              <span>ITEMS TOTAL</span>
-              <strong className="text-[15px] font-bold">{formatINR(subtotal)}</strong>
-            </div>
-            <p className="text-xs text-[#777] leading-[1.7] mt-1 mb-6">
-              Sample prices only. Payment and shipping are not connected to a backend.
-            </p>
+
             <Link
-              className="min-h-[55px] w-full border border-transparent inline-flex justify-between items-center px-6 transition-all duration-200 font-serif text-xs font-bold tracking-[0.07em] whitespace-nowrap bg-[#0e0e0e] text-white hover:bg-[#147b5b] hover:-translate-y-0.5"
+              className="h-[52px] w-full rounded-xl inline-flex justify-between items-center px-6 transition-all duration-200 font-mono text-xs font-bold tracking-[0.08em] uppercase whitespace-nowrap bg-[#041a20] hover:bg-[#068F8F] text-white shadow-sm hover:shadow-md no-underline"
               to="/checkout"
             >
-              <span>CONTINUE TO CHECKOUT</span>
-              <ArrowRight size={18} />
+              <span className="text-white">CONTINUE TO CHECKOUT</span>
+              <ArrowRight size={17} className="text-white" />
             </Link>
-            <Link
-              className="flex items-center justify-center gap-2 font-serif text-[11px] font-bold tracking-[0.06em] text-center mt-5 text-[#112340] hover:text-[#14a36d] transition-colors"
-              to="/shop"
-            >
-              ← CONTINUE SHOPPING
-            </Link>
+
+            <div className="mt-5 pt-5 border-t border-[#ecece6] grid grid-cols-1 gap-2.5 text-[11px] font-mono text-gray-500">
+              <div className="flex items-center gap-2">
+                <Truck size={14} className="text-[#068F8F] shrink-0" />
+                <span>Same day dispatch across India</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <RotateCcw size={14} className="text-[#068F8F] shrink-0" />
+                <span>7-day easy returns &amp; exchanges</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <ShieldCheck size={14} className="text-[#068F8F] shrink-0" />
+                <span>Cash on Delivery available</span>
+              </div>
+            </div>
           </aside>
         </div>
       ) : (
-        <div className="border-t border-[#deded8] pt-[90px] pb-[140px] grid justify-items-center text-center">
-          <img src="/assets/blck-monogram.png" alt="BLCK" className="w-[90px] mb-6" />
-          <h2 className="font-serif text-[clamp(40px,6vw,80px)] text-[#112340] tracking-[-0.02em] mt-0 mb-4 font-bold">
+        <div className="rounded-2xl bg-white border border-[#e5e5e0] py-16 sm:py-24 px-6 flex flex-col items-center text-center">
+          <h2 className="font-serif text-[clamp(34px,5vw,60px)] text-[#112340] tracking-tight mt-0 mb-3 font-bold">
             YOUR BAG IS EMPTY.
           </h2>
-          <p className="text-[#777] mb-7 text-sm">There is always room for something different.</p>
+          <p className="text-gray-500 mb-7 text-sm">
+            There is always room for something different.
+          </p>
           <Link
-            className="min-h-[55px] border border-transparent inline-flex justify-between items-center gap-9 px-6 transition-all duration-200 font-serif text-xs font-bold tracking-[0.07em] whitespace-nowrap bg-[#0e0e0e] text-white hover:bg-[#147b5b] hover:-translate-y-0.5"
+            className="h-[52px] rounded-xl inline-flex items-center gap-4 px-7 transition-all duration-200 font-mono text-xs font-bold tracking-[0.08em] uppercase bg-[#041a20] hover:bg-[#068F8F] text-white shadow-sm no-underline"
             to="/shop"
           >
-            <span>SHOP THE DROP</span>
-            <ArrowRight size={18} />
+            <span className="text-white">SHOP THE DROP</span>
+            <ArrowRight size={17} className="text-white" />
           </Link>
         </div>
       )}

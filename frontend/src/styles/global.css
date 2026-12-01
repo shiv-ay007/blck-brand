@@ -15,56 +15,58 @@
   --heading-color: #112340;
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 92px;
-}
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 92px;
+  }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  overflow-x: clip;
-  background: #f7f7f4;
-  color: #111;
-}
+  body {
+    margin: 0;
+    min-width: 320px;
+    overflow-x: clip;
+    background: #f7f7f4;
+    color: #111;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-button {
-  cursor: pointer;
-}
+  button {
+    cursor: pointer;
+  }
 
-button:disabled {
-  cursor: not-allowed;
-}
+  button:disabled {
+    cursor: not-allowed;
+  }
 
-img,
-video {
-  max-width: 100%;
-  display: block;
-}
+  img,
+  video {
+    max-width: 100%;
+    display: block;
+  }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid #22b183;
-  outline-offset: 3px;
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #22b183;
+    outline-offset: 3px;
+  }
 }
 
 ::selection {

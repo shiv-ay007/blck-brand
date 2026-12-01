@@ -28,7 +28,7 @@ export default function CartDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200 select-none"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) setDrawerOpen(false);
@@ -128,10 +128,10 @@ export default function CartDrawer() {
             <Link
               to="/shop"
               onClick={() => setDrawerOpen(false)}
-              className="mt-2 inline-flex items-center gap-3 px-6 py-3.5 rounded-xl bg-[#0e0e0e] hover:bg-[#068F8F] text-white font-bold text-xs uppercase tracking-wider transition-all no-underline shadow-md"
+              className="mt-2 inline-flex items-center gap-3 px-6 py-3.5 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono font-bold text-xs uppercase tracking-wider transition-all no-underline shadow-md"
             >
-              <span>SHOP THE DROP</span>
-              <ArrowRight size={15} />
+              <span className="text-white">SHOP THE DROP</span>
+              <ArrowRight size={15} className="text-white" />
             </Link>
           </div>
         )}
@@ -143,21 +143,21 @@ export default function CartDrawer() {
               <span className="font-mono text-xs text-gray-500 uppercase">SUBTOTAL</span>
               <strong className="text-lg font-black text-[#0f172a]">{formatINR(subtotal)}</strong>
             </div>
-            <p className="text-[11px] text-gray-400 m-0">
-              Demo prices. Shipping and payment are not configured.
+            <p className="text-[11px] font-mono text-gray-500 m-0">
+              Inclusive of all taxes · Free Pan-India delivery
             </p>
             <Link
               to="/checkout"
               onClick={() => setDrawerOpen(false)}
-              className="w-full min-h-[50px] bg-[#0e0e0e] hover:bg-[#068F8F] text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-between px-6 transition-all duration-200 no-underline shadow-md cursor-pointer mt-1"
+              className="w-full min-h-[50px] bg-[#041a20] hover:bg-[#068F8F] text-white rounded-xl font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-between px-6 transition-all duration-200 no-underline shadow-md cursor-pointer mt-1"
             >
-              <span>GO TO CHECKOUT</span>
-              <ArrowRight size={16} />
+              <span className="text-white">GO TO CHECKOUT</span>
+              <ArrowRight size={16} className="text-white" />
             </Link>
             <Link
               to="/cart"
               onClick={() => setDrawerOpen(false)}
-              className="text-center text-xs font-bold uppercase tracking-wider text-neutral-500 hover:text-black py-1.5 transition-colors no-underline"
+              className="text-center text-xs font-mono font-bold uppercase tracking-wider text-[#112340] hover:text-[#068F8F] border border-[#deded8] hover:border-[#068F8F] rounded-xl py-3 transition-colors no-underline"
             >
               VIEW BAG
             </Link>

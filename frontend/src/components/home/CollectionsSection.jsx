@@ -24,7 +24,7 @@ export default function CollectionsSection() {
     if (!el) return;
     const card = el.firstElementChild;
     const cardWidth = card ? card.getBoundingClientRect().width : 280;
-    const gap = 24;
+    const gap = parseFloat(getComputedStyle(el).gap) || 16;
     const distance = direction === 'left' ? -(cardWidth + gap) : (cardWidth + gap);
     el.scrollBy({ left: distance, behavior: 'smooth' });
 
@@ -50,7 +50,7 @@ export default function CollectionsSection() {
         } else {
           const card = el.firstElementChild;
           const cardWidth = card ? card.getBoundingClientRect().width : 280;
-          const gap = 24;
+          const gap = parseFloat(getComputedStyle(el).gap) || 16;
           el.scrollBy({ left: cardWidth + gap, behavior: 'smooth' });
         }
       });
@@ -147,10 +147,10 @@ export default function CollectionsSection() {
                   </div>
                 </div>
 
-                {/* Horizontal Product Track (Exactly 4 Cards on Desktop without Cutoff) */}
+                {/* Horizontal Product Track (1 Full Card Mobile / 2 Tablet / 3 Md / 4 Desktop without Cutoff) */}
                 <div
                   ref={(el) => (scrollRefs.current[col.id] = el)}
-                  className="flex gap-4 sm:gap-5 md:gap-6 overflow-x-auto py-3 px-1 scrollbar-none scroll-smooth snap-x snap-mandatory"
+                  className="flex gap-4 sm:gap-5 md:gap-6 overflow-x-auto py-3 scrollbar-none scroll-smooth snap-x snap-mandatory"
                   style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                 >
                   {colProducts.map((p) => {
@@ -159,7 +159,7 @@ export default function CollectionsSection() {
                     return (
                       <div
                         key={p.id}
-                        className="w-[78vw] sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start group relative rounded-2xl bg-white border border-gray-200 hover:border-[#04161d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col justify-between p-4"
+                        className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start group relative rounded-2xl bg-white border border-gray-200 hover:border-[#04161d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col justify-between p-4"
                       >
                         {/* 1:1 Clean Image Box */}
                         <Link

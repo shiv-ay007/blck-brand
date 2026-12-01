@@ -24,7 +24,7 @@ export default function ProductCardsSection({
     if (!el) return;
     const card = el.firstElementChild;
     const cardWidth = card ? card.getBoundingClientRect().width : 300;
-    const gap = 20;
+    const gap = parseFloat(getComputedStyle(el).gap) || 16;
     const offset = cardWidth + gap;
     const { scrollLeft, scrollWidth, clientWidth } = el;
 
@@ -58,7 +58,7 @@ export default function ProductCardsSection({
       } else {
         const card = el.firstElementChild;
         const cardWidth = card ? card.getBoundingClientRect().width : 300;
-        const gap = 20;
+        const gap = parseFloat(getComputedStyle(el).gap) || 16;
         el.scrollBy({ left: cardWidth + gap, behavior: 'smooth' });
       }
     }, 3500);
@@ -103,7 +103,7 @@ export default function ProductCardsSection({
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-12 pb-4 border-b border-[#04161d]/15">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#04161d] font-serif m-0">
                 {title}
               </h2>
@@ -170,7 +170,7 @@ export default function ProductCardsSection({
           {products.map((product) => (
             <div
               key={product.id}
-              className="w-[260px] sm:w-[290px] md:w-[320px] lg:w-[330px] flex-shrink-0 snap-start"
+              className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start"
             >
               <ProductCard product={product} />
             </div>

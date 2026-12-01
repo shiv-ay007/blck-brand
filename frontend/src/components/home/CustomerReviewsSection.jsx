@@ -207,7 +207,7 @@ export default function CustomerReviewsSection() {
           {reviewsData.map((item) => (
             <div
               key={item.id}
-              className="flex-shrink-0 w-[300px] sm:w-[350px] md:w-[390px] p-6 sm:p-7 rounded-2xl bg-white border border-[#ede8e1] shadow-sm hover:shadow-md hover:border-[#7CC5BE] transition-all duration-300 flex flex-col justify-between snap-start group"
+              className="flex-shrink-0 w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-2*1.5rem)/3)] p-6 sm:p-7 rounded-2xl bg-white border border-[#ede8e1] shadow-sm hover:shadow-md hover:border-[#7CC5BE] transition-all duration-300 flex flex-col justify-between snap-start group"
             >
               <div>
                 {/* Top: 5 Stars + Verified Badge */}
