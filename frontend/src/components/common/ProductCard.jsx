@@ -1,21 +1,18 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, ShoppingBag, ArrowUpRight } from 'lucide-react';
+import { Bookmark, ShoppingBag } from 'lucide-react';
 import { formatINR } from '../../utils/currency.js';
 import { useCart } from '../../context/CartContext.jsx';
-import toast from 'react-hot-toast';
+import { useWishlist } from '../../context/WishlistContext.jsx';
 
 export default function ProductCard({ product }) {
   const { addItem } = useCart();
-  const [bookmarked, setBookmarked] = useState(false);
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const bookmarked = isWishlisted(product.id);
 
   const handleBookmark = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setBookmarked((prev) => !prev);
-    toast.success(!bookmarked ? 'Saved to wishlist' : 'Removed from wishlist', {
-      duration: 1800,
-    });
+    toggleWishlist(product, 'product');
   };
 
   const handleQuickAdd = (e) => {

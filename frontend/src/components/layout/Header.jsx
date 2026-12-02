@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, ShoppingCart, X, ArrowUpRight, Home } from 'lucide-react';
+import { Menu, Search, ShoppingCart, Bookmark, X, ArrowUpRight, Home } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo.jsx';
 import { useCart } from '../../context/CartContext.jsx';
+import { useWishlist } from '../../context/WishlistContext.jsx';
 import { collections } from '../../data/products.js';
 
 const menuItems = [
@@ -17,6 +18,7 @@ export default function Header() {
   const navigate = useNavigate();
   const isHome = pathname === '/';
   const { itemCount, setDrawerOpen } = useCart();
+  const { wishlistCount, setWishlistDrawerOpen } = useWishlist();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -170,6 +172,25 @@ export default function Header() {
                 onClick={() => setSearchOpen((val) => !val)}
               >
                 <Search size={17} strokeWidth={2.2} className="text-black" />
+              </button>
+
+              <span className="w-px h-3.5 bg-black/40" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="relative p-1 flex items-center gap-1 hover:opacity-85 hover:scale-105 transition-all cursor-pointer text-black"
+                aria-label={`Open wishlist with ${wishlistCount} saved items`}
+                onClick={() => setWishlistDrawerOpen(true)}
+              >
+                <Bookmark
+                  size={17}
+                  strokeWidth={2.2}
+                  className="text-black"
+                  fill={wishlistCount > 0 ? 'currentColor' : 'none'}
+                />
+                <span className="text-[10px] sm:text-[11px] font-bold font-mono bg-black/85 text-white px-1.5 py-0.2 rounded-full min-w-[18px] text-center shadow-xs">
+                  {wishlistCount}
+                </span>
               </button>
 
               <span className="w-px h-3.5 bg-black/40" aria-hidden="true" />

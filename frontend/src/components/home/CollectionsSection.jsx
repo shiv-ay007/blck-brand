@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ShoppingCart, Check, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Bookmark, ShoppingCart, Check, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { collections, products } from '../../data/products.js';
 import { useCart } from '../../context/CartContext.jsx';
+import { useWishlist } from '../../context/WishlistContext.jsx';
 
 export default function CollectionsSection() {
   const { addItem } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const [addedId, setAddedId] = useState(null);
   const [pausedColId, setPausedColId] = useState(null);
   const scrollRefs = useRef({});
@@ -154,6 +156,7 @@ export default function CollectionsSection() {
                 >
                   {colProducts.map((p) => {
                     const isAdded = addedId === p.id;
+                    const bookmarked = isWishlisted(p.id);
 
                     return (
                       <div
@@ -161,22 +164,42 @@ export default function CollectionsSection() {
                         className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start group relative rounded-2xl bg-white border border-gray-200 hover:border-[#04161d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col justify-between p-4"
                       >
                         {/* 1:1 Clean Image Box */}
-                        <Link
-                          to={`/product/${p.slug}`}
-                          className="relative aspect-square w-full rounded-xl bg-gray-50 flex items-center justify-center p-3 overflow-hidden"
-                        >
+                        <div className="relative aspect-square w-full rounded-xl bg-gray-50 flex items-center justify-center p-3 overflow-hidden">
                           {/* Top-left Product Code Badge */}
                           <span className="absolute top-2 left-2 z-10 text-[9px] font-sans font-bold bg-white text-gray-800 px-2 py-0.5 rounded shadow-xs border border-gray-100 uppercase tracking-wider">
                             {p.productCode || p.id.toUpperCase()}
                           </span>
 
-                          <img
-                            src={p.image}
-                            alt={p.name}
-                            loading="lazy"
-                            className="max-h-full max-w-full object-contain group-hover:scale-110 transition-transform duration-500 ease-out"
-                          />
-                        </Link>
+                          {/* Top-right Wishlist Bookmark Button */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              toggleWishlist(p, 'product');
+                            }}
+                            aria-label={bookmarked ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
+                            className={`absolute top-2 right-2 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                              bookmarked
+                                ? 'bg-[#068F8F] text-white shadow-sm scale-105'
+                                : 'bg-white/90 hover:bg-white text-gray-600 hover:text-black shadow-xs hover:scale-105'
+                            }`}
+                          >
+                            <Bookmark size={14} fill={bookmarked ? 'currentColor' : 'none'} strokeWidth={2.2} />
+                          </button>
+
+                          <Link
+                            to={`/product/${p.slug}`}
+                            className="w-full h-full flex items-center justify-center"
+                          >
+                            <img
+                              src={p.image}
+                              alt={p.name}
+                              loading="lazy"
+                              className="max-h-full max-w-full object-contain group-hover:scale-110 transition-transform duration-500 ease-out"
+                            />
+                          </Link>
+                        </div>
 
                         {/* Product Info */}
                         <div className="pt-3.5 flex flex-col justify-between flex-1">

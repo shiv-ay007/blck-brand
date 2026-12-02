@@ -1,4 +1,5 @@
-import { Layers, Footprints, ShieldCheck, Feather, Target } from 'lucide-react';
+import { Layers, Feather, Target } from 'lucide-react';
+import { CrewHeightIcon, ArchSupportIcon } from '../common/SockSpecIcons.jsx';
 
 const statsData = [
   {
@@ -7,12 +8,12 @@ const statsData = [
     subtitle: 'Balanced impact absorption',
   },
   {
-    icon: Footprints,
+    icon: CrewHeightIcon,
     title: 'CREW HEIGHT',
     subtitle: 'Classic mid-calf stay-up fit',
   },
   {
-    icon: ShieldCheck,
+    icon: ArchSupportIcon,
     title: 'ARCH SUPPORT',
     subtitle: 'Eliminates foot fatigue & slip',
   },
@@ -31,6 +32,18 @@ const statsData = [
 export default function BrandStatsBar() {
   return (
     <section className="relative w-full py-10 sm:py-12 md:py-14 bg-[#041a20] text-white font-sans overflow-hidden border-y border-[#0f4a54]">
+      {/* Fixed HD socks background image (stays anchored while scrolling) */}
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat bg-fixed opacity-75 pointer-events-none"
+        style={{ backgroundImage: "url('/assets/stats-socks-bg.jpg')" }}
+        aria-hidden="true"
+      />
+      {/* Subtle blur + dark teal tint so socks detail stays soft & cards stay crisp */}
+      <div
+        className="absolute inset-0 bg-[#041a20]/60 backdrop-blur-[3px] pointer-events-none"
+        aria-hidden="true"
+      />
+
       {/* Subtle ambient light reflections in #7CC5BE and #068F8F */}
       <div
         className="absolute -top-24 left-1/4 w-96 h-96 bg-[#7CC5BE]/10 rounded-full blur-[120px] pointer-events-none"

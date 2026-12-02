@@ -31,9 +31,21 @@ const manifestoCards = [
 export default function CommunitySection() {
   return (
     <section
-      className="relative w-full py-10 sm:py-12 bg-[#052027] text-white font-sans overflow-hidden border-t border-[#0f4a54]"
+      className="relative w-full py-14 sm:py-16 md:py-20 bg-[#052027] text-white font-sans overflow-hidden border-t border-[#0f4a54]"
       aria-label="BLCK Brand Manifesto"
     >
+      {/* Fixed HD Knit Craftsmanship WebP Background */}
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat bg-fixed opacity-70 pointer-events-none"
+        style={{ backgroundImage: "url('/assets/studio-craft-bg.webp')" }}
+        aria-hidden="true"
+      />
+      {/* Dark Obsidian Teal Vignette Overlay for Crisp Text Contrast */}
+      <div
+        className="absolute inset-0 bg-gradient-to-b from-[#041a20]/80 via-[#052027]/60 to-[#041a20]/85 pointer-events-none"
+        aria-hidden="true"
+      />
+
       {/* Subtle Centered Ambient Teal Glow */}
       <div
         className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[200px] bg-[#7CC5BE]/10 rounded-full blur-[100px] pointer-events-none"
@@ -48,7 +60,7 @@ export default function CommunitySection() {
         </h2>
 
         {/* Minimal Signature */}
-        <div className="flex items-center justify-center gap-3 mt-2.5 mb-7">
+        <div className="flex items-center justify-center gap-3 mt-2.5 mb-8 sm:mb-10">
           <span className="w-6 sm:w-8 h-px bg-[#7CC5BE]/40" aria-hidden="true" />
           <span className="text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.22em] uppercase text-[#7CC5BE]">
             BLCK STUDIO · INDIA
@@ -63,7 +75,7 @@ export default function CommunitySection() {
             return (
               <div
                 key={item.title}
-                className="group relative flex items-center text-left gap-3.5 px-5 py-4 sm:py-5 rounded-2xl bg-[#09373f]/65 border border-[#165863]/80 hover:border-[#7CC5BE] transition-all duration-500 hover:shadow-[0_12px_30px_rgba(6,143,143,0.3)] overflow-hidden cursor-default"
+                className="group relative flex flex-col items-center justify-center text-center gap-4 min-h-[175px] sm:min-h-[195px] px-5 py-7 sm:py-8 rounded-2xl bg-[#09373f]/75 border border-[#165863]/80 hover:border-[#7CC5BE] transition-all duration-500 hover:shadow-[0_12px_30px_rgba(6,143,143,0.3)] overflow-hidden cursor-default"
               >
                 {/* Animated Gradient Sweep Overlay on Hover */}
                 <span
@@ -83,17 +95,17 @@ export default function CommunitySection() {
                   aria-hidden="true"
                 />
 
-                {/* Circular Icon with Hover Pop + Tilt */}
-                <div className="relative z-10 w-10 h-10 rounded-xl bg-[#041d22] border border-[#165863] group-hover:border-[#7CC5BE] text-[#7CC5BE] group-hover:text-[#041a20] group-hover:bg-[#7CC5BE] flex items-center justify-center flex-shrink-0 transition-all duration-500 group-hover:scale-110 group-hover:rotate-6 shadow-[0_0_14px_rgba(6,143,143,0.2)]">
-                  <Icon size={18} strokeWidth={2} />
+                {/* Centered Icon with Hover Pop + Tilt */}
+                <div className="relative z-10 w-12 h-12 rounded-xl bg-[#041d22] border border-[#165863] group-hover:border-[#7CC5BE] text-[#7CC5BE] group-hover:text-[#041a20] group-hover:bg-[#7CC5BE] flex items-center justify-center flex-shrink-0 transition-all duration-500 group-hover:scale-110 group-hover:rotate-6 shadow-[0_0_14px_rgba(6,143,143,0.2)]">
+                  <Icon size={21} strokeWidth={2} />
                 </div>
 
-                {/* Card Title + Line */}
-                <div className="relative z-10 flex flex-col min-w-0">
+                {/* Centered Card Title + Line */}
+                <div className="relative z-10 flex flex-col items-center min-w-0">
                   <span className="text-xs sm:text-[13px] font-mono font-bold tracking-wider uppercase text-white group-hover:text-[#7CC5BE] transition-colors duration-300 leading-tight">
                     {item.title}
                   </span>
-                  <span className="text-[11px] text-white/60 group-hover:text-white/90 font-sans mt-1 leading-snug transition-colors duration-300">
+                  <span className="text-[11px] sm:text-xs text-white/65 group-hover:text-white/95 font-sans mt-1.5 leading-relaxed transition-colors duration-300 max-w-[210px]">
                     {item.line}
                   </span>
                 </div>

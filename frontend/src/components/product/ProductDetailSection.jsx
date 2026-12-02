@@ -3,28 +3,63 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
+  Feather,
+  Grid3x3,
+  Layers,
+  Layers2,
+  Leaf,
   Minus,
   Plus,
-  ShieldCheck,
   ShoppingBag,
-  Footprints,
-  Layers,
   Target,
-  Feather,
+  Wind,
 } from 'lucide-react';
 import { collections, getProductBySlug, getProductsByCollection } from '../../data/products.js';
 import { formatINR } from '../../utils/currency.js';
 import { useCart } from '../../context/CartContext.jsx';
+import { useWishlist } from '../../context/WishlistContext.jsx';
 import ProductCard from '../common/ProductCard.jsx';
 import PincodeChecker from './PincodeChecker.jsx';
+import { CrewHeightIcon, ArchSupportIcon, AnkleHeightIcon } from '../common/SockSpecIcons.jsx';
 
-const sockTechSpecs = [
-  { id: 'crew-height', label: 'CREW HEIGHT', icon: Footprints },
+const defaultSockTechSpecs = [
+  { id: 'crew-height', label: 'CREW HEIGHT', icon: CrewHeightIcon },
   { id: 'medium-cushioning', label: 'MEDIUM CUSHIONING', icon: Layers },
   { id: 'targeted-cushioning', label: 'TARGETED CUSHIONING', icon: Target },
-  { id: 'arch-support', label: 'ARCH SUPPORT', icon: ShieldCheck },
+  { id: 'arch-support', label: 'ARCH SUPPORT', icon: ArchSupportIcon },
   { id: 'seamless-toe', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
 ];
+
+const artsOfSocksTechSpecs = [
+  { id: 'crew-height-arts', label: 'CREW HEIGHT', icon: CrewHeightIcon },
+  { id: 'light-cushioning-arts', label: 'LIGHT CUSHIONING', icon: Layers2 },
+  { id: 'targeted-cushioning-arts', label: 'TARGETED CUSHIONING', icon: Target },
+  { id: 'arch-support-arts', label: 'ARCH SUPPORT', icon: ArchSupportIcon },
+  { id: 'seamless-toe-arts', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
+];
+
+const colorTheoryTechSpecs = [
+  { id: 'channeled-air', label: 'CHANNELED AIR CUSHIONING', icon: Wind },
+  { id: 'perf-arch', label: 'PERFORMANCE ARCH SUPPORT', icon: ArchSupportIcon },
+  { id: 'seamless-toe-coil', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
+  { id: 'perf-mesh', label: 'PERFORMANCE MESH', icon: Grid3x3 },
+  { id: 'crew-height-ct', label: 'CREW HEIGHT', icon: CrewHeightIcon },
+];
+
+const bambooTechSpecs = [
+  { id: 'ankle-height-bamboo', label: 'ANKLE HEIGHT', icon: AnkleHeightIcon },
+  { id: 'medium-cushioning-bamboo', label: 'MEDIUM CUSHIONING', icon: Layers },
+  { id: 'arch-support-bamboo', label: 'ARCH SUPPORT', icon: ArchSupportIcon },
+  { id: 'seamless-toe-bamboo', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
+  { id: 'organic-bamboo-fabric', label: 'FABRIC: ORGANIC BAMBOO', icon: Leaf },
+];
+
+const specsByCollection = {
+  'arts-of-product': artsOfSocksTechSpecs,
+  'color-theory': colorTheoryTechSpecs,
+  'bamboo-collection': bambooTechSpecs,
+};
 
 const sizeOptions = [
   { code: 'S', label: 'Small', fit: 'UK 5 – 7' },
@@ -36,6 +71,7 @@ export default function ProductDetailSection() {
   const { slug } = useParams();
   const product = getProductBySlug(slug);
   const { addItem } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const [qty, setQty] = useState(1);
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState('M');
@@ -160,19 +196,19 @@ export default function ProductDetailSection() {
               })}
             </div>
 
-            {/* 5-Icon Sock Technical Feature Strip (Left Column Under Product) */}
+            {/* Sock Technical Feature Strip (Left Column Under Product) */}
             <div className="mt-7 pt-6 border-t border-[#deded8] grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-2">
-              {sockTechSpecs.map((spec) => {
+              {(specsByCollection[product.collectionId] || defaultSockTechSpecs).map((spec) => {
                 const Icon = spec.icon;
                 return (
                   <div
                     key={spec.id}
                     className="group flex flex-col items-center text-center gap-2 text-[#112340] hover:text-[#068F8F] transition-colors"
                   >
-                    <div className="w-10 h-10 rounded-full bg-white border border-[#e5e5e0] group-hover:border-[#068F8F] flex items-center justify-center transition-all duration-300 group-hover:scale-110">
-                      <Icon size={18} strokeWidth={1.8} />
+                    <div className="w-12 h-12 rounded-full bg-[#041d22] border border-[#165863] group-hover:border-[#068F8F] text-[#7CC5BE] group-hover:text-white group-hover:bg-[#068F8F] flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-[0_4px_14px_rgba(6,143,143,0.2)]">
+                      <Icon size={22} strokeWidth={1.9} />
                     </div>
-                    <span className="text-[9.5px] sm:text-[10px] font-mono font-extrabold tracking-[0.06em] uppercase leading-[1.3]">
+                    <span className="text-[10px] sm:text-[10.5px] font-mono font-extrabold tracking-[0.06em] uppercase leading-[1.35]">
                       {spec.label}
                     </span>
                   </div>
@@ -315,6 +351,23 @@ export default function ProductDetailSection() {
               <span>ADD TO BAG — {formatINR(qty * product.samplePrice)}</span>
               <ArrowRight size={16} />
             </button>
+
+            <button
+              type="button"
+              onClick={() => toggleWishlist(product, 'product')}
+              aria-label={isWishlisted(product.id) ? 'Remove from wishlist' : 'Save to wishlist'}
+              className={`h-[52px] w-[52px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+                isWishlisted(product.id)
+                  ? 'bg-[#068F8F] border-[#068F8F] text-white shadow-sm'
+                  : 'bg-white border-[#d6d6d0] text-[#112340] hover:border-[#068F8F] hover:text-[#068F8F]'
+              }`}
+            >
+              <Bookmark
+                size={18}
+                strokeWidth={2.2}
+                fill={isWishlisted(product.id) ? 'currentColor' : 'none'}
+              />
+            </button>
           </div>
 
           {/* Delivery PIN Code & COD Availability Checker */}
@@ -329,7 +382,7 @@ export default function ProductDetailSection() {
               className="w-full py-1 flex items-center justify-between text-left cursor-pointer group bg-transparent border-0"
             >
               <span className="font-sans font-extrabold text-sm sm:text-[15px] tracking-[0.04em] uppercase text-[#111] group-hover:text-[#068F8F] transition-colors">
-                FIT &amp; FABRIC
+                FIT &amp; FABRIC COMBED COTTON
               </span>
               <span
                 className={`w-7 h-7 flex items-center justify-center text-[#111] group-hover:text-[#068F8F] transition-transform duration-300 ${

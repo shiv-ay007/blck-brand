@@ -11,46 +11,57 @@ export default function ConfirmationSection() {
   }
 
   return (
-    <section className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[72px] sm:pt-[86px] pb-[120px] min-h-[65vh] flex items-center justify-center">
-      <div className="max-w-[670px] mx-auto my-[60px] sm:my-[100px] text-center w-full">
-        <div className="w-[87px] h-[87px] border-2 border-[#111] rounded-full grid place-items-center mx-auto mb-[34px] text-[#111]">
-          <Check size={38} />
+    <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[104px] sm:pt-[118px] pb-24 min-h-[70vh] flex items-center justify-center">
+      <div className="max-w-[680px] mx-auto rounded-3xl bg-white border border-[#e5e5e0] shadow-sm p-8 sm:p-12 text-center w-full">
+        <div className="w-20 h-20 bg-[#041a20] text-[#7CC5BE] rounded-full grid place-items-center mx-auto mb-6 shadow-md">
+          <Check size={36} strokeWidth={2.6} />
         </div>
-        <span className="inline-block font-serif text-[11px] font-bold tracking-[0.16em] uppercase text-[#112340]">
-          BLCK / ORDER PREVIEW
+        <span className="inline-block font-mono text-[11px] font-bold tracking-[0.16em] uppercase text-[#068F8F]">
+          BLCK / ORDER SUMMARY
         </span>
-        <h1 className="whitespace-pre-line font-serif text-[clamp(55px,8vw,110px)] leading-[0.92] text-[#112340] my-[22px] tracking-[-0.02em]">
-          {order ? 'DEMO ORDER\nCOMPLETE.' : 'NO DEMO ORDER\nFOUND.'}
+        <h1 className="whitespace-pre-line font-serif text-[clamp(36px,6vw,64px)] font-bold leading-[0.98] text-[#112340] my-4 tracking-tight">
+          {order ? 'ORDER\nCONFIRMED.' : 'NO RECENT\nORDER FOUND.'}
         </h1>
         {order ? (
           <>
-            <p className="leading-[1.8] text-[#696969] text-[15px] max-w-[540px] mx-auto">
-              Thanks, {order.name}. This is a frontend preview only. No actual purchase was made
-              and no payment or order was sent to BLCK.
+            <p className="leading-[1.8] text-gray-500 text-sm sm:text-[15px] max-w-[500px] mx-auto">
+              Thank you, <strong className="text-[#112340]">{order.name}</strong>. Your order
+              {order.city ? ` for ${order.city}${order.state ? `, ${order.state}` : ''} (${order.pincode})` : ''}{' '}
+              has been recorded with{' '}
+              <strong className="text-[#068F8F]">{order.paymentMethod || 'Cash on Delivery'}</strong>.
             </p>
-            <div className="flex flex-wrap justify-center gap-6 sm:gap-12 border-y border-[#deded8] py-[27px] my-9">
-              <span className="flex flex-col gap-2.5 font-serif font-bold text-[10px] tracking-[0.08em] text-[#999] uppercase">
-                DEMO REFERENCE <strong className="text-[13px] text-[#111]">{order.id}</strong>
-              </span>
-              <span className="flex flex-col gap-2.5 font-serif font-bold text-[10px] tracking-[0.08em] text-[#999] uppercase">
-                ITEMS <strong className="text-[13px] text-[#111]">{order.count}</strong>
-              </span>
-              <span className="flex flex-col gap-2.5 font-serif font-bold text-[10px] tracking-[0.08em] text-[#999] uppercase">
-                DEMO TOTAL <strong className="text-[13px] text-[#111]">{formatINR(order.subtotal)}</strong>
-              </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-[#ecece6] py-6 my-8">
+              <div className="flex flex-col gap-1.5 font-mono text-[10px] tracking-[0.08em] text-gray-400 uppercase">
+                <span>REFERENCE</span>
+                <strong className="text-xs text-[#112340] font-bold">{order.id}</strong>
+              </div>
+              <div className="flex flex-col gap-1.5 font-mono text-[10px] tracking-[0.08em] text-gray-400 uppercase">
+                <span>ITEMS</span>
+                <strong className="text-xs text-[#112340] font-bold">{order.count} Pairs</strong>
+              </div>
+              <div className="flex flex-col gap-1.5 font-mono text-[10px] tracking-[0.08em] text-gray-400 uppercase">
+                <span>PAYMENT</span>
+                <strong className="text-xs text-[#112340] font-bold truncate">
+                  {order.paymentMethod || 'COD'}
+                </strong>
+              </div>
+              <div className="flex flex-col gap-1.5 font-mono text-[10px] tracking-[0.08em] text-gray-400 uppercase">
+                <span>TOTAL</span>
+                <strong className="text-xs text-[#068F8F] font-bold">{formatINR(order.subtotal)}</strong>
+              </div>
             </div>
           </>
         ) : (
-          <p className="leading-[1.8] text-[#696969] text-[15px] mb-8">
-            Start with a product to see how the checkout confirmation screen works.
+          <p className="leading-[1.8] text-gray-500 text-sm sm:text-[15px] mb-8">
+            Start with any sock in the shop to see your checkout summary here.
           </p>
         )}
         <Link
           to="/shop"
-          className="min-h-[55px] border border-transparent inline-flex justify-between items-center gap-9 px-6 transition-all duration-200 font-serif text-xs font-bold tracking-[0.07em] whitespace-nowrap bg-[#0e0e0e] text-white hover:bg-[#147b5b] hover:-translate-y-0.5 cursor-pointer"
+          className="h-[52px] rounded-xl inline-flex items-center gap-4 px-7 transition-all duration-200 font-mono text-xs font-bold tracking-[0.08em] uppercase bg-[#041a20] hover:bg-[#068F8F] text-white no-underline shadow-sm"
         >
-          <span>BACK TO THE SHOP</span>
-          <ArrowRight size={18} />
+          <span className="text-white">CONTINUE SHOPPING</span>
+          <ArrowRight size={17} className="text-white" />
         </Link>
       </div>
     </section>

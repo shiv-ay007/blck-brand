@@ -1,6 +1,7 @@
-import { ArrowUpRight, ArrowRight } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, Clock, Mail } from 'lucide-react';
 import { NavLink, Link } from 'react-router-dom';
 import BrandLogo from '../common/BrandLogo.jsx';
+import { WhatsAppIcon, InstagramIcon } from '../common/SocialIcons.jsx';
 
 export default function Footer() {
   return (
@@ -40,7 +41,7 @@ export default function Footer() {
       {/* Grid Links Section */}
       <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-[2fr_1fr_1.3fr_1.6fr] gap-10 lg:gap-14 pt-14 sm:pt-16 pb-16 sm:pb-20">
         <div>
-          <BrandLogo teal className="w-[170px] transition-opacity duration-200 hover:opacity-85" />
+          <BrandLogo teal showTM className="w-[170px] transition-opacity duration-200 hover:opacity-85" />
           <p className="max-w-[310px] text-white/70 text-[13px] leading-[1.8] my-6 font-sans">
             Unapologetic. Independent. Different by design. Streetwear from India
           </p>
@@ -73,17 +74,54 @@ export default function Footer() {
 
         <div>
           <p className="text-[11px] font-mono font-bold tracking-[0.14em] uppercase text-[#7CC5BE] mb-5">
-            GET IN TOUCH
+            CONTACT US
           </p>
-          <div className="flex flex-col gap-2.5">
-            <a href="mailto:blckofficial2026@gmail.com" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline break-all">
-              blckofficial2026@gmail.com
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-start gap-2.5 text-white/75 text-[13px] leading-[1.6]">
+              <span className="w-7 h-7 rounded-lg bg-[#09373f] border border-[#165863] text-[#7CC5BE] flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Clock size={14} strokeWidth={2} />
+              </span>
+              <div className="flex flex-col">
+                <span className="font-semibold text-white/95">Monday - Saturday</span>
+                <span className="text-white/70">9am to 6pm IST</span>
+              </div>
+            </div>
+
+            <a
+              href="https://wa.me/919899733351"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center gap-2.5 text-white/80 hover:text-[#7CC5BE] text-[13px] leading-[1.6] transition-colors no-underline"
+            >
+              <span className="w-7 h-7 rounded-lg bg-[#25D366]/15 border border-[#25D366]/40 group-hover:bg-[#25D366] text-[#25D366] group-hover:text-white flex items-center justify-center flex-shrink-0 transition-all duration-300">
+                <WhatsAppIcon className="w-4 h-4" />
+              </span>
+              <span>WhatsApp: 9899733351</span>
+              <ArrowUpRight size={13} className="opacity-70 group-hover:opacity-100 flex-shrink-0" />
             </a>
-            <a href="https://wa.me/919899733351" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">
-              <span>WhatsApp: +91 98997 33351</span>
-              <ArrowUpRight size={12} />
+
+            <a
+              href="https://www.instagram.com/b.l.c.k_apparel?evlk=d2dwbzg1emNzZXQ3"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center gap-2.5 text-white/80 hover:text-[#7CC5BE] text-[13px] leading-[1.6] transition-colors no-underline"
+            >
+              <span className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#f58529]/20 via-[#dd2a7b]/25 to-[#8134af]/25 border border-[#dd2a7b]/40 group-hover:from-[#f58529] group-hover:via-[#dd2a7b] group-hover:to-[#8134af] text-pink-300 group-hover:text-white flex items-center justify-center flex-shrink-0 transition-all duration-300">
+                <InstagramIcon className="w-4 h-4" />
+              </span>
+              <span>@b.l.c.k_apparel</span>
+              <ArrowUpRight size={13} className="opacity-70 group-hover:opacity-100 flex-shrink-0" />
             </a>
-            <span className="text-white/75 text-[13px] leading-[1.8]">India</span>
+
+            <a
+              href="mailto:blckofficial2026@gmail.com"
+              className="group flex items-center gap-2.5 text-white/80 hover:text-[#7CC5BE] text-[13px] leading-[1.6] transition-colors no-underline break-all"
+            >
+              <span className="w-7 h-7 rounded-lg bg-[#09373f] border border-[#165863] group-hover:border-[#7CC5BE] group-hover:bg-[#068F8F] text-[#7CC5BE] group-hover:text-white flex items-center justify-center flex-shrink-0 transition-all duration-300">
+                <Mail size={14} strokeWidth={2} />
+              </span>
+              <span>blckofficial2026@gmail.com</span>
+            </a>
           </div>
         </div>
       </div>

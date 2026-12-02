@@ -71,16 +71,16 @@ export default function BrandPillarsSection() {
         
         {/* Section Heading with BLCK Logo Lockup */}
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-          <div className="flex items-center justify-center gap-3 sm:gap-4 mb-4 sm:mb-5">
-            <span className="w-8 sm:w-12 h-px bg-gradient-to-r from-transparent to-[#068F8F]/70" aria-hidden="true" />
-            <div className="inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#041a20] border border-[#0f4a54] shadow-[0_6px_20px_rgba(6,143,143,0.18)]">
+          <div className="flex items-center justify-center gap-3 sm:gap-5 mb-4 sm:mb-5">
+            <span className="w-10 sm:w-16 h-px bg-gradient-to-r from-transparent to-[#068F8F]/70" aria-hidden="true" />
+            <div className="inline-flex items-center justify-center px-8 sm:px-11 py-3 sm:py-3.5 min-w-[165px] sm:min-w-[205px] rounded-full bg-[#041a20] border border-[#0f4a54] shadow-[0_8px_24px_rgba(6,143,143,0.22)]">
               <img
                 src="/assets/blck-wordmark.png"
                 alt="BLCK"
-                className="h-3.5 sm:h-4 object-contain brightness-0 invert"
+                className="h-5 sm:h-6 w-auto object-contain brightness-0 invert"
               />
             </div>
-            <span className="w-8 sm:w-12 h-px bg-gradient-to-l from-transparent to-[#068F8F]/70" aria-hidden="true" />
+            <span className="w-10 sm:w-16 h-px bg-gradient-to-l from-transparent to-[#068F8F]/70" aria-hidden="true" />
           </div>
 
           <h2 className="text-2xl sm:text-3xl md:text-[38px] font-bold tracking-tight text-[#112340] font-serif">
@@ -195,10 +195,10 @@ export default function BrandPillarsSection() {
 
                 {/* Right Text Content */}
                 <div className="flex flex-col">
-                  <h3 className="text-[15px] sm:text-base font-extrabold text-[#0f172a] group-hover:text-[#068F8F] transition-colors font-sans leading-tight">
+                  <h3 className="text-base sm:text-[17px] font-black text-[#0f172a] group-hover:text-[#068F8F] transition-colors font-sans leading-tight">
                     {item.title}
                   </h3>
-                  <p className="text-xs sm:text-[13px] text-gray-500 font-sans mt-1 leading-snug">
+                  <p className="text-[13px] sm:text-[13.5px] font-semibold text-[#374151] font-sans mt-1.5 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
