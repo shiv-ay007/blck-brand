@@ -62,9 +62,7 @@ const specsByCollection = {
 };
 
 const sizeOptions = [
-  { code: 'S', label: 'Small', fit: 'UK 5 – 7' },
-  { code: 'M', label: 'Medium', fit: 'UK 7.5 – 9.5' },
-  { code: 'L', label: 'Large', fit: 'UK 10 – 12' },
+  { code: 'Free Size', label: 'Free Size', fit: 'UK 6 – 11' },
 ];
 
 export default function ProductDetailSection() {
@@ -74,18 +72,18 @@ export default function ProductDetailSection() {
   const { isWishlisted, toggleWishlist } = useWishlist();
   const [qty, setQty] = useState(1);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('M');
+  const [selectedSize, setSelectedSize] = useState('Free Size');
   const [fitOpen, setFitOpen] = useState(false);
 
   useEffect(() => {
     setActiveIndex(0);
     setQty(1);
-    setSelectedSize('M');
+    setSelectedSize('Free Size');
     setFitOpen(false);
   }, [slug]);
 
   const activeSizeObj =
-    sizeOptions.find((opt) => opt.code === selectedSize) || sizeOptions[1];
+    sizeOptions.find((opt) => opt.code === selectedSize) || sizeOptions[0];
 
   if (!product) {
     return (
@@ -283,13 +281,13 @@ export default function ProductDetailSection() {
             </div>
           </div>
 
-          {/* S / M / L Size Selector */}
+          {/* Free Size Selector */}
           <div className="mb-6">
             <div className="flex items-center justify-between text-xs font-mono mb-2.5">
               <span className="font-bold uppercase tracking-wider text-[#112340]">
                 SIZE:{' '}
                 <span className="text-gray-600 font-normal">
-                  {activeSizeObj.label} ({activeSizeObj.code})
+                  {activeSizeObj.label}
                 </span>
               </span>
               <span className="text-[11px] text-gray-500">
@@ -305,7 +303,7 @@ export default function ProductDetailSection() {
                     type="button"
                     onClick={() => setSelectedSize(size.code)}
                     aria-pressed={isSelected}
-                    className={`min-w-[60px] h-11 px-4 rounded-lg font-mono font-bold text-xs tracking-wider uppercase border transition-all cursor-pointer ${
+                    className={`h-11 px-5 rounded-lg font-mono font-bold text-xs tracking-wider uppercase border transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#041a20] text-white border-[#041a20] shadow-xs'
                         : 'bg-white text-[#112340] border-[#d6d6d0] hover:border-[#068F8F] hover:text-[#068F8F]'

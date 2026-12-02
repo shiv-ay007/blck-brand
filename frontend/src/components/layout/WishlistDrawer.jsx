@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bookmark, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext.jsx';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatINR } from '../../utils/currency.js';
-
-const SIZES = ['S', 'M', 'L'];
 
 export default function WishlistDrawer() {
   const {
@@ -18,7 +16,6 @@ export default function WishlistDrawer() {
   } = useWishlist();
 
   const { addItem, addItems } = useCart();
-  const [selectedSizes, setSelectedSizes] = useState({});
 
   useEffect(() => {
     if (!wishlistDrawerOpen) return undefined;
@@ -31,18 +28,15 @@ export default function WishlistDrawer() {
 
   if (!wishlistDrawerOpen) return null;
 
-  const getSize = (id) => selectedSizes[id] || 'M';
-
   const handleMoveProductToBag = (product) => {
-    const size = getSize(product.id);
-    addItem(product.id, size, 1);
+    addItem(product.id, 'Free Size', 1);
     removeFromWishlist(product.id);
   };
 
   const handleMoveComboToBag = (combo) => {
     const itemsToAdd = combo.socks.map((s) => ({
       id: s.id,
-      size: 'M',
+      size: 'Free Size',
       qty: 1,
     }));
     addItems(itemsToAdd, `${combo.name} (${combo.socks.length} Socks)`);
@@ -151,7 +145,6 @@ export default function WishlistDrawer() {
               }
 
               const product = entry.data;
-              const chosenSize = getSize(product.id);
 
               return (
                 <div
@@ -197,26 +190,11 @@ export default function WishlistDrawer() {
                     </button>
                   </div>
 
-                  {/* Quick Size Picker + Move to Bag */}
+                  {/* Free Size + Move to Bag */}
                   <div className="flex items-center gap-2.5 pt-2 border-t border-gray-100">
-                    <div className="flex items-center gap-1">
-                      {SIZES.map((sz) => (
-                        <button
-                          key={sz}
-                          type="button"
-                          onClick={() =>
-                            setSelectedSizes((prev) => ({ ...prev, [product.id]: sz }))
-                          }
-                          className={`w-8 h-9 rounded-lg text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
-                            chosenSize === sz
-                              ? 'bg-[#041a20] text-white border-[#041a20]'
-                              : 'bg-[#f7f7f4] text-[#112340] border-[#deded8] hover:border-[#068F8F]'
-                          }`}
-                        >
-                          {sz}
-                        </button>
-                      ))}
-                    </div>
+                    <span className="h-9 px-3 rounded-lg text-[11px] font-mono font-bold border border-[#deded8] bg-[#f7f7f4] text-[#112340] inline-flex items-center">
+                      Free Size
+                    </span>
 
                     <button
                       type="button"
