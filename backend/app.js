@@ -15,6 +15,7 @@ const allowedOrigins = [
   "http://localhost:5174",
   "http://localhost:51745",
   "https://blckofficial.com",
+  "https://blck-admin-pannel.onrender.com",
 ];
 
 app.use(cors({
