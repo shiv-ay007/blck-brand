@@ -1,9 +1,11 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector } from 'react-redux';
+import { selectIsAuthenticated } from '../store/authSlice.js';
 import AdminLayout from '../Layoute/AdminLayout.jsx';
 import Login from '../Pages/Login.jsx';
 import Dashboard from '../Pages/Dashboard.jsx';
 import Orders from '../Pages/Orders.jsx';
+import Categories from '../Pages/Categories.jsx';
 import Products from '../Pages/Products.jsx';
 import Customers from '../Pages/Customers.jsx';
 import Payments from '../Pages/Payments.jsx';
@@ -15,18 +17,14 @@ import Returns from '../Pages/Returns.jsx';
 import Reports from '../Pages/Reports.jsx';
 
 function ProtectedRoute({ children }) {
-  const { user } = useAdmin();
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
   return children;
 }
 
 function PublicRoute({ children }) {
-  const { user } = useAdmin();
-  if (user) {
-    return <Navigate to="/" replace />;
-  }
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  if (isAuthenticated) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -55,6 +53,7 @@ export default function MainRoutes() {
         <Route index element={<Dashboard />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="orders" element={<Orders />} />
+        <Route path="categories" element={<Categories />} />
         <Route path="products" element={<Products />} />
         <Route path="customers" element={<Customers />} />
         <Route path="payments" element={<Payments />} />

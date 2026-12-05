@@ -1,10 +1,10 @@
 import { Menu } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../store/authSlice.js';
 
 export default function Header({ onMenuClick }) {
-  const { user, settings } = useAdmin();
-
-  const adminName = user?.name || settings?.adminName || 'Admin';
+  const user = useSelector(selectUser);
+  const adminName = user?.name || 'Admin';
 
   return (
     <header className="sticky top-0 z-30 h-20 bg-white/95 backdrop-blur-md border-b border-[#deded8] px-5 sm:px-8 lg:px-10 flex items-center justify-between transition-all">

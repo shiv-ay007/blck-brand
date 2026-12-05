@@ -1,9 +1,10 @@
 import { useState, useMemo } from 'react';
 import { Search, Mail, Phone, MapPin, UserCheck, UserX } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector } from 'react-redux';
+import { selectCustomers } from '../store/adminSlice.js';
 
 export default function Customers() {
-  const { customers } = useAdmin();
+  const customers = useSelector(selectCustomers);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('All');
 

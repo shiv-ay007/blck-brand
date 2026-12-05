@@ -28,7 +28,9 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector } from 'react-redux';
+import { selectOrders, selectCustomers, selectEnquiries } from '../store/adminSlice.js';
+import { useGetProductsQuery } from '../store/api/productApi.js';
 import StatCard from '../Components/StatCard.jsx';
 import StatusBadge from '../Components/StatusBadge.jsx';
 
@@ -62,7 +64,11 @@ const weeklyBarData = [
 ];
 
 export default function Dashboard() {
-  const { orders, customers, products, enquiries } = useAdmin();
+  const orders = useSelector(selectOrders);
+  const customers = useSelector(selectCustomers);
+  const enquiries = useSelector(selectEnquiries);
+  const { data: productsData } = useGetProductsQuery();
+  const products = useMemo(() => productsData?.data || [], [productsData]);
   const [dateFilter, setDateFilter] = useState('all');
   const [activeChartMetric, setActiveChartMetric] = useState('sales'); // 'sales' | 'orders'
 
@@ -420,10 +426,15 @@ export default function Dashboard() {
             </div>
             <div className="space-y-3.5">
               {products.slice(0, 3).map((p) => (
-                <div key={p.id} className="flex items-center justify-between text-sm">
+                <div key={p._id || p.id} className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[#f7f7f4] p-1 flex-shrink-0 border border-[#deded8]">
-                      <img src={p.image} alt={p.name} className="w-full h-full object-contain" />
+                      <img
+                        src={p.image?.url || p.image || '/assets/blck-monogram.png'}
+                        alt={p.name}
+                        onError={(e) => { e.target.src = '/assets/blck-monogram.png'; }}
+                        className="w-full h-full object-contain"
+                      />
                     </div>
                     <div className="truncate">
                       <div className="font-semibold text-neutral-900 truncate text-sm">{p.name}</div>

@@ -1,10 +1,32 @@
-import { useState } from 'react';
 import { RotateCcw, CheckCircle2, Clock, IndianRupee, AlertCircle, ArrowUpRight } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectReturns, updateReturnStatus as updateReturnStatusAction } from '../store/adminSlice.js';
 import StatusBadge from '../Components/StatusBadge.jsx';
+import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
 
 export default function Returns() {
-  const { returns, updateReturnStatus } = useAdmin();
+  const returns = useSelector(selectReturns);
+  const dispatch = useDispatch();
+  const updateReturnStatus = async (returnId, status) => {
+    const isRefund = status === 'Refund Initiated';
+    const res = await Swal.fire({
+      title: isRefund ? 'Initiate Payment Refund?' : 'Update Return Request?',
+      text: isRefund
+        ? 'This will trigger the payment gateway API to refund the customer.'
+        : `Change status of return ${returnId} to ${status}?`,
+      icon: isRefund ? 'warning' : 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#040d12',
+      confirmButtonText: isRefund ? 'Yes, Process Refund' : 'Yes, Update',
+    });
+    if (res.isConfirmed) {
+      dispatch(updateReturnStatusAction({ returnId, status }));
+      toast.success(
+        isRefund ? 'Refund processed through payment provider!' : `Return marked as ${status}`
+      );
+    }
+  };
 
   return (
     <div className="space-y-8 font-sans">

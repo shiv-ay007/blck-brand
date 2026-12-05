@@ -15,14 +15,32 @@ import {
   ExternalLink,
   Menu,
 } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useDispatch } from 'react-redux';
+import { logoutSuccess } from '../store/authSlice.js';
+import Swal from 'sweetalert2';
 
 export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMobile }) {
-  const { logout } = useAdmin();
+  const dispatch = useDispatch();
+
+  const logout = async () => {
+    const result = await Swal.fire({
+      title: 'Sign Out?',
+      text: 'Are you sure you want to exit the BLCK Admin Panel?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#0f172a',
+      cancelButtonColor: '#64748b',
+      confirmButtonText: 'Yes, Sign Out',
+      cancelButtonText: 'Cancel',
+      background: '#ffffff',
+    });
+    if (result.isConfirmed) dispatch(logoutSuccess());
+  };
 
   const navItems = [
     { label: 'Dashboard', to: '/', icon: LayoutDashboard },
     { label: 'Orders', to: '/orders', icon: ShoppingBag },
+    { label: 'Categories', to: '/categories', icon: Tag },
     { label: 'Products', to: '/products', icon: Package },
     { label: 'Customers', to: '/customers', icon: Users },
     { label: 'Payments', to: '/payments', icon: CreditCard },

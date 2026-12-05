@@ -1,10 +1,20 @@
 import { useState, useMemo } from 'react';
 import { Search, Mail, Calendar, CheckCircle2, Clock } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  selectEnquiries,
+  updateEnquiryStatus as updateEnquiryStatusAction,
+} from '../store/adminSlice.js';
 import StatusBadge from '../Components/StatusBadge.jsx';
+import toast from 'react-hot-toast';
 
 export default function Enquiries() {
-  const { enquiries, updateEnquiryStatus } = useAdmin();
+  const enquiries = useSelector(selectEnquiries);
+  const dispatch = useDispatch();
+  const updateEnquiryStatus = (enquiryId, status) => {
+    dispatch(updateEnquiryStatusAction({ enquiryId, status }));
+    toast.success(`Enquiry marked as ${status}`);
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 

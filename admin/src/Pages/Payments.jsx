@@ -1,10 +1,11 @@
 import { useState, useMemo } from 'react';
 import { Search, CheckCircle2, Clock, AlertOctagon } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector } from 'react-redux';
+import { selectPayments } from '../store/adminSlice.js';
 import StatusBadge from '../Components/StatusBadge.jsx';
 
 export default function Payments() {
-  const { payments } = useAdmin();
+  const payments = useSelector(selectPayments);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 

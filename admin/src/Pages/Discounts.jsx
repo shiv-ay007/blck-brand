@@ -1,10 +1,36 @@
 import { useState } from 'react';
-import { Tag, Plus, Trash2, Calendar, Percent, IndianRupee, X } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { Tag, Plus, Trash2, Calendar, X } from 'lucide-react';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  selectDiscounts,
+  addDiscount as addDiscountAction,
+  deleteDiscount as deleteDiscountAction,
+} from '../store/adminSlice.js';
 import StatusBadge from '../Components/StatusBadge.jsx';
+import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
 
 export default function Discounts() {
-  const { discounts, addDiscount, deleteDiscount } = useAdmin();
+  const discounts = useSelector(selectDiscounts);
+  const dispatch = useDispatch();
+  const addDiscount = (d) => {
+    dispatch(addDiscountAction(d));
+    toast.success(`Promo code ${d.code} created!`);
+  };
+  const deleteDiscount = async (id) => {
+    const res = await Swal.fire({
+      title: 'Delete Promo Code?',
+      text: 'Customers will no longer be able to use this code.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      confirmButtonText: 'Yes, Delete',
+    });
+    if (res.isConfirmed) {
+      dispatch(deleteDiscountAction(id));
+      toast.success('Promo code deleted');
+    }
+  };
   const [modalOpen, setModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     code: '',

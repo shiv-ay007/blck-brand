@@ -1,10 +1,31 @@
 import { useState, useMemo } from 'react';
 import { Search, ShoppingBag, Eye, X, MapPin, Phone, Mail, Package, CheckCircle2 } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectOrders, updateOrderStatus as updateOrderStatusAction } from '../store/adminSlice.js';
 import StatusBadge from '../Components/StatusBadge.jsx';
+import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
 
 export default function Orders() {
-  const { orders, updateOrderStatus } = useAdmin();
+  const orders = useSelector(selectOrders);
+  const dispatch = useDispatch();
+  const updateOrderStatus = async (orderId, newStatus) => {
+    const result = await Swal.fire({
+      title: 'Update Order Status?',
+      text: `Change order ${orderId} status to "${newStatus}"?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#0f172a',
+      cancelButtonColor: '#64748b',
+      confirmButtonText: 'Yes, Update',
+    });
+    if (result.isConfirmed) {
+      dispatch(updateOrderStatusAction({ orderId, status: newStatus }));
+      toast.success(`Order ${orderId} status updated to ${newStatus}`);
+      return true;
+    }
+    return false;
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -22,9 +43,9 @@ export default function Orders() {
     });
   }, [orders, searchTerm, statusFilter]);
 
-  const handleStatusChange = (orderId, newStatus) => {
-    updateOrderStatus(orderId, newStatus);
-    if (selectedOrder && selectedOrder.id === orderId) {
+  const handleStatusChange = async (orderId, newStatus) => {
+    const confirmed = await updateOrderStatus(orderId, newStatus);
+    if (confirmed && selectedOrder && selectedOrder.id === orderId) {
       setSelectedOrder((prev) => ({ ...prev, orderStatus: newStatus }));
     }
   };

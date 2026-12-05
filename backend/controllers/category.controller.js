@@ -134,7 +134,7 @@ export const updateCategory = async (req, res) => {
     const category = await Category.findByIdAndUpdate(
       id,
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!category) {
@@ -174,7 +174,7 @@ export const deleteCategory = async (req, res) => {
     const category = await Category.findByIdAndUpdate(
       id,
       { $set: { isDeleted: true } },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!category) {
