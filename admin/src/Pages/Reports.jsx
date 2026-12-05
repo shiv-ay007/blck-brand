@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 export default function Reports() {
   const orders = useSelector(selectOrders);
   const customers = useSelector(selectCustomers);
-  const { data: productsData } = useGetProductsQuery();
+  const { data: productsData } = useGetProductsQuery({ all: 'true' });
   const products = productsData?.data || [];
 
   // Helper to trigger CSV download in browser
@@ -42,7 +42,7 @@ export default function Reports() {
     const rows = products
       .map(
         (p) =>
-          `"${p._id || p.id}","${p.name}","${p.category?.name || p.category || ''}","${p.color || p.subName || ''}","${p.stock}","${p.price}","${p.status}"`
+          `"${p._id || p.id}","${p.name}","${p.category?.name || p.category || ''}","${p.color || p.subName || ''}","${p.stock}","${p.price}","${p.isActive ? 'Active' : 'Inactive'}"`
       )
       .join('\n');
     downloadCSV(`BLCK_Inventory_Stock_${new Date().toISOString().slice(0, 10)}.csv`, headers + rows);

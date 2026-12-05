@@ -14,6 +14,7 @@ import {
   LogOut,
   ExternalLink,
   Menu,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { logoutSuccess } from '../store/authSlice.js';
@@ -40,6 +41,7 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
   const navItems = [
     { label: 'Dashboard', to: '/', icon: LayoutDashboard },
     { label: 'Orders', to: '/orders', icon: ShoppingBag },
+    { label: 'Site Banner', to: '/banners', icon: ImageIcon },
     { label: 'Categories', to: '/categories', icon: Tag },
     { label: 'Products', to: '/products', icon: Package },
     { label: 'Customers', to: '/customers', icon: Users },
@@ -153,7 +155,7 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
           {/* Live Store */}
           {isCollapsed ? (
             <a
-              href="http://localhost:5173"
+              href="https://blckofficial.com"
               target="_blank"
               rel="noreferrer"
               title="Store Live (Open storefront)"
@@ -176,7 +178,7 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
                 </span>
               </div>
               <a
-                href="http://localhost:5173"
+                href="https://blckofficial.com"
                 target="_blank"
                 rel="noreferrer"
                 title="Open storefront"

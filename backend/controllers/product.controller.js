@@ -3,10 +3,18 @@ import Product from "../models/product.model.js";
 import Category from "../models/category.model.js";
 import { uploadFile } from "../services/storage.service.js";
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const parseBool = (val, fallback = true) => {
+  if (val === undefined || val === null || val === "") return fallback;
+  if (typeof val === "boolean") return val;
+  return String(val).toLowerCase() === "true";
+};
+
 // CREATE PRODUCT
 export const createProduct = async (req, res) => {
   try {
-    const { name, subName, category, price, compareAt, stock, sizes, status } =
+    const { name, subName, category, price, compareAt, stock, sizes, isActive } =
       req.body;
 
     if (!name?.trim()) {
@@ -61,17 +69,18 @@ export const createProduct = async (req, res) => {
         publicId: u.publicId,
         storage: u.storage,
       }));
-    } else if (req.body.galleryUrls) {
-      // comma-separated URLs or JSON array
+    }
+    if (req.body.galleryUrls) {
       const urls =
         typeof req.body.galleryUrls === "string"
           ? JSON.parse(req.body.galleryUrls)
           : req.body.galleryUrls;
-      galleryImages = urls.map((url) => ({
+      const urlImages = urls.map((url) => ({
         url,
         publicId: "",
         storage: "external",
       }));
+      galleryImages = [...urlImages, ...galleryImages];
     }
 
     const parsedSizes =
@@ -87,7 +96,7 @@ export const createProduct = async (req, res) => {
       sizes: parsedSizes,
       image: imageData,
       images: galleryImages,
-      status: status || (Number(stock) > 0 ? "Active" : "Out of Stock"),
+      isActive: parseBool(isActive, true),
     });
 
     const populated = await product.populate("category", "name _id");
@@ -107,7 +116,7 @@ export const getAllProducts = async (req, res) => {
   try {
     const filter = { isDeleted: false };
 
-    if (req.query.category) {
+    if (req.query.category && req.query.category !== "All") {
       if (!mongoose.Types.ObjectId.isValid(req.query.category)) {
         return res
           .status(400)
@@ -116,17 +125,51 @@ export const getAllProducts = async (req, res) => {
       filter.category = req.query.category;
     }
 
-    if (req.query.status) {
-      filter.status = req.query.status;
+    if (req.query.isActive === "true" || req.query.isActive === "false") {
+      filter.isActive = req.query.isActive === "true";
     }
 
-    const products = await Product.find(filter)
-      .populate("category", "name _id")
-      .sort({ createdAt: -1 });
+    if (req.query.search?.trim()) {
+      const regex = new RegExp(escapeRegex(req.query.search.trim()), "i");
+      filter.$or = [{ name: regex }, { subName: regex }];
+    }
+
+    if (req.query.all === "true") {
+      const products = await Product.find(filter)
+        .populate("category", "name _id")
+        .sort({ createdAt: -1 });
+
+      return res.status(200).json({
+        success: true,
+        count: products.length,
+        total: products.length,
+        page: 1,
+        limit: products.length,
+        totalPages: 1,
+        data: products,
+      });
+    }
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const skip = (page - 1) * limit;
+
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .populate("category", "name _id")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Product.countDocuments(filter),
+    ]);
 
     return res.status(200).json({
       success: true,
       count: products.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       data: products,
     });
   } catch (error) {
@@ -180,7 +223,7 @@ export const updateProduct = async (req, res) => {
         .json({ success: false, message: "Product not found" });
     }
 
-    const { name, subName, category, price, compareAt, stock, sizes, status } =
+    const { name, subName, category, price, compareAt, stock, sizes, isActive } =
       req.body;
 
     if (category !== undefined) {
@@ -206,7 +249,7 @@ export const updateProduct = async (req, res) => {
     if (price !== undefined) product.price = Number(price);
     if (compareAt !== undefined) product.compareAt = Number(compareAt) || 0;
     if (stock !== undefined) product.stock = Number(stock);
-    if (status !== undefined) product.status = status;
+    if (isActive !== undefined) product.isActive = parseBool(isActive, product.isActive);
     if (sizes !== undefined) {
       product.sizes =
         typeof sizes === "string" ? JSON.parse(sizes) : sizes;
@@ -224,11 +267,23 @@ export const updateProduct = async (req, res) => {
       product.image = {
         url: req.body.imageUrl,
         publicId: "",
-        storage: "external",
+        storage: req.body.imageUrl ? "external" : "",
       };
     }
 
-    // Handle new gallery images (append)
+    // Handle gallery images (kept URLs + newly uploaded files)
+    let nextGallery = product.images;
+    if (req.body.galleryUrls !== undefined) {
+      const urls =
+        typeof req.body.galleryUrls === "string"
+          ? JSON.parse(req.body.galleryUrls)
+          : req.body.galleryUrls;
+      nextGallery = urls.map((url) => ({
+        url,
+        publicId: "",
+        storage: "external",
+      }));
+    }
     if (req.files?.images?.length) {
       const uploads = await Promise.all(
         req.files.images.map((f) => uploadFile(f))
@@ -238,17 +293,10 @@ export const updateProduct = async (req, res) => {
         publicId: u.publicId,
         storage: u.storage,
       }));
-      product.images = [...product.images, ...newGallery];
-    } else if (req.body.galleryUrls !== undefined) {
-      const urls =
-        typeof req.body.galleryUrls === "string"
-          ? JSON.parse(req.body.galleryUrls)
-          : req.body.galleryUrls;
-      product.images = urls.map((url) => ({
-        url,
-        publicId: "",
-        storage: "external",
-      }));
+      nextGallery = [...nextGallery, ...newGallery];
+    }
+    if (req.body.galleryUrls !== undefined || req.files?.images?.length) {
+      product.images = nextGallery;
     }
 
     await product.save();
@@ -296,8 +344,8 @@ export const deleteProduct = async (req, res) => {
   }
 };
 
-// TOGGLE VISIBILITY (Active <-> Hidden)
-export const toggleProductVisibility = async (req, res) => {
+// TOGGLE PRODUCT ACTIVE STATUS (true <-> false)
+export const toggleProductStatus = async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -314,12 +362,12 @@ export const toggleProductVisibility = async (req, res) => {
         .json({ success: false, message: "Product not found" });
     }
 
-    product.status = product.status === "Hidden" ? "Active" : "Hidden";
+    product.isActive = !product.isActive;
     await product.save();
 
     return res.status(200).json({
       success: true,
-      message: `Product is now ${product.status}`,
+      message: `Product ${product.isActive ? "activated" : "deactivated"} successfully`,
       data: product,
     });
   } catch (error) {

@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { Plus, Edit2, Trash2, Tag, ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Plus, Edit2, Trash2, Tag, ChevronLeft, ChevronRight, X, Loader2, Search } from 'lucide-react';
 import {
   useGetCategoriesQuery,
   useCreateCategoryMutation,
@@ -14,28 +14,40 @@ const PAGE_SIZE = 10;
 
 export default function Categories() {
   const [statusFilter, setStatusFilter] = useState('All');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCat, setEditingCat] = useState(null);
   const [form, setForm] = useState({ name: '', description: '' });
   const [formError, setFormError] = useState('');
 
-  const { data, isLoading, isError } = useGetCategoriesQuery();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const queryParams = {
+    page,
+    limit: PAGE_SIZE,
+    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+    ...(statusFilter !== 'All'
+      ? { isActive: statusFilter === 'Active' ? 'true' : 'false' }
+      : {}),
+  };
+
+  const { data, isLoading, isFetching, isError } = useGetCategoriesQuery(queryParams);
   const [createCategory, { isLoading: isCreating }] = useCreateCategoryMutation();
   const [updateCategory, { isLoading: isUpdating }] = useUpdateCategoryMutation();
   const [toggleStatus] = useToggleCategoryStatusMutation();
   const [deleteCategory] = useDeleteCategoryMutation();
 
   const categories = data?.data || [];
-
-  const filtered = useMemo(() => {
-    if (statusFilter === 'All') return categories;
-    const active = statusFilter === 'Active';
-    return categories.filter((c) => c.isActive === active);
-  }, [categories, statusFilter]);
-
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const total = data?.total ?? categories.length;
+  const totalPages = data?.totalPages || 1;
 
   const openAdd = () => {
     setEditingCat(null);
@@ -64,10 +76,17 @@ export default function Categories() {
     }
     try {
       if (editingCat) {
-        await updateCategory({ id: editingCat._id, name: form.name.trim(), description: form.description.trim() }).unwrap();
+        await updateCategory({
+          id: editingCat._id,
+          name: form.name.trim(),
+          description: form.description.trim(),
+        }).unwrap();
         toast.success('Category updated!');
       } else {
-        await createCategory({ name: form.name.trim(), description: form.description.trim() }).unwrap();
+        await createCategory({
+          name: form.name.trim(),
+          description: form.description.trim(),
+        }).unwrap();
         toast.success('Category created!');
         setPage(1);
       }
@@ -100,7 +119,7 @@ export default function Categories() {
     try {
       await deleteCategory(cat._id).unwrap();
       toast.success('Category deleted');
-      if (paginated.length === 1 && page > 1) setPage((p) => p - 1);
+      if (categories.length === 1 && page > 1) setPage((p) => p - 1);
     } catch (err) {
       toast.error(err?.data?.message || 'Failed to delete');
     }
@@ -135,32 +154,54 @@ export default function Categories() {
         </button>
       </div>
 
-      {/* Filter Bar */}
-      <div className="bg-white border border-[#deded8] rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3">
-        <Tag size={16} className="text-neutral-400" />
-        <span className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-500">
-          Status:
-        </span>
-        {['All', 'Active', 'Inactive'].map((opt) => (
-          <button
-            key={opt}
-            onClick={() => { setStatusFilter(opt); setPage(1); }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition-all ${
-              statusFilter === opt
-                ? 'bg-neutral-900 text-white'
-                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
-            }`}
-          >
-            {opt}
-          </button>
-        ))}
-        <span className="ml-auto text-xs font-mono text-neutral-400">
-          {filtered.length} {filtered.length === 1 ? 'category' : 'categories'}
-        </span>
+      {/* Filter & Search Bar */}
+      <div className="bg-white border border-[#deded8] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Tag size={16} className="text-neutral-400" />
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-500">
+            Status:
+          </span>
+          {['All', 'Active', 'Inactive'].map((opt) => (
+            <button
+              key={opt}
+              onClick={() => {
+                setStatusFilter(opt);
+                setPage(1);
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition-all ${
+                statusFilter === opt
+                  ? 'bg-neutral-900 text-white'
+                  : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+              }`}
+            >
+              {opt}
+            </button>
+          ))}
+          <span className="text-xs font-mono text-neutral-400 ml-1">
+            {total} {total === 1 ? 'category' : 'categories'}
+          </span>
+        </div>
+
+        <div className="relative min-w-[260px]">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search categories by name..."
+            className="w-full pl-10 pr-4 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-mono"
+          />
+        </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-[#deded8] rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-[#deded8] rounded-2xl shadow-xs overflow-hidden relative">
+        {isFetching && !isLoading && (
+          <div className="absolute top-3 right-4 z-10 flex items-center gap-1.5 text-[11px] font-mono text-neutral-400 bg-white/90 px-2.5 py-1 rounded-lg border border-[#deded8]">
+            <Loader2 size={12} className="animate-spin" />
+            <span>Updating...</span>
+          </div>
+        )}
         {isLoading ? (
           <div className="flex items-center justify-center py-20 gap-3 text-neutral-400">
             <Loader2 size={20} className="animate-spin" />
@@ -184,14 +225,14 @@ export default function Categories() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#deded8]">
-                {paginated.length === 0 ? (
+                {categories.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="text-center py-12 text-neutral-400 font-mono text-xs">
                       No categories found.
                     </td>
                   </tr>
                 ) : (
-                  paginated.map((cat) => (
+                  categories.map((cat) => (
                     <tr key={cat._id} className="hover:bg-[#f7f7f4] transition-colors">
                       <td className="px-5 py-4 font-mono text-[11px] text-neutral-400 font-semibold">
                         {cat._id.slice(-6).toUpperCase()}
@@ -304,7 +345,10 @@ export default function Categories() {
                 <input
                   type="text"
                   value={form.name}
-                  onChange={(e) => { setForm((f) => ({ ...f, name: e.target.value })); setFormError(''); }}
+                  onChange={(e) => {
+                    setForm((f) => ({ ...f, name: e.target.value }));
+                    setFormError('');
+                  }}
                   placeholder="e.g. Heavyweight Tees"
                   className={`w-full px-4 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-1 font-sans ${
                     formError ? 'border-rose-400 focus:ring-rose-400' : 'border-[#deded8] focus:ring-neutral-900'

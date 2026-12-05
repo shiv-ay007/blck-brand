@@ -27,6 +27,7 @@ export default function StatusBadge({ status }) {
         return 'bg-rose-50 text-rose-800 border-rose-300';
 
       case 'hidden':
+      case 'inactive':
         return 'bg-neutral-100 text-neutral-600 border-neutral-300';
 
       default:

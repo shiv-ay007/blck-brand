@@ -36,10 +36,10 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     compareAt: 999,
     stock: 25,
     sizes: ['One Size'],
-    status: 'Active',
+    isActive: true,
   });
 
-  const { data: catData, isLoading: catsLoading } = useGetCategoriesQuery({ isActive: 'true' });
+  const { data: catData, isLoading: catsLoading } = useGetCategoriesQuery({ isActive: 'true', all: 'true' });
   const categories = catData?.data || [];
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         compareAt: product.compareAt || 0,
         stock: product.stock || 0,
         sizes: Array.isArray(product.sizes) ? product.sizes : ['One Size'],
-        status: product.status || 'Active',
+        isActive: product.isActive ?? true,
       });
       // Existing image
       const existingUrl = product.image?.url || product.image || '';
@@ -80,7 +80,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         compareAt: 999,
         stock: 25,
         sizes: ['One Size'],
-        status: 'Active',
+        isActive: true,
       });
       setMainImageFile(null);
       setMainImagePreview('');
@@ -162,13 +162,15 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     fd.append('compareAt', String(formData.compareAt || 0));
     fd.append('stock', String(formData.stock));
     fd.append('sizes', JSON.stringify(formData.sizes));
-    fd.append('status', formData.status);
+    fd.append('isActive', String(formData.isActive));
 
     // Main image
     if (mainImageFile) {
       fd.append('image', mainImageFile);
     } else if (mainImagePreview && !mainImagePreview.startsWith('data:')) {
       fd.append('imageUrl', mainImagePreview);
+    } else if (!mainImagePreview && product) {
+      fd.append('imageUrl', '');
     }
 
     // Gallery
@@ -180,7 +182,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         galleryUrls.push(item.url);
       }
     });
-    if (galleryUrls.length > 0) {
+    if (product || galleryUrls.length > 0) {
       fd.append('galleryUrls', JSON.stringify(galleryUrls));
     }
 

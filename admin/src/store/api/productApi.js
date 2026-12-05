@@ -12,7 +12,7 @@ export const productApi = baseApi.injectEndpoints({
 
     getProductById: builder.query({
       query: (id) => `/products/${id}`,
-      providesTags: (_res, _err, id) => [{ type: 'Product', id }],
+      providesTags: (_res, _err, id) => ['Product', { type: 'Product', id }],
     }),
 
     createProduct: builder.mutation({
@@ -20,7 +20,6 @@ export const productApi = baseApi.injectEndpoints({
         url: '/products',
         method: 'POST',
         body: formData,
-        // Don't set Content-Type — browser sets multipart/form-data with boundary automatically
         formData: true,
       }),
       invalidatesTags: ['Product'],
@@ -33,7 +32,7 @@ export const productApi = baseApi.injectEndpoints({
         body: formData,
         formData: true,
       }),
-      invalidatesTags: ['Product'],
+      invalidatesTags: (_res, _err, { id }) => ['Product', { type: 'Product', id }],
     }),
 
     deleteProduct: builder.mutation({
@@ -44,12 +43,12 @@ export const productApi = baseApi.injectEndpoints({
       invalidatesTags: ['Product'],
     }),
 
-    toggleProductVisibility: builder.mutation({
+    toggleProductStatus: builder.mutation({
       query: (id) => ({
-        url: `/products/${id}/toggle-visibility`,
+        url: `/products/${id}/toggle-status`,
         method: 'PATCH',
       }),
-      invalidatesTags: ['Product'],
+      invalidatesTags: (_res, _err, id) => ['Product', { type: 'Product', id }],
     }),
   }),
 });
@@ -60,5 +59,5 @@ export const {
   useCreateProductMutation,
   useUpdateProductMutation,
   useDeleteProductMutation,
-  useToggleProductVisibilityMutation,
+  useToggleProductStatusMutation,
 } = productApi;

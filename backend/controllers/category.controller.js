@@ -2,6 +2,8 @@
 import mongoose from "mongoose";
 import Category from "../models/category.model.js";
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // CREATE CATEGORY
 export const createCategory = async (req, res) => {
   try {
@@ -34,17 +36,46 @@ export const createCategory = async (req, res) => {
 // GET ALL CATEGORIES
 export const getAllCategories = async (req, res) => {
   try {
-    const filter = {isDeleted : false};
+    const filter = { isDeleted: false };
 
     if (req.query.isActive === "true" || req.query.isActive === "false") {
       filter.isActive = req.query.isActive === "true";
     }
 
-    const categories = await Category.find(filter).sort({ createdAt: -1 });
+    if (req.query.search?.trim()) {
+      const regex = new RegExp(escapeRegex(req.query.search.trim()), "i");
+      filter.$or = [{ name: regex }, { description: regex }];
+    }
+
+    if (req.query.all === "true") {
+      const categories = await Category.find(filter).sort({ createdAt: -1 });
+      return res.status(200).json({
+        success: true,
+        count: categories.length,
+        total: categories.length,
+        page: 1,
+        limit: categories.length,
+        totalPages: 1,
+        data: categories,
+      });
+    }
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const skip = (page - 1) * limit;
+
+    const [categories, total] = await Promise.all([
+      Category.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Category.countDocuments(filter),
+    ]);
 
     return res.status(200).json({
       success: true,
       count: categories.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       data: categories,
     });
   } catch (error) {

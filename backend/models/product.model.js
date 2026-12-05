@@ -58,10 +58,10 @@ const productSchema = new mongoose.Schema(
       },
     ],
 
-    status: {
-      type: String,
-      enum: ["Active", "Hidden", "Out of Stock"],
-      default: "Active",
+    isActive: {
+      type: Boolean,
+      required: true,
+      default: true,
     },
 
     salesCount: {
@@ -78,13 +78,6 @@ const productSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
-
-// Auto-set status based on stock before save
-productSchema.pre("save", function () {
-  if (this.isModified("stock") && this.status !== "Hidden") {
-    this.status = this.stock > 0 ? "Active" : "Out of Stock";
-  }
-});
 
 const Product = mongoose.model("Product", productSchema);
 

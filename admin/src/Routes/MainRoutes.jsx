@@ -5,8 +5,10 @@ import AdminLayout from '../Layoute/AdminLayout.jsx';
 import Login from '../Pages/Login.jsx';
 import Dashboard from '../Pages/Dashboard.jsx';
 import Orders from '../Pages/Orders.jsx';
+import Banners from '../Pages/Banners.jsx';
 import Categories from '../Pages/Categories.jsx';
 import Products from '../Pages/Products.jsx';
+import ProductDetail from '../Pages/ProductDetail.jsx';
 import Customers from '../Pages/Customers.jsx';
 import Payments from '../Pages/Payments.jsx';
 import Enquiries from '../Pages/Enquiries.jsx';
@@ -53,8 +55,10 @@ export default function MainRoutes() {
         <Route index element={<Dashboard />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="orders" element={<Orders />} />
+        <Route path="banners" element={<Banners />} />
         <Route path="categories" element={<Categories />} />
         <Route path="products" element={<Products />} />
+        <Route path="products/:id" element={<ProductDetail />} />
         <Route path="customers" element={<Customers />} />
         <Route path="payments" element={<Payments />} />
         <Route path="discounts" element={<Discounts />} />

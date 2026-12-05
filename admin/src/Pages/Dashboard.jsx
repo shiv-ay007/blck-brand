@@ -67,7 +67,7 @@ export default function Dashboard() {
   const orders = useSelector(selectOrders);
   const customers = useSelector(selectCustomers);
   const enquiries = useSelector(selectEnquiries);
-  const { data: productsData } = useGetProductsQuery();
+  const { data: productsData } = useGetProductsQuery({ all: 'true' });
   const products = useMemo(() => productsData?.data || [], [productsData]);
   const [dateFilter, setDateFilter] = useState('all');
   const [activeChartMetric, setActiveChartMetric] = useState('sales'); // 'sales' | 'orders'
@@ -78,7 +78,7 @@ export default function Dashboard() {
     const totalSales = paidOrders.reduce((acc, curr) => acc + curr.total, 0);
     const activeOrders = orders.filter((o) => o.orderStatus !== 'Cancelled').length;
     const totalCustomers = customers.length;
-    const activeProducts = products.filter((p) => p.status === 'Active').length;
+    const activeProducts = products.filter((p) => p.isActive).length;
 
     return {
       totalSales,

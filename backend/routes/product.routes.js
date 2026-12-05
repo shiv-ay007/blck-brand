@@ -6,7 +6,7 @@ import {
   getProductById,
   updateProduct,
   deleteProduct,
-  toggleProductVisibility,
+  toggleProductStatus,
 } from "../controllers/product.controller.js";
 
 const router = express.Router();
@@ -22,6 +22,6 @@ router.get("/", getAllProducts);
 router.get("/:id", getProductById);
 router.put("/:id", productUpload, updateProduct);
 router.delete("/:id", deleteProduct);
-router.patch("/:id/toggle-visibility", toggleProductVisibility);
+router.patch("/:id/toggle-status", toggleProductStatus);
 
 export default router;
