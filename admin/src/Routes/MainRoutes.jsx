@@ -6,6 +6,9 @@ import Login from '../Pages/Login.jsx';
 import Dashboard from '../Pages/Dashboard.jsx';
 import Orders from '../Pages/Orders.jsx';
 import Banners from '../Pages/Banners.jsx';
+import Gallery from '../Pages/Gallery.jsx';
+import Blogs from '../Pages/Blogs.jsx';
+import BlogDetail from '../Pages/BlogDetail.jsx';
 import Categories from '../Pages/Categories.jsx';
 import Products from '../Pages/Products.jsx';
 import ProductDetail from '../Pages/ProductDetail.jsx';
@@ -56,6 +59,9 @@ export default function MainRoutes() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="orders" element={<Orders />} />
         <Route path="banners" element={<Banners />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="blogs" element={<Blogs />} />
+        <Route path="blogs/:id" element={<BlogDetail />} />
         <Route path="categories" element={<Categories />} />
         <Route path="products" element={<Products />} />
         <Route path="products/:id" element={<ProductDetail />} />
