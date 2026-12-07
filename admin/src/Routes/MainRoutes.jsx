@@ -12,6 +12,10 @@ import BlogDetail from '../Pages/BlogDetail.jsx';
 import Categories from '../Pages/Categories.jsx';
 import Products from '../Pages/Products.jsx';
 import ProductDetail from '../Pages/ProductDetail.jsx';
+import ComboPairs from '../Pages/ComboPairs.jsx';
+import ComboPairDetail from '../Pages/ComboPairDetail.jsx';
+import BundleCombos from '../Pages/BundleCombos.jsx';
+import BundleComboDetail from '../Pages/BundleComboDetail.jsx';
 import Customers from '../Pages/Customers.jsx';
 import Payments from '../Pages/Payments.jsx';
 import Enquiries from '../Pages/Enquiries.jsx';
@@ -65,6 +69,10 @@ export default function MainRoutes() {
         <Route path="categories" element={<Categories />} />
         <Route path="products" element={<Products />} />
         <Route path="products/:id" element={<ProductDetail />} />
+        <Route path="combo-pairs" element={<ComboPairs />} />
+        <Route path="combo-pairs/:id" element={<ComboPairDetail />} />
+        <Route path="bundle-combos" element={<BundleCombos />} />
+        <Route path="bundle-combos/:id" element={<BundleComboDetail />} />
         <Route path="customers" element={<Customers />} />
         <Route path="payments" element={<Payments />} />
         <Route path="discounts" element={<Discounts />} />

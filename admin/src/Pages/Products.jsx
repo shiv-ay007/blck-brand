@@ -234,7 +234,7 @@ export default function Products() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search products by title..."
+            placeholder="Search products by title or SKU..."
             className="w-full pl-10 pr-4 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-mono"
           />
         </div>
@@ -264,6 +264,7 @@ export default function Products() {
               <thead>
                 <tr className="border-b border-[#deded8] bg-[#f7f7f4]">
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500">ID</th>
+                  <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500">SKU Code</th>
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500">Image</th>
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500">Product</th>
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500 hidden md:table-cell">Category</th>
@@ -277,7 +278,7 @@ export default function Products() {
               <tbody className="divide-y divide-[#deded8]">
                 {products.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="text-center py-14 text-neutral-400 font-mono text-xs">
+                    <td colSpan={10} className="text-center py-14 text-neutral-400 font-mono text-xs">
                       No products found.
                     </td>
                   </tr>
@@ -294,6 +295,17 @@ export default function Products() {
                       <tr key={product._id} className="hover:bg-[#f7f7f4] transition-colors">
                         <td className="px-5 py-4 font-mono text-[11px] text-neutral-400 font-semibold whitespace-nowrap">
                           {product._id.slice(-6).toUpperCase()}
+                        </td>
+
+                        {/* SKU Code */}
+                        <td className="px-5 py-4 font-mono text-xs font-bold text-neutral-800 whitespace-nowrap">
+                          {product.skuCode ? (
+                            <span className="px-2.5 py-1 rounded-lg bg-[#f7f7f4] border border-[#deded8]">
+                              {product.skuCode}
+                            </span>
+                          ) : (
+                            <span className="text-neutral-300 font-normal">—</span>
+                          )}
                         </td>
 
                         {/* Clickable Image Thumbnail */}

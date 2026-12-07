@@ -20,6 +20,8 @@ import {
   ChevronDown,
   Images,
   FileText,
+  Layers,
+  Boxes,
 } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { logoutSuccess } from '../store/authSlice.js';
@@ -61,6 +63,8 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
     { label: 'Web Settings', isGroup: true, icon: Globe, children: webSettingsChildren },
     { label: 'Categories', to: '/categories', icon: Tag },
     { label: 'Products', to: '/products', icon: Package },
+    { label: '3 Combo Pairs', to: '/combo-pairs', icon: Layers },
+    { label: 'Bundle Combo', to: '/bundle-combos', icon: Boxes },
     { label: 'Customers', to: '/customers', icon: Users },
     { label: 'Payments', to: '/payments', icon: CreditCard },
     { label: 'Discount Codes', to: '/discounts', icon: Tag },

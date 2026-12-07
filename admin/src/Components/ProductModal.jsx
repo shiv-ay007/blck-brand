@@ -31,6 +31,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
   const [formData, setFormData] = useState({
     name: '',
     subName: '',
+    skuCode: '',
     categoryId: '',
     price: 799,
     compareAt: 999,
@@ -51,6 +52,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
       setFormData({
         name: product.name || '',
         subName: product.subName || '',
+        skuCode: product.skuCode || '',
         categoryId: catId,
         price: product.price || 0,
         compareAt: product.compareAt || 0,
@@ -75,6 +77,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
       setFormData({
         name: '',
         subName: '',
+        skuCode: '',
         categoryId: categories[0]?._id || '',
         price: 799,
         compareAt: 999,
@@ -157,6 +160,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     const fd = new FormData();
     fd.append('name', formData.name.trim());
     fd.append('subName', formData.subName.trim());
+    fd.append('skuCode', formData.skuCode.trim());
     fd.append('category', formData.categoryId);
     fd.append('price', String(formData.price));
     fd.append('compareAt', String(formData.compareAt || 0));
@@ -225,18 +229,33 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
             />
           </div>
 
-          {/* Subtitle */}
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
-              Capsule / Subtitle
-            </label>
-            <input
-              type="text"
-              value={formData.subName}
-              onChange={(e) => setFormData({ ...formData, subName: e.target.value })}
-              placeholder="e.g. Night Market Skate Crew · Teal"
-              className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-medium"
-            />
+          {/* Subtitle & SKU Code */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
+                Capsule / Subtitle
+              </label>
+              <input
+                type="text"
+                value={formData.subName}
+                onChange={(e) => setFormData({ ...formData, subName: e.target.value })}
+                placeholder="e.g. Night Market Skate Crew · Teal"
+                className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
+                SKU Code
+              </label>
+              <input
+                type="text"
+                value={formData.skuCode}
+                onChange={(e) => setFormData({ ...formData, skuCode: e.target.value.toUpperCase() })}
+                placeholder="e.g. BLCK-310-TEAL"
+                className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-mono uppercase"
+              />
+            </div>
           </div>
 
           {/* Pricing */}

@@ -25,6 +25,16 @@ export const baseApi = createApi({
       return headers;
     },
   }),
-  tagTypes: ['Banner', 'Gallery', 'Blog', 'Product', 'Category', 'Order', 'Customer'],
+  tagTypes: [
+    'Banner',
+    'Gallery',
+    'Blog',
+    'Product',
+    'Category',
+    'ComboPair',
+    'BundleCombo',
+    'Order',
+    'Customer',
+  ],
   endpoints: () => ({}),
 });

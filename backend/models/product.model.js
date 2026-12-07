@@ -14,6 +14,13 @@ const productSchema = new mongoose.Schema(
       default: "",
     },
 
+    skuCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "",
+    },
+
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",

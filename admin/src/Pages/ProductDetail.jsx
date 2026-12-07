@@ -156,7 +156,7 @@ export default function ProductDetail() {
             </button>
             <span className="text-neutral-300">/</span>
             <span className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-[#028f99]">
-              SKU {product._id.slice(-6).toUpperCase()}
+              {product.skuCode || `ID ${product._id.slice(-6).toUpperCase()}`}
             </span>
             <StatusBadge status={product.isActive ? 'Active' : 'Inactive'} />
           </div>
@@ -434,6 +434,15 @@ export default function ProductDetail() {
                 </span>
                 <span className="font-mono font-bold text-neutral-800 mt-0.5 block break-all">
                   {product._id}
+                </span>
+              </div>
+
+              <div>
+                <span className="font-mono text-neutral-400 uppercase tracking-wider block">
+                  SKU Code
+                </span>
+                <span className="font-mono font-bold text-neutral-800 mt-0.5 block">
+                  {product.skuCode || '—'}
                 </span>
               </div>
 

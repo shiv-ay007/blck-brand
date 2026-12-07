@@ -14,7 +14,7 @@ const parseBool = (val, fallback = true) => {
 // CREATE PRODUCT
 export const createProduct = async (req, res) => {
   try {
-    const { name, subName, category, price, compareAt, stock, sizes, isActive } =
+    const { name, subName, skuCode, category, price, compareAt, stock, sizes, isActive } =
       req.body;
 
     if (!name?.trim()) {
@@ -89,6 +89,7 @@ export const createProduct = async (req, res) => {
     const product = await Product.create({
       name: name.trim(),
       subName: subName?.trim() || "",
+      skuCode: skuCode?.trim() || "",
       category,
       price: Number(price),
       compareAt: Number(compareAt) || 0,
@@ -131,7 +132,7 @@ export const getAllProducts = async (req, res) => {
 
     if (req.query.search?.trim()) {
       const regex = new RegExp(escapeRegex(req.query.search.trim()), "i");
-      filter.$or = [{ name: regex }, { subName: regex }];
+      filter.$or = [{ name: regex }, { subName: regex }, { skuCode: regex }];
     }
 
     if (req.query.all === "true") {
@@ -223,7 +224,7 @@ export const updateProduct = async (req, res) => {
         .json({ success: false, message: "Product not found" });
     }
 
-    const { name, subName, category, price, compareAt, stock, sizes, isActive } =
+    const { name, subName, skuCode, category, price, compareAt, stock, sizes, isActive } =
       req.body;
 
     if (category !== undefined) {
@@ -246,6 +247,7 @@ export const updateProduct = async (req, res) => {
 
     if (name !== undefined) product.name = name.trim();
     if (subName !== undefined) product.subName = subName.trim();
+    if (skuCode !== undefined) product.skuCode = skuCode.trim();
     if (price !== undefined) product.price = Number(price);
     if (compareAt !== undefined) product.compareAt = Number(compareAt) || 0;
     if (stock !== undefined) product.stock = Number(stock);
