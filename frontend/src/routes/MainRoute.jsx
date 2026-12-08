@@ -4,12 +4,16 @@ import Home from '../pages/Home.jsx';
 import Collections from '../pages/Collections.jsx';
 import Shop from '../pages/Shop.jsx';
 import Product from '../pages/Product.jsx';
+import ComboPairDetail from '../pages/ComboPairDetail.jsx';
+import BundleComboDetail from '../pages/BundleComboDetail.jsx';
+import BlogDetail from '../pages/BlogDetail.jsx';
 import Cart from '../pages/Cart.jsx';
 import Checkout from '../pages/Checkout.jsx';
 import OrderConfirmed from '../pages/OrderConfirmed.jsx';
 import About from '../pages/About.jsx';
 import Contact from '../pages/Contact.jsx';
 import Policies from '../pages/Policies.jsx';
+import Profile from '../pages/Profile.jsx';
 import NotFound from '../pages/NotFound.jsx';
 
 export default function MainRoute() {
@@ -19,7 +23,11 @@ export default function MainRoute() {
         <Route index element={<Home />} />
         <Route path="/collections" element={<Collections />} />
         <Route path="/shop" element={<Shop />} />
-        <Route path="/product/:slug" element={<Product />} />
+        {/* <Route path="/product/:slug" element={<Product />} /> */}
+        <Route path="/product/:id" element={<Product />} />
+        <Route path="/combo-pair/:id" element={<ComboPairDetail />} />
+        <Route path="/bundle-combo/:id" element={<BundleComboDetail />} />
+        <Route path="/blog/:id" element={<BlogDetail />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/order-confirmed" element={<OrderConfirmed />} />
@@ -27,6 +35,7 @@ export default function MainRoute() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/policies" element={<Policies />} />
         <Route path="/policies/:slug" element={<Policies />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -1,8 +1,10 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import ProductCard from './ProductCard.jsx';
-import { products } from '../../data/products.js';
+// import { products } from '../../data/products.js';
+import { useGetAllActiveProductsQuery } from '../../store/api/catalogApi.js';
+import { normalizeProduct } from '../../utils/normalizeProduct.js';
 
 export default function ProductCardsSection({
   title = 'All Products',
@@ -12,6 +14,11 @@ export default function ProductCardsSection({
 }) {
   const scrollRef = useRef(null);
   const [isPaused, setIsPaused] = useState(false);
+  const { data: productsRes, isLoading } = useGetAllActiveProductsQuery();
+  const products = useMemo(
+    () => (productsRes?.data || []).map(normalizeProduct).filter(Boolean),
+    [productsRes]
+  );
 
   // Drag-to-slide state
   const isDownRef = useRef(false);
@@ -158,24 +165,31 @@ export default function ProductCardsSection({
         </div>
 
         {/* Product Cards Track with Auto-Slide & Drag-to-Slide */}
-        <div
-          ref={scrollRef}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUpOrLeave}
-          onMouseLeave={handleMouseUpOrLeave}
-          className="flex gap-4 sm:gap-5 md:gap-6 overflow-x-auto pb-8 pt-2 scrollbar-none snap-x snap-mandatory scroll-smooth cursor-grab active:cursor-grabbing select-none"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {products.map((product) => (
-            <div
-              key={product.id}
-              className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start"
-            >
-              <ProductCard product={product} />
-            </div>
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-widest text-[#04161d]/70">
+            <Loader2 size={18} className="animate-spin" />
+            <span>Loading products...</span>
+          </div>
+        ) : (
+          <div
+            ref={scrollRef}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUpOrLeave}
+            onMouseLeave={handleMouseUpOrLeave}
+            className="flex gap-4 sm:gap-5 md:gap-6 overflow-x-auto pb-8 pt-2 scrollbar-none snap-x snap-mandatory scroll-smooth cursor-grab active:cursor-grabbing select-none"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {products.map((product) => (
+              <div
+                key={product.id}
+                className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start"
+              >
+                <ProductCard product={product} />
+              </div>
+            ))}
+          </div>
+        )}
 
       </div>
     </section>

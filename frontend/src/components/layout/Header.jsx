@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, ShoppingCart, Bookmark, X, ArrowUpRight, Home } from 'lucide-react';
+import { Menu, Search, ShoppingCart, Bookmark, User, X, ArrowUpRight, Home } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser, selectIsUserAuthenticated } from '../../store/authSlice.js';
 import BrandLogo from '../common/BrandLogo.jsx';
 import { useCart } from '../../context/CartContext.jsx';
 import { useWishlist } from '../../context/WishlistContext.jsx';
@@ -19,6 +21,8 @@ export default function Header() {
   const isHome = pathname === '/';
   const { itemCount, setDrawerOpen } = useCart();
   const { wishlistCount, setWishlistDrawerOpen } = useWishlist();
+  const isAuthenticated = useSelector(selectIsUserAuthenticated);
+  const currentUser = useSelector(selectCurrentUser);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -205,6 +209,21 @@ export default function Header() {
                 <span className="text-[10px] sm:text-[11px] font-bold font-mono bg-black/85 text-white px-1.5 py-0.2 rounded-full min-w-[18px] text-center shadow-xs">
                   {itemCount}
                 </span>
+              </button>
+
+              <span className="w-px h-3.5 bg-black/40" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="relative p-1 flex items-center hover:opacity-85 hover:scale-105 transition-all cursor-pointer text-black"
+                aria-label={isAuthenticated ? `Profile (${currentUser?.firstName || 'Account'})` : 'Profile & Sign In'}
+                title={isAuthenticated ? `Signed in as ${currentUser?.name || currentUser?.firstName}` : 'Profile / Sign In'}
+                onClick={() => navigate('/profile')}
+              >
+                <User size={18} strokeWidth={2.2} className="text-black" />
+                {isAuthenticated && (
+                  <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-black" />
+                )}
               </button>
             </div>
           </div>

@@ -6,16 +6,34 @@ import { showSweetToast } from '../utils/sweetToast.jsx';
 const STORAGE_KEY = 'blck_frontend_demo_cart_v1';
 const CartContext = createContext(null);
 
+function toProductSnapshot(item) {
+  if (!item || typeof item !== 'object') return null;
+  const id = item._id || item.id;
+  if (!id) return null;
+  const unitPrice = Number(item.samplePrice ?? item.price ?? item.salePrice ?? 0);
+  return {
+    id,
+    _id: id,
+    slug: id,
+    name: item.name || 'BLCK Item',
+    image: item.image?.url || item.image || '/assets/blck-monogram.png',
+    samplePrice: unitPrice,
+    price: unitPrice,
+    category: item.category?.name || item.category || 'BLCK',
+  };
+}
+
 function readInitialCart() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     if (!Array.isArray(stored)) return [];
     return stored
-      .filter((row) => products.some((product) => product.id === row.id))
+      .filter((row) => row?.productData || products.some((product) => product.id === row.id))
       .map((row) => ({
         id: row.id,
         qty: Math.max(1, Number(row.qty) || 1),
         size: row.size || 'One Size',
+        ...(row.productData ? { productData: row.productData } : {}),
       }));
   } catch {
     return [];
@@ -31,28 +49,44 @@ export function CartProvider({ children }) {
   }, [items]);
 
   const addItem = (idOrProduct, size = 'One Size', qty = 1) => {
-    const id = typeof idOrProduct === 'object' && idOrProduct?.id ? idOrProduct.id : idOrProduct;
+    const isObj = typeof idOrProduct === 'object' && idOrProduct !== null;
+    const id = isObj ? (idOrProduct._id || idOrProduct.id) : idOrProduct;
+    if (!id) return;
+
     const quantity = Math.max(1, Number(qty) || 1);
-    const matchedProduct = products.find((product) => product.id === id);
+    const staticMatch = products.find((product) => product.id === id);
+    const matchedProduct = staticMatch || (isObj ? idOrProduct : null);
     if (!matchedProduct) return;
+
+    const productSnapshot = staticMatch ? undefined : toProductSnapshot(matchedProduct);
 
     setItems((existing) => {
       const current = existing.find((row) => row.id === id && row.size === size);
       if (current) {
         return existing.map((row) =>
           row.id === id && row.size === size
-            ? { ...row, qty: row.qty + quantity }
+            ? {
+                ...row,
+                qty: row.qty + quantity,
+                ...(productSnapshot ? { productData: productSnapshot } : {}),
+              }
             : row
         );
       }
-      return [...existing, { id, size, qty: quantity }];
+      return [
+        ...existing,
+        { id, size, qty: quantity, ...(productSnapshot ? { productData: productSnapshot } : {}) },
+      ];
     });
 
+    const displayImage = matchedProduct.image?.url || matchedProduct.image;
+    const unitPrice = Number(matchedProduct.samplePrice ?? matchedProduct.price ?? matchedProduct.salePrice ?? 0);
+
     showSweetToast({
-      image: matchedProduct.image,
+      image: displayImage,
       badge: 'Added to Your Bag',
       title: matchedProduct.name,
-      subtitle: `Size: ${size} · Qty: ${quantity} · ${formatINR(matchedProduct.samplePrice * quantity)}`,
+      subtitle: `Size: ${size} · Qty: ${quantity} · ${formatINR(unitPrice * quantity)}`,
       variant: 'cart',
     });
   };
@@ -62,30 +96,39 @@ export function CartProvider({ children }) {
     setItems((existing) => {
       const updated = [...existing];
       itemsList.forEach((item) => {
-        const id = typeof item === 'object' && item?.id ? item.id : item;
+        const isObj = typeof item === 'object' && item !== null;
+        const id = isObj ? (item._id || item.id) : item;
         const size = item?.size || 'One Size';
         const quantity = Math.max(1, Number(item?.qty) || 1);
-        if (!products.some((product) => product.id === id)) return;
+        const staticMatch = products.find((product) => product.id === id);
+        const snapshot = staticMatch ? undefined : toProductSnapshot(item?.productData || (isObj && item.name ? item : null));
+
+        if (!staticMatch && !snapshot) return;
+
         const currentIdx = updated.findIndex((row) => row.id === id && row.size === size);
         if (currentIdx >= 0) {
           updated[currentIdx] = {
             ...updated[currentIdx],
             qty: updated[currentIdx].qty + quantity,
+            ...(snapshot ? { productData: snapshot } : {}),
           };
         } else {
-          updated.push({ id, size, qty: quantity });
+          updated.push({ id, size, qty: quantity, ...(snapshot ? { productData: snapshot } : {}) });
         }
       });
       return updated;
     });
 
-    const firstId = typeof itemsList[0] === 'object' ? itemsList[0]?.id : itemsList[0];
-    const firstProduct = products.find((product) => product.id === firstId);
+    const first = itemsList[0];
+    const firstId = typeof first === 'object' ? (first?._id || first?.id) : first;
+    const firstProduct =
+      products.find((product) => product.id === firstId) || first?.productData || (typeof first === 'object' ? first : null);
+
     showSweetToast({
-      image: firstProduct?.image,
+      image: firstProduct?.image?.url || firstProduct?.image,
       badge: 'Added to Your Bag',
       title: customToastMessage || `${itemsList.length} Items Added`,
-      subtitle: `${itemsList.length} pairs added to your bag`,
+      subtitle: `${itemsList.length} ${itemsList.length === 1 ? 'item' : 'pairs'} added to your bag`,
       variant: 'cart',
     });
   };
@@ -113,7 +156,7 @@ export function CartProvider({ children }) {
       items
         .map((row) => ({
           ...row,
-          product: products.find((product) => product.id === row.id),
+          product: products.find((product) => product.id === row.id) || row.productData,
         }))
         .filter((row) => row.product),
     [items]
@@ -121,7 +164,7 @@ export function CartProvider({ children }) {
 
   const itemCount = lines.reduce((total, line) => total + line.qty, 0);
   const subtotal = lines.reduce(
-    (total, line) => total + line.qty * line.product.samplePrice,
+    (total, line) => total + line.qty * (Number(line.product.samplePrice ?? line.product.price ?? 0)),
     0
   );
 

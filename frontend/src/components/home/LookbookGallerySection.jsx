@@ -1,104 +1,96 @@
-import { useState, useEffect } from 'react';
-import { X, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { X, ChevronLeft, ChevronRight, Maximize2, Loader2, Play } from 'lucide-react';
+import SliderImport from 'react-slick';
+import 'slick-carousel/slick/slick.css';
+import 'slick-carousel/slick/slick-theme.css';
+import { useGetActiveGalleryQuery } from '../../store/api/catalogApi.js';
 
-const lookbookItems = [
-  {
-    id: 1,
-    image: '/assets/lookbook/lookbook-01.webp',
-    title: 'Red Flame Edition',
-    subtitle: 'Urban Staircase Candid',
-  },
-  {
-    id: 2,
-    image: '/assets/lookbook/lookbook-02.webp',
-    title: 'Subway Jacquard',
-    subtitle: 'Electric Yellow & Black',
-  },
-  {
-    id: 3,
-    image: '/assets/lookbook/lookbook-03.webp',
-    title: 'Sky Blue Illustrated',
-    subtitle: 'Morning Street Stance',
-  },
-  {
-    id: 4,
-    image: '/assets/lookbook/lookbook-04.webp',
-    title: 'Taxi Fire Edition',
-    subtitle: 'NYC Streetwear Stance',
-  },
-  {
-    id: 5,
-    image: '/assets/lookbook/lookbook-05.webp',
-    title: 'Green Monster 310',
-    subtitle: 'Baggy Streetwear Fit',
-  },
-  {
-    id: 6,
-    image: '/assets/lookbook/lookbook-06.webp',
-    title: 'Teal Signature Monochrome',
-    subtitle: 'Brutalist Concrete Rotation',
-  },
-  {
-    id: 7,
-    image: '/assets/lookbook/lookbook-07.webp',
-    title: 'Stealth Obsidian',
-    subtitle: 'Neon Rain Crosswalk',
-  },
-  {
-    id: 8,
-    image: '/assets/lookbook/lookbook-08.webp',
-    title: 'Sunset Coral Combo',
-    subtitle: 'Rooftop Golden Hour',
-  },
-  {
-    id: 9,
-    image: '/assets/lookbook/lookbook-09.webp',
-    title: 'Heritage Collegiate Cream',
-    subtitle: 'Vintage Corner Minimal',
-  },
-  {
-    id: 10,
-    image: '/assets/lookbook/lookbook-10.webp',
-    title: 'Forest Bamboo Utility',
-    subtitle: 'Skatepark Ledge Series',
-  },
-];
+const Slider = SliderImport.default || SliderImport;
+
+// const lookbookItems = [
+//   { id: 1, image: '/assets/lookbook/lookbook-01.webp', title: 'Red Flame Edition', subtitle: 'Urban Staircase Candid' },
+// ];
 
 export default function LookbookGallerySection() {
-  const [activeModalItem, setActiveModalItem] = useState(null);
+  const [activeModalIndex, setActiveModalIndex] = useState(null);
+  const { data: galleryRes, isLoading } = useGetActiveGalleryQuery();
 
-  // Keyboard navigation for Lightbox
+  const galleryItems = useMemo(
+    () =>
+      (galleryRes?.data || []).map((item, idx) => ({
+        id: item._id,
+        url: item.media?.url || '',
+        type: item.type || 'image',
+        index: idx,
+      })),
+    [galleryRes]
+  );
+
+  // Ensure enough slides for smooth infinite looping even with 5 or fewer items
+  const sliderItems = useMemo(() => {
+    if (!galleryItems.length) return [];
+    if (galleryItems.length >= 6) return galleryItems;
+    const repeated = [];
+    while (repeated.length < 6) {
+      repeated.push(...galleryItems);
+    }
+    return repeated;
+  }, [galleryItems]);
+
+  const activeModalItem =
+    activeModalIndex !== null && galleryItems[activeModalIndex]
+      ? galleryItems[activeModalIndex]
+      : null;
+
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!activeModalItem) return;
-      if (e.key === 'Escape') setActiveModalItem(null);
-      if (e.key === 'ArrowRight') handleNext();
-      if (e.key === 'ArrowLeft') handlePrev();
+      if (activeModalIndex === null || !galleryItems.length) return;
+      if (e.key === 'Escape') setActiveModalIndex(null);
+      if (e.key === 'ArrowRight') {
+        setActiveModalIndex((prev) => (prev + 1) % galleryItems.length);
+      }
+      if (e.key === 'ArrowLeft') {
+        setActiveModalIndex((prev) => (prev - 1 + galleryItems.length) % galleryItems.length);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeModalItem]);
+  }, [activeModalIndex, galleryItems.length]);
 
   const handleNext = (e) => {
     if (e) e.stopPropagation();
-    if (!activeModalItem) return;
-    const currentIndex = lookbookItems.findIndex((item) => item.id === activeModalItem.id);
-    const nextIndex = (currentIndex + 1) % lookbookItems.length;
-    setActiveModalItem(lookbookItems[nextIndex]);
+    if (!galleryItems.length) return;
+    setActiveModalIndex((prev) => (prev + 1) % galleryItems.length);
   };
 
   const handlePrev = (e) => {
     if (e) e.stopPropagation();
-    if (!activeModalItem) return;
-    const currentIndex = lookbookItems.findIndex((item) => item.id === activeModalItem.id);
-    const prevIndex = (currentIndex - 1 + lookbookItems.length) % lookbookItems.length;
-    setActiveModalItem(lookbookItems[prevIndex]);
+    if (!galleryItems.length) return;
+    setActiveModalIndex((prev) => (prev - 1 + galleryItems.length) % galleryItems.length);
+  };
+
+  const sliderSettings = {
+    dots: false,
+    arrows: false,
+    infinite: true,
+    autoplay: true,
+    autoplaySpeed: 0,
+    speed: 5500,
+    cssEase: 'linear',
+    slidesToShow: 5,
+    slidesToScroll: 1,
+    pauseOnHover: true,
+    swipeToSlide: true,
+    responsive: [
+      { breakpoint: 1280, settings: { slidesToShow: 4 } },
+      { breakpoint: 1024, settings: { slidesToShow: 3 } },
+      { breakpoint: 640, settings: { slidesToShow: 2 } },
+    ],
   };
 
   return (
-    <section className="relative w-full py-12 sm:py-16 md:py-20 bg-white text-[#111827] font-sans">
+    <section className="relative w-full py-12 sm:py-16 md:py-20 bg-white text-[#111827] font-sans overflow-hidden">
       <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 md:px-8">
-        
         {/* Minimal Centered Header */}
         <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#112340] font-serif">
@@ -109,103 +101,130 @@ export default function LookbookGallerySection() {
           </p>
         </div>
 
-        {/* 5-Column Clean Photo Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 md:gap-5">
-          {lookbookItems.map((item, index) => (
-            <div
-              key={item.id}
-              onClick={() => setActiveModalItem(item)}
-              className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden bg-gray-100 cursor-pointer shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 select-none"
-            >
-              {/* Photo */}
-              <img
-                src={item.image}
-                alt={item.title}
-                loading="lazy"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
-              />
+        {/* Dynamic Infinite React-Slick Gallery Slider */}
+        {isLoading ? (
+          <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-widest text-gray-500">
+            <Loader2 size={18} className="animate-spin text-[#068F8F]" />
+            <span>Loading lookbook...</span>
+          </div>
+        ) : sliderItems.length > 0 ? (
+          <div className="-mx-2">
+            <Slider {...sliderSettings}>
+              {sliderItems.map((item, slideIdx) => (
+                <div key={`${item.id}-${slideIdx}`} className="px-2 py-2">
+                  <div
+                    onClick={() => setActiveModalIndex(item.index)}
+                    className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-xl sm:rounded-2xl overflow-hidden bg-gray-100 cursor-pointer shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 select-none"
+                  >
+                    {item.type === 'video' ? (
+                      <video
+                        src={item.url}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                      />
+                    ) : (
+                      <img
+                        src={item.url}
+                        alt={`BLCK Look ${item.index + 1}`}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                      />
+                    )}
 
-              {/* Minimal Hover Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-3 sm:p-4 text-white">
-                {/* Top: Minimal Index Counter */}
-                <div className="flex justify-end">
-                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white/90">
-                    <Maximize2 size={13} />
-                  </span>
+                    {/* Minimal Hover Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-3 sm:p-4 text-white">
+                      <div className="flex justify-end">
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/45 backdrop-blur-md flex items-center justify-center text-white/90">
+                          {item.type === 'video' ? <Play size={13} /> : <Maximize2 size={13} />}
+                        </span>
+                      </div>
+
+                      <div className="transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
+                        <span className="text-[11px] font-semibold text-[#7CC5BE] tracking-widest uppercase block">
+                          Look {String(item.index + 1).padStart(2, '0')}
+                        </span>
+                        <span className="text-xs font-mono text-white/90 uppercase">
+                          {item.type === 'video' ? 'Watch Reel' : 'View Photo'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-
-                {/* Bottom: Minimal Title */}
-                <div className="transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                  <span className="text-[11px] font-semibold text-[#7CC5BE] tracking-widest uppercase block">
-                    Look 0{index + 1}
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-white block truncate">
-                    {item.title}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
+              ))}
+            </Slider>
+          </div>
+        ) : (
+          <div className="py-12 text-center font-mono text-xs text-gray-400">
+            No gallery items available right now.
+          </div>
+        )}
       </div>
 
-      {/* Pure Gallery Lightbox Modal */}
+      {/* Lightbox Modal (Video has full controls here) */}
       {activeModalItem && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-3 sm:p-6"
-          onClick={() => setActiveModalItem(null)}
+          onClick={() => setActiveModalIndex(null)}
         >
-          {/* Close Button Top Right */}
           <button
-            onClick={() => setActiveModalItem(null)}
-            className="absolute top-4 right-4 z-50 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all hover:scale-105"
+            onClick={() => setActiveModalIndex(null)}
+            className="absolute top-4 right-4 z-50 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
             aria-label="Close Lightbox"
           >
             <X size={22} />
           </button>
 
-          {/* Previous Arrow */}
-          <button
-            onClick={handlePrev}
-            className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-50 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all hover:scale-110"
-            aria-label="Previous Look"
-          >
-            <ChevronLeft size={24} />
-          </button>
+          {galleryItems.length > 1 && (
+            <>
+              <button
+                onClick={handlePrev}
+                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-50 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all hover:scale-110 cursor-pointer"
+                aria-label="Previous Look"
+              >
+                <ChevronLeft size={24} />
+              </button>
 
-          {/* Next Arrow */}
-          <button
-            onClick={handleNext}
-            className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-50 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all hover:scale-110"
-            aria-label="Next Look"
-          >
-            <ChevronRight size={24} />
-          </button>
+              <button
+                onClick={handleNext}
+                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-50 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all hover:scale-110 cursor-pointer"
+                aria-label="Next Look"
+              >
+                <ChevronRight size={24} />
+              </button>
+            </>
+          )}
 
-          {/* Main Photo Container */}
           <div
             className="relative max-w-5xl max-h-[85vh] flex flex-col items-center justify-center select-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={activeModalItem.image}
-              alt={activeModalItem.title}
-              className="max-h-[78vh] w-auto max-w-full object-contain rounded-lg sm:rounded-xl shadow-2xl"
-            />
+            {activeModalItem.type === 'video' ? (
+              <video
+                src={activeModalItem.url}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-[78vh] w-auto max-w-full rounded-lg sm:rounded-xl shadow-2xl bg-black"
+              />
+            ) : (
+              <img
+                src={activeModalItem.url}
+                alt={`BLCK Look ${activeModalItem.index + 1}`}
+                className="max-h-[78vh] w-auto max-w-full object-contain rounded-lg sm:rounded-xl shadow-2xl"
+              />
+            )}
 
-            {/* Minimal Bottom Caption Bar */}
             <div className="mt-3 flex items-center gap-3 text-white/90 text-center">
               <span className="text-xs sm:text-sm font-semibold tracking-wider text-[#7CC5BE]">
-                {String(activeModalItem.id).padStart(2, '0')} / {String(lookbookItems.length).padStart(2, '0')}
+                {String(activeModalItem.index + 1).padStart(2, '0')} /{' '}
+                {String(galleryItems.length).padStart(2, '0')}
               </span>
               <span className="text-white/40">•</span>
-              <span className="text-xs sm:text-sm font-bold text-white tracking-wide">
-                {activeModalItem.title}
-              </span>
-              <span className="hidden sm:inline text-white/40">•</span>
-              <span className="hidden sm:inline text-xs text-white/60">
-                {activeModalItem.subtitle}
+              <span className="text-xs font-mono uppercase tracking-wider text-white/80">
+                {activeModalItem.type === 'video' ? 'Lookbook Video' : 'Lookbook Photo'}
               </span>
             </div>
           </div>

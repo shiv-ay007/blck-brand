@@ -3,6 +3,7 @@ import express from "express";
 import {
   createCategory,
   getAllCategories,
+  getActiveCategoriesWithProducts,
   getCategoryById,
   updateCategory,
   deleteCategory,
@@ -14,6 +15,7 @@ const router = express.Router();
 router.post("/", createCategory);
 
 router.get("/", getAllCategories);
+router.get("/with-products", getActiveCategoriesWithProducts);
 router.get("/:id", getCategoryById);
 
 router.put("/:id", updateCategory);

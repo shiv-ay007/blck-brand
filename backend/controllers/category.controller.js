@@ -1,6 +1,7 @@
 
 import mongoose from "mongoose";
 import Category from "../models/category.model.js";
+import Product from "../models/product.model.js";
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -77,6 +78,60 @@ export const getAllCategories = async (req, res) => {
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
       data: categories,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// GET ACTIVE CATEGORIES WITH POPULATED ACTIVE PRODUCTS (Storefront)
+export const getActiveCategoriesWithProducts = async (_req, res) => {
+  try {
+    const categories = await Category.find({
+      isActive: true,
+      isDeleted: false,
+    })
+      .sort({ createdAt: 1 })
+      .lean();
+
+    const categoryIds = categories.map((cat) => cat._id);
+
+    const products = await Product.find({
+      category: { $in: categoryIds },
+      isActive: true,
+      isDeleted: false,
+    })
+      .populate("category", "name _id")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const productsByCategory = new Map();
+    for (const product of products) {
+      const catId = String(product.category?._id || product.category);
+      if (!productsByCategory.has(catId)) {
+        productsByCategory.set(catId, []);
+      }
+      productsByCategory.get(catId).push(product);
+    }
+
+    const data = categories
+      .map((cat) => {
+        const catProducts = productsByCategory.get(String(cat._id)) || [];
+        return {
+          ...cat,
+          productCount: catProducts.length,
+          products: catProducts,
+        };
+      })
+      .filter((cat) => cat.products.length > 0);
+
+    return res.status(200).json({
+      success: true,
+      count: data.length,
+      data,
     });
   } catch (error) {
     return res.status(500).json({
