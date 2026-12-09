@@ -92,10 +92,10 @@ export default function PoliciesContentSection() {
           <p className="text-[17px] text-[#777] leading-[1.95]">
             For questions, contact{' '}
             <a
-              href="mailto:blckofficial2026@gmail.com"
+              href="mailto:Contact@blckofficial.com"
               className="text-[#157e5c] font-semibold underline underline-offset-2 hover:text-[#0e0e0e] transition-colors"
             >
-              blckofficial2026@gmail.com
+              Contact@blckofficial.com
             </a>{' '}
             or WhatsApp{' '}
             <a

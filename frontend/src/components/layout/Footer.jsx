@@ -53,9 +53,8 @@ export default function Footer() {
           </p>
           <div className="flex flex-col gap-2.5">
             <NavLink to="/" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Home</NavLink>
-            <NavLink to="/collections" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Collections</NavLink>
             <NavLink to="/shop" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Shop</NavLink>
-            <NavLink to="/about" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Our Story</NavLink>
+            <NavLink to="/about" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">About Us</NavLink>
             <NavLink to="/contact" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Contact</NavLink>
           </div>
         </div>
@@ -114,13 +113,13 @@ export default function Footer() {
             </a>
 
             <a
-              href="mailto:blckofficial2026@gmail.com"
+              href="mailto:Contact@blckofficial.com"
               className="group flex items-center gap-2.5 text-white/80 hover:text-[#7CC5BE] text-[13px] leading-[1.6] transition-colors no-underline break-all"
             >
               <span className="w-7 h-7 rounded-lg bg-[#09373f] border border-[#165863] group-hover:border-[#7CC5BE] group-hover:bg-[#068F8F] text-[#7CC5BE] group-hover:text-white flex items-center justify-center flex-shrink-0 transition-all duration-300">
                 <Mail size={14} strokeWidth={2} />
               </span>
-              <span>blckofficial2026@gmail.com</span>
+              <span>Contact@blckofficial.com</span>
             </a>
           </div>
         </div>
