@@ -1,16 +1,25 @@
 import { useState } from 'react';
 import { Save, Store, Lock, ShieldCheck } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectUser } from '../store/authSlice.js';
+import {
+  selectSettings,
+  updateStoreSettings as updateStoreSettingsAction,
+} from '../store/adminSlice.js';
 import Swal from 'sweetalert2';
+import toast from 'react-hot-toast';
 
 export default function Settings() {
-  const { settings, updateStoreSettings } = useAdmin();
+  const user = useSelector(selectUser);
+  const settings = useSelector(selectSettings);
+  const dispatch = useDispatch();
   const [formData, setFormData] = useState({ ...settings });
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
+
+  const updateStoreSettings = (s) => {
+    dispatch(updateStoreSettingsAction(s));
+    toast.success('Store settings saved successfully!');
+  };
+  const [passwordData, setPasswordData] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
 
   const handleSaveStore = (e) => {
     e.preventDefault();
@@ -189,13 +198,13 @@ export default function Settings() {
                 <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider block">
                   Admin Name
                 </span>
-                <span className="font-bold text-neutral-900 text-base font-heading mt-0.5 block">{formData.adminName}</span>
+                <span className="font-bold text-neutral-900 text-base font-heading mt-0.5 block">{user?.name || formData.adminName}</span>
               </div>
               <div>
                 <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider block">
                   Super Admin Email
                 </span>
-                <span className="font-mono text-neutral-800 text-sm mt-0.5 block">{formData.adminEmail}</span>
+                <span className="font-mono text-neutral-800 text-sm mt-0.5 block">{user?.email || formData.adminEmail}</span>
               </div>
               <div>
                 <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider block">

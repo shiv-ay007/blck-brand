@@ -1,10 +1,25 @@
 import { useState } from 'react';
 import { Truck, RefreshCw, Printer, ExternalLink, CheckCircle2, Clock, MapPin } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  selectShipments,
+  createShippingLabel as createShippingLabelAction,
+  syncCourierTracking as syncCourierTrackingAction,
+} from '../store/adminSlice.js';
 import StatusBadge from '../Components/StatusBadge.jsx';
+import toast from 'react-hot-toast';
 
 export default function Shipping() {
-  const { shipments, createShippingLabel, syncCourierTracking } = useAdmin();
+  const shipments = useSelector(selectShipments);
+  const dispatch = useDispatch();
+  const createShippingLabel = (id) => {
+    dispatch(createShippingLabelAction(id));
+    toast.success('Shipping label generated & dispatched to courier!');
+  };
+  const syncCourierTracking = () => {
+    dispatch(syncCourierTrackingAction());
+    toast.success('Courier tracking synchronized via API!');
+  };
   const [syncing, setSyncing] = useState(false);
 
   const handleSync = () => {

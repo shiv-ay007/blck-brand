@@ -2,7 +2,7 @@
 
 export const collections = [
   {
-    id: 'arts-of-product',
+    id: '6b18539c562122c207748843',
     name: 'Arts of Socks',
     categoryName: 'Crew Socks',
     badge: 'COLLECTION 01',
@@ -13,7 +13,7 @@ export const collections = [
     accentColor: '#068F8F',
   },
   {
-    id: 'color-theory',
+    id: '6b18536a562122c207748842',
     name: 'Color Theory',
     categoryName: 'Solid Crew Socks',
     badge: 'COLLECTION 02',
@@ -24,7 +24,7 @@ export const collections = [
     accentColor: '#068F8F',
   },
   {
-    id: 'bamboo-collection',
+    id: '6b18534a562122c207748841',
     name: 'Bamboo Collection',
     categoryName: 'Ankle Bamboo Socks',
     badge: 'COLLECTION 03',

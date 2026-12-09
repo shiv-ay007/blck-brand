@@ -1,4 +1,5 @@
-import { NavLink, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -14,16 +15,56 @@ import {
   LogOut,
   ExternalLink,
   Menu,
+  Image as ImageIcon,
+  Globe,
+  ChevronDown,
+  Images,
+  FileText,
+  Layers,
+  Boxes,
 } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { useDispatch } from 'react-redux';
+import { logoutSuccess } from '../store/authSlice.js';
+import Swal from 'sweetalert2';
 
 export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMobile }) {
-  const { logout } = useAdmin();
+  const dispatch = useDispatch();
+  const { pathname } = useLocation();
+  const isWebSettingsActive =
+    pathname.startsWith('/banners') ||
+    pathname.startsWith('/gallery') ||
+    pathname.startsWith('/blogs');
+  const [webSettingsOpen, setWebSettingsOpen] = useState(isWebSettingsActive);
+
+  const logout = async () => {
+    const result = await Swal.fire({
+      title: 'Sign Out?',
+      text: 'Are you sure you want to exit the BLCK Admin Panel?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#0f172a',
+      cancelButtonColor: '#64748b',
+      confirmButtonText: 'Yes, Sign Out',
+      cancelButtonText: 'Cancel',
+      background: '#ffffff',
+    });
+    if (result.isConfirmed) dispatch(logoutSuccess());
+  };
+
+  const webSettingsChildren = [
+    { label: 'Banners', to: '/banners', icon: ImageIcon },
+    { label: 'Gallery', to: '/gallery', icon: Images },
+    { label: 'Blogs', to: '/blogs', icon: FileText },
+  ];
 
   const navItems = [
     { label: 'Dashboard', to: '/', icon: LayoutDashboard },
     { label: 'Orders', to: '/orders', icon: ShoppingBag },
+    { label: 'Web Settings', isGroup: true, icon: Globe, children: webSettingsChildren },
+    { label: 'Categories', to: '/categories', icon: Tag },
     { label: 'Products', to: '/products', icon: Package },
+    { label: '3 Combo Pairs', to: '/combo-pairs', icon: Layers },
+    { label: 'Bundle Combo', to: '/bundle-combos', icon: Boxes },
     { label: 'Customers', to: '/customers', icon: Users },
     { label: 'Payments', to: '/payments', icon: CreditCard },
     { label: 'Discount Codes', to: '/discounts', icon: Tag },
@@ -97,6 +138,90 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
             )}
             {navItems.map((item) => {
               const Icon = item.icon;
+
+              if (item.isGroup) {
+                if (isCollapsed) {
+                  return (
+                    <div key={item.label} className="space-y-1 py-1 border-y border-white/10 my-1">
+                      {item.children.map((child) => {
+                        const ChildIcon = child.icon;
+                        return (
+                          <NavLink
+                            key={child.to}
+                            to={child.to}
+                            title={`${item.label} · ${child.label}`}
+                            onClick={() => {
+                              if (window.innerWidth < 768) onCloseMobile();
+                            }}
+                            className={({ isActive }) =>
+                              `flex items-center justify-center p-3 rounded-xl transition-all duration-200 ${
+                                isActive
+                                  ? 'bg-white text-black font-bold shadow-md'
+                                  : 'text-white/60 hover:text-white hover:bg-white/5 font-medium'
+                              }`
+                            }
+                          >
+                            <ChildIcon size={19} strokeWidth={2} className="flex-shrink-0" />
+                          </NavLink>
+                        );
+                      })}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={item.label} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => setWebSettingsOpen((prev) => !prev)}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[14px] transition-all duration-200 cursor-pointer ${
+                        isWebSettingsActive
+                          ? 'bg-white/10 text-white font-semibold'
+                          : 'text-white/60 hover:text-white hover:bg-white/5 font-medium'
+                      }`}
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <Icon size={19} strokeWidth={2} className="flex-shrink-0" />
+                        <span className="truncate whitespace-nowrap">{item.label}</span>
+                      </span>
+                      <ChevronDown
+                        size={16}
+                        className={`flex-shrink-0 transition-transform duration-200 ${
+                          webSettingsOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {webSettingsOpen && (
+                      <div className="pl-5 space-y-1">
+                        {item.children.map((child) => {
+                          const ChildIcon = child.icon;
+                          return (
+                            <NavLink
+                              key={child.to}
+                              to={child.to}
+                              onClick={() => {
+                                if (window.innerWidth < 768) onCloseMobile();
+                              }}
+                              className={({ isActive }) =>
+                                `flex items-center px-3.5 py-2 gap-3 text-[13px] rounded-xl transition-all duration-200 ${
+                                  isActive
+                                    ? 'bg-white text-black font-bold shadow-md'
+                                    : 'text-white/60 hover:text-white hover:bg-white/5 font-medium'
+                                }`
+                              }
+                            >
+                              <ChildIcon size={16} strokeWidth={2} className="flex-shrink-0" />
+                              <span className="truncate whitespace-nowrap">{child.label}</span>
+                            </NavLink>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <NavLink
                   key={item.to}
@@ -135,7 +260,7 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
           {/* Live Store */}
           {isCollapsed ? (
             <a
-              href="http://localhost:5173"
+              href="https://blckofficial.com"
               target="_blank"
               rel="noreferrer"
               title="Store Live (Open storefront)"
@@ -158,7 +283,7 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
                 </span>
               </div>
               <a
-                href="http://localhost:5173"
+                href="https://blckofficial.com"
                 target="_blank"
                 rel="noreferrer"
                 title="Open storefront"

@@ -1,21 +1,71 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bookmark, Check, Layers, ShoppingCart, Sparkles } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowUpRight, Bookmark, Check, Layers, Loader2, ShoppingCart, Sparkles } from 'lucide-react';
 import { useCart } from '../../context/CartContext.jsx';
 import { useWishlist } from '../../context/WishlistContext.jsx';
-import { trioCombos, bundleCombos } from '../../data/products.js';
+// import { trioCombos, bundleCombos } from '../../data/products.js';
+import {
+  useGetActiveComboPairsQuery,
+  useGetActiveBundleCombosQuery,
+} from '../../store/api/catalogApi.js';
+import { normalizeProduct } from '../../utils/normalizeProduct.js';
 import { formatINR } from '../../utils/currency.js';
 
-export { trioCombos, bundleCombos };
+// export { trioCombos, bundleCombos };
+
+function normalizeComboItem(raw, isBundle = false) {
+  if (!raw) return null;
+  const socks = (raw.products || [])
+    .map(normalizeProduct)
+    .filter(Boolean)
+    .map((p) => ({
+      ...p,
+      shortName: p.name.split(' ').slice(0, 2).join(' '),
+    }));
+
+  const price = Number(raw.salePrice ?? 0);
+  const compareAt = Number(raw.comparePrice ?? 0);
+  const savings = Math.max(0, compareAt - price);
+  const pairCount = socks.length;
+
+  return {
+    id: raw._id,
+    _id: raw._id,
+    name: raw.name,
+    subtitle: raw.subtitle || '',
+    description: raw.description || '',
+    socks,
+    price,
+    compareAt,
+    savings,
+    pairBadge: isBundle ? 'BUNDLE PACK' : '3-PAIR COMBO',
+    packLabel: `${pairCount}-Pack Combo`,
+    boxLabel: `${pairCount} In Box`,
+    setSubtitle: raw.subtitle || `${pairCount}-Pair Set`,
+    collectionName: socks[0]?.category || (isBundle ? 'Collector Bundle' : 'Signature Trio'),
+    detailPath: isBundle ? `/bundle-combo/${raw._id}` : `/combo-pair/${raw._id}`,
+    gridColsClass: pairCount <= 4 ? 'grid-cols-2' : pairCount <= 6 ? 'grid-cols-3' : 'grid-cols-4',
+    image: socks[0]?.image || '/assets/blck-monogram.png',
+  };
+}
 
 function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onToggleBookmark }) {
+  const navigate = useNavigate();
   const pairCount = combo.socks.length;
-  const packBadge = combo.packLabel || `${pairCount}-Pack Combo`;
-  const boxBadge = combo.boxLabel || `${pairCount} In Box`;
-  const setSubtitle = combo.setSubtitle || `${pairCount}-Pair Set`;
 
   return (
-    <div className="group relative rounded-3xl bg-white border border-[#04161d]/15 hover:border-[#04161d] p-5 sm:p-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl flex flex-col justify-between">
+    <div
+      onClick={() => navigate(combo.detailPath)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          navigate(combo.detailPath);
+        }
+      }}
+      className="group relative rounded-3xl bg-white border border-[#04161d]/15 hover:border-[#04161d] p-5 sm:p-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl flex flex-col justify-between cursor-pointer"
+    >
       {/* Top Badges & Wishlist Bookmark */}
       <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -23,21 +73,22 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
             {combo.pairBadge}
           </span>
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#7CC5BE]/25 text-[#068F8F] font-sans font-bold text-[10px] tracking-wide uppercase border border-[#7CC5BE]/40">
-            {packBadge}
+            {combo.packLabel}
           </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-sans font-bold text-[10px] tracking-wide border border-emerald-200">
-            Save {formatINR(combo.savings)}
-          </span>
+          {combo.savings > 0 && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-sans font-bold text-[10px] tracking-wide border border-emerald-200">
+              Save {formatINR(combo.savings)}
+            </span>
+          )}
         </div>
 
         <button
           type="button"
-          onClick={(e) => onToggleBookmark(combo.id, e)}
-          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
-            isBookmarked
+          onClick={(e) => onToggleBookmark(combo, e)}
+          className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 ${isBookmarked
               ? 'border-[#068F8F] bg-[#068F8F] text-white'
               : 'border-gray-200 hover:border-black text-gray-500 hover:text-black bg-white shadow-2xs'
-          }`}
+            }`}
           aria-label={isBookmarked ? 'Remove from wishlist' : 'Save to wishlist'}
         >
           <Bookmark size={14} fill={isBookmarked ? 'currentColor' : 'none'} strokeWidth={2.2} />
@@ -48,87 +99,84 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
       <div className="relative aspect-[16/11] sm:aspect-[4/3] w-full rounded-2xl bg-gradient-to-b from-[#f8fafc] to-[#f1f5f9] border border-gray-100 p-3 sm:p-4 flex items-center justify-center overflow-hidden mb-4">
         {isBundle ? (
           <div
-            className={`grid ${combo.gridColsClass || 'grid-cols-3'} grid-rows-2 gap-1.5 sm:gap-2 w-full h-full pt-5`}
+            className={`grid ${combo.gridColsClass} grid-rows-2 gap-1.5 sm:gap-2 w-full h-full pt-5`}
           >
             {combo.socks.map((sock) => (
-              <Link
+              <div
                 key={sock.id}
-                to={`/product/${sock.slug}`}
-                className="group/sock relative flex items-center justify-center rounded-xl bg-white/85 border border-gray-200/70 hover:border-[#068F8F] p-1 sm:p-1.5 shadow-2xs transition-all duration-300 no-underline overflow-hidden"
+                className="group/sock relative flex items-center justify-center rounded-xl bg-white/85 border border-gray-200/70 p-1 sm:p-1.5 shadow-2xs transition-all duration-300 overflow-hidden"
                 title={sock.name}
               >
                 <img
                   src={sock.image}
                   alt={sock.name}
                   loading="lazy"
-                  className="max-h-full max-w-full object-contain drop-shadow-xs group-hover/sock:scale-110 transition-transform duration-300 ease-out"
+                  className="max-h-full max-w-full object-contain drop-shadow-xs group-hover:scale-105 transition-transform duration-300 ease-out"
                 />
-              </Link>
+              </div>
             ))}
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 w-full h-full items-end pb-1">
             {combo.socks.map((sock) => (
-              <Link
+              <div
                 key={sock.id}
-                to={`/product/${sock.slug}`}
-                className="relative flex flex-col items-center justify-end h-full group/sock no-underline"
-                title={`View ${sock.name}`}
+                className="relative flex flex-col items-center justify-end h-full group/sock"
+                title={sock.name}
               >
                 <div className="relative w-full h-[135px] sm:h-[155px] md:h-[170px] flex items-center justify-center p-1">
                   <img
                     src={sock.image}
                     alt={sock.name}
                     loading="lazy"
-                    className="max-h-full max-w-full object-contain drop-shadow-md group-hover:scale-110 transition-transform duration-500 ease-out"
+                    className="max-h-full max-w-full object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
                 </div>
 
-                <span className="text-[10px] sm:text-[11px] font-sans font-semibold text-gray-700 bg-white/95 border border-gray-200/80 px-2 py-0.5 rounded-full shadow-2xs truncate max-w-full text-center mt-1 group-hover/sock:border-[#068F8F] group-hover/sock:text-[#068F8F] transition-colors">
+                <span className="text-[10px] sm:text-[11px] font-sans font-semibold text-gray-700 bg-white/95 border border-gray-200/80 px-2 py-0.5 rounded-full shadow-2xs truncate max-w-full text-center mt-1">
                   {sock.shortName}
                 </span>
-              </Link>
+              </div>
             ))}
           </div>
         )}
 
         {/* Corner Watermark */}
         <span className="absolute top-2.5 right-2.5 text-[9px] font-mono font-bold tracking-widest uppercase text-gray-500 bg-white/90 px-2 py-0.5 rounded-md border border-gray-200/80 shadow-2xs">
-          {boxBadge}
+          {combo.boxLabel}
         </span>
       </div>
 
       {/* Combo Info */}
       <div className="flex-1 flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-1.5 text-xs text-gray-500 font-sans">
-            <span className="font-semibold text-[#068F8F]">{combo.collectionName}</span>
-            <span>•</span>
-            <span>{setSubtitle}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 font-sans truncate">
+              <span className="font-semibold text-[#068F8F]">{combo.collectionName}</span>
+              <span>•</span>
+              <span className="truncate">{combo.setSubtitle}</span>
+            </div>
+            <Link
+              to={combo.detailPath}
+              className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase tracking-wider text-[#068F8F] hover:text-[#04161d] shrink-0 no-underline"
+            >
+              <span>View</span>
+              <ArrowUpRight size={13} />
+            </Link>
           </div>
 
-          <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#112340] font-serif mt-1 mb-1">
-            {combo.name}
-          </h3>
+          <Link to={combo.detailPath} className="no-underline">
+            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#112340] hover:text-[#068F8F] transition-colors font-serif mt-1 mb-1">
+              {combo.name}
+            </h3>
+          </Link>
 
-          <p className="text-xs text-gray-600 line-clamp-1 mb-3">
+          <p className="text-xs text-gray-600 line-clamp-1 mb-4">
             Includes:{' '}
             <span className="font-medium text-gray-900">
-              {combo.includesSummary || combo.socks.map((s) => s.name).join(' + ')}
+              {combo.socks.map((s) => s.name).join(' + ')}
             </span>
           </p>
-
-          {/* Features Chips */}
-          <div className="flex flex-wrap items-center gap-1.5 mb-5">
-            {combo.features.map((feat) => (
-              <span
-                key={feat}
-                className="text-[10px] font-sans font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-md"
-              >
-                {feat}
-              </span>
-            ))}
-          </div>
         </div>
 
         {/* Pricing & Add All CTA */}
@@ -138,38 +186,50 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
               <span className="text-2xl sm:text-3xl font-black text-[#0f172a] font-sans">
                 {formatINR(combo.price)}
               </span>
-              <span className="text-xs sm:text-sm text-gray-400 line-through font-sans">
-                {formatINR(combo.compareAt)}
-              </span>
+              {combo.compareAt > combo.price && (
+                <span className="text-xs sm:text-sm text-gray-400 line-through font-sans">
+                  {formatINR(combo.compareAt)}
+                </span>
+              )}
             </div>
-            <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-              Save {formatINR(combo.savings)}
-            </span>
+            {combo.savings > 0 && (
+              <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                Save {formatINR(combo.savings)}
+              </span>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={(e) => onAdd(combo, e)}
-            className={`w-full py-3.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-98 cursor-pointer ${
-              isAdded
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[#0f172a] hover:bg-[#068F8F] text-white hover:shadow-lg'
-            }`}
-          >
-            {isAdded ? (
-              <>
-                <Check size={16} strokeWidth={2.5} />
-                <span>All {pairCount} Added to Bag!</span>
-              </>
-            ) : (
-              <>
-                <ShoppingCart size={15} strokeWidth={2.2} />
-                <span>
-                  Add All {pairCount} Pairs • {formatINR(combo.price)}
-                </span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => onAdd(combo, e)}
+              className={`flex-1 py-3.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-98 cursor-pointer ${isAdded
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[#0f172a] hover:bg-[#068F8F] text-white hover:shadow-lg'
+                }`}
+            >
+              {isAdded ? (
+                <>
+                  <Check size={16} strokeWidth={2.5} />
+                  <span>Added to Bag!</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingCart size={15} strokeWidth={2.2} />
+                  <span>
+                    Add {pairCount} Pairs • {formatINR(combo.price)}
+                  </span>
+                </>
+              )}
+            </button>
+
+            <Link
+              to={combo.detailPath}
+              className="py-3.5 px-3.5 rounded-xl border border-gray-200 hover:border-[#04161d] text-[#112340] hover:bg-gray-50 font-mono text-[11px] font-bold uppercase tracking-wider transition-all no-underline shrink-0"
+            >
+              Details
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -177,30 +237,48 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
 }
 
 export default function DropSection() {
-  const { addItems } = useCart();
+  const { addItem } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const [addedComboId, setAddedComboId] = useState(null);
+
+  const { data: comboPairsRes, isLoading: loadingPairs } = useGetActiveComboPairsQuery();
+  const { data: bundleCombosRes, isLoading: loadingBundles } = useGetActiveBundleCombosQuery();
+
+  const trioCombos = useMemo(
+    () => (comboPairsRes?.data || []).map((c) => normalizeComboItem(c, false)).filter(Boolean),
+    [comboPairsRes]
+  );
+
+  const bundleCombos = useMemo(
+    () => (bundleCombosRes?.data || []).map((b) => normalizeComboItem(b, true)).filter(Boolean),
+    [bundleCombosRes]
+  );
 
   const handleAddCombo = (combo, e) => {
     e.preventDefault();
     e.stopPropagation();
 
-    const pairCount = combo.socks.length;
-    const itemsToAdd = combo.socks.map((s) => ({
-      id: s.id,
-      size: 'One Size',
-      qty: 1,
-    }));
-
-    addItems(itemsToAdd, `${combo.name} (${pairCount} Socks)`);
+    addItem(
+      {
+        id: combo.id,
+        _id: combo.id,
+        name: combo.name,
+        image: combo.image,
+        samplePrice: combo.price,
+        price: combo.price,
+        category: combo.pairBadge,
+      },
+      'One Size',
+      1
+    );
     setAddedComboId(combo.id);
-    setTimeout(() => setAddedComboId(null), 2500);
+    setTimeout(() => setAddedComboId(null), 2200);
   };
 
-  const handleToggleBookmark = (comboId, e) => {
+  const handleToggleBookmark = (combo, e) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleWishlist(comboId, 'combo');
+    toggleWishlist(combo, 'combo');
   };
 
   return (
@@ -223,27 +301,38 @@ export default function DropSection() {
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="text-[#04161d]/85 text-xs sm:text-sm font-sans max-w-md m-0 leading-relaxed font-medium">
-              Curated 3-sock combos engineered for rotation. Buy any trio pack at a flat rate of ₹1,999 and save ₹398.
+              Curated 3-sock combos engineered for rotation.
             </p>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#04161d] text-white text-[11px] font-sans font-black uppercase tracking-wider shadow-xs self-start sm:self-auto whitespace-nowrap">
-              FLAT ₹1,999 / COMBO
+              {trioCombos.length} ACTIVE COMBOS
             </span>
           </div>
         </div>
 
         {/* 3-Pair Combo Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 md:gap-8">
-          {trioCombos.map((combo) => (
-            <ComboCard
-              key={combo.id}
-              combo={combo}
-              isAdded={addedComboId === combo.id}
-              isBookmarked={isWishlisted(combo.id)}
-              onAdd={handleAddCombo}
-              onToggleBookmark={handleToggleBookmark}
-            />
-          ))}
-        </div>
+        {loadingPairs ? (
+          <div className="py-14 flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-widest text-[#04161d]/70">
+            <Loader2 size={18} className="animate-spin" />
+            <span>Loading 3-pair combos...</span>
+          </div>
+        ) : trioCombos.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 md:gap-8">
+            {trioCombos.map((combo) => (
+              <ComboCard
+                key={combo.id}
+                combo={combo}
+                isAdded={addedComboId === combo.id}
+                isBookmarked={isWishlisted(combo.id)}
+                onAdd={handleAddCombo}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="py-12 text-center font-mono text-xs text-[#04161d]/70">
+            No active 3-pair combos available right now.
+          </div>
+        )}
 
         {/* 05 // Full-Category Bundle Combo Section */}
         <div
@@ -263,27 +352,38 @@ export default function DropSection() {
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <p className="text-[#04161d]/85 text-xs sm:text-sm font-sans max-w-md m-0 leading-relaxed font-medium">
-                Every colorway from your favorite collection in one box — 6 Arts of Socks, 8 Color Theory, or 10 Bamboo pairs.
+                Collector bundles curated from our best-selling drops.
               </p>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#04161d] text-white text-[11px] font-sans font-black uppercase tracking-wider shadow-xs self-start sm:self-auto whitespace-nowrap">
-                FULL CATEGORY · SAVE UP TO ₹1,191
+                {bundleCombos.length} ACTIVE BUNDLES
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 md:gap-8">
-            {bundleCombos.map((bundle) => (
-              <ComboCard
-                key={bundle.id}
-                combo={bundle}
-                isBundle
-                isAdded={addedComboId === bundle.id}
-                isBookmarked={isWishlisted(bundle.id)}
-                onAdd={handleAddCombo}
-                onToggleBookmark={handleToggleBookmark}
-              />
-            ))}
-          </div>
+          {loadingBundles ? (
+            <div className="py-14 flex items-center justify-center gap-2 text-xs font-mono uppercase tracking-widest text-[#04161d]/70">
+              <Loader2 size={18} className="animate-spin" />
+              <span>Loading bundle combos...</span>
+            </div>
+          ) : bundleCombos.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 md:gap-8">
+              {bundleCombos.map((bundle) => (
+                <ComboCard
+                  key={bundle.id}
+                  combo={bundle}
+                  isBundle
+                  isAdded={addedComboId === bundle.id}
+                  isBookmarked={isWishlisted(bundle.id)}
+                  onAdd={handleAddCombo}
+                  onToggleBookmark={handleToggleBookmark}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="py-12 text-center font-mono text-xs text-[#04161d]/70">
+              No active bundle combos available right now.
+            </div>
+          )}
         </div>
       </div>
     </section>

@@ -15,6 +15,7 @@ function readInitialWishlist() {
     if (!Array.isArray(stored)) return [];
     return stored.filter((entry) => {
       if (!entry?.id) return false;
+      if (entry.productData) return true;
       if (entry.type === 'combo') {
         return Boolean(findComboById(entry.id));
       }
@@ -36,35 +37,61 @@ export function WishlistProvider({ children }) {
   const isWishlisted = (id) => entries.some((entry) => entry.id === id);
 
   const toggleWishlist = (itemOrId, type = 'product') => {
-    const id = typeof itemOrId === 'object' && itemOrId?.id ? itemOrId.id : itemOrId;
+    const isObj = typeof itemOrId === 'object' && itemOrId !== null;
+    const id = isObj ? (itemOrId._id || itemOrId.id) : itemOrId;
     const isCombo = type === 'combo';
-    const dataItem = isCombo
+    const staticItem = isCombo
       ? findComboById(id)
       : products.find((p) => p.id === id);
+    const dataItem = staticItem || (isObj ? itemOrId : null);
 
     if (!dataItem) return;
 
     const comboPackLabel = isCombo ? dataItem.packLabel || '3-Pack Combo' : '';
     const alreadySaved = entries.some((entry) => entry.id === id);
+    const displayImage = isCombo
+      ? dataItem.socks?.[0]?.image || dataItem.image
+      : dataItem.image?.url || dataItem.image;
+    const displayPrice = Number(dataItem.samplePrice ?? dataItem.price ?? 0);
+    const displayCategory = isCombo
+      ? dataItem.pairBadge || 'Combo'
+      : dataItem.category?.name || dataItem.category || 'BLCK';
+
+    const productSnapshot = !staticItem
+      ? {
+          id,
+          _id: id,
+          slug: id,
+          name: dataItem.name,
+          image: displayImage || '/assets/blck-monogram.png',
+          samplePrice: displayPrice,
+          price: displayPrice,
+          category: displayCategory,
+          ...(isCombo ? { socks: dataItem.socks, packLabel: comboPackLabel } : {}),
+        }
+      : undefined;
 
     if (alreadySaved) {
       setEntries((prev) => prev.filter((entry) => entry.id !== id));
       showSweetToast({
-        image: isCombo ? dataItem.socks[0]?.image : dataItem.image,
+        image: displayImage,
         badge: 'Removed from Wishlist',
         title: dataItem.name,
-        subtitle: isCombo ? comboPackLabel : dataItem.category,
+        subtitle: isCombo ? comboPackLabel : displayCategory,
         variant: 'wishlist-remove',
       });
     } else {
-      setEntries((prev) => [{ id, type: isCombo ? 'combo' : 'product' }, ...prev]);
+      setEntries((prev) => [
+        { id, type: isCombo ? 'combo' : 'product', ...(productSnapshot ? { productData: productSnapshot } : {}) },
+        ...prev,
+      ]);
       showSweetToast({
-        image: isCombo ? dataItem.socks[0]?.image : dataItem.image,
+        image: displayImage,
         badge: 'Saved to Wishlist',
         title: dataItem.name,
         subtitle: isCombo
           ? `${comboPackLabel} · ${formatINR(dataItem.price)}`
-          : `${dataItem.category} · ${formatINR(dataItem.samplePrice)}`,
+          : `${displayCategory} · ${formatINR(displayPrice)}`,
         variant: 'wishlist-add',
       });
     }
@@ -81,10 +108,10 @@ export function WishlistProvider({ children }) {
       entries
         .map((entry) => {
           if (entry.type === 'combo') {
-            const combo = findComboById(entry.id);
+            const combo = findComboById(entry.id) || entry.productData;
             return combo ? { type: 'combo', id: combo.id, data: combo } : null;
           }
-          const product = products.find((p) => p.id === entry.id);
+          const product = products.find((p) => p.id === entry.id) || entry.productData;
           return product ? { type: 'product', id: product.id, data: product } : null;
         })
         .filter(Boolean),

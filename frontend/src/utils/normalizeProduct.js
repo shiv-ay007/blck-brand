@@ -1,0 +1,45 @@
+export function normalizeProduct(p) {
+  if (!p) return null;
+
+  const id = p._id || p.id;
+  const mainImage =
+    p.image?.url || (typeof p.image === 'string' ? p.image : '') || '/assets/blck-monogram.png';
+
+  const gallerySet = new Set();
+  if (mainImage) gallerySet.add(mainImage);
+  if (Array.isArray(p.images)) {
+    p.images.forEach((img) => {
+      const url = img?.url || (typeof img === 'string' ? img : '');
+      if (url) gallerySet.add(url);
+    });
+  }
+  if (Array.isArray(p.gallery)) {
+    p.gallery.forEach((img) => {
+      const url = typeof img === 'string' ? img : img?.src;
+      if (url) gallerySet.add(url);
+    });
+  }
+
+  const price = Number(p.price ?? p.samplePrice ?? 0);
+
+  return {
+    ...p,
+    id,
+    _id: id,
+    slug: id,
+    name: p.name || '',
+    subName: p.subName || '',
+    skuCode: p.skuCode || '',
+    productCode: p.skuCode || p.productCode || (id ? String(id).slice(-6).toUpperCase() : ''),
+    image: mainImage,
+    gallery: Array.from(gallerySet),
+    samplePrice: price,
+    price,
+    compareAt: Number(p.compareAt || 0),
+    stock: Number(p.stock ?? 0),
+    sizes: Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['One Size'],
+    category: p.category?.name || (typeof p.category === 'string' ? p.category : ''),
+    categoryId: p.category?._id || p.collectionId || '',
+    color: p.subName || p.color || p.category?.name || 'BLCK Edition',
+  };
+}

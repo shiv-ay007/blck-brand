@@ -5,137 +5,192 @@ import {
   UploadCloud,
   Image as ImageIcon,
   Link as LinkIcon,
-  Palette,
   Trash2,
-  Check,
+  Loader2,
 } from 'lucide-react';
+import { useGetCategoriesQuery } from '../store/api/categoryApi.js';
 
-const PRESET_COLORS = [
-  { name: 'Teal', hex: '#028f99' },
-  { name: 'Pure Black', hex: '#000000' },
-  { name: 'Crimson Red', hex: '#dc2626' },
-  { name: 'Ivory Cream', hex: '#f5f5f0' },
-  { name: 'Slate Grey', hex: '#475569' },
-  { name: 'Forest Green', hex: '#166534' },
-  { name: 'Royal Navy', hex: '#1e3a8a' },
-  { name: 'Acid Lime', hex: '#84cc16' },
-];
-
-export default function ProductModal({ isOpen, onClose, onSave, product }) {
+export default function ProductModal({ isOpen, onClose, onSave, product, isSaving }) {
   const fileInputRef = useRef(null);
-  const [imageInputMode, setImageInputMode] = useState('upload'); // 'upload' | 'url'
-  const [selectedHex, setSelectedHex] = useState('#028f99');
+  const galleryFileRef = useRef(null);
+
+  const [imageInputMode, setImageInputMode] = useState('upload');
+  const [galleryInputMode, setGalleryInputMode] = useState('upload');
+  const [galleryUrlInput, setGalleryUrlInput] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  const [sizeInput, setSizeInput] = useState('');
+
+  // mainImageFile: File object (new upload) | null
+  // mainImagePreview: string (data URL or existing URL)
+  const [mainImageFile, setMainImageFile] = useState(null);
+  const [mainImagePreview, setMainImagePreview] = useState('');
+
+  // galleryFiles: array of { file: File | null, url: string, preview: string }
+  const [galleryItems, setGalleryItems] = useState([]);
 
   const [formData, setFormData] = useState({
     name: '',
     subName: '',
-    category: 'Footwear & Socks',
+    skuCode: '',
+    categoryId: '',
     price: 799,
     compareAt: 999,
     stock: 25,
-    sizes: 'One Size',
-    color: 'Teal (#028f99)',
-    image: '/assets/blck-310-green-socks.webp',
-    status: 'Active',
+    sizes: ['One Size'],
+    isActive: true,
   });
 
+  const { data: catData, isLoading: catsLoading } = useGetCategoriesQuery({ isActive: 'true', all: 'true' });
+  const categories = catData?.data || [];
+
   useEffect(() => {
+    if (!isOpen) return;
+
     if (product) {
+      // Editing existing product
+      const catId = product.category?._id || product.category || '';
       setFormData({
-        ...product,
-        sizes: Array.isArray(product.sizes) ? product.sizes.join(', ') : product.sizes || 'One Size',
+        name: product.name || '',
+        subName: product.subName || '',
+        skuCode: product.skuCode || '',
+        categoryId: catId,
+        price: product.price || 0,
+        compareAt: product.compareAt || 0,
+        stock: product.stock || 0,
+        sizes: Array.isArray(product.sizes) ? product.sizes : ['One Size'],
+        isActive: product.isActive ?? true,
       });
-      // Extract hex from color string if present like (#028f99)
-      const hexMatch = product.color?.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/);
-      if (hexMatch) {
-        setSelectedHex(hexMatch[0]);
-      }
-      if (product.image?.startsWith('data:')) {
-        setImageInputMode('upload');
-      } else {
-        setImageInputMode('url');
-      }
+      // Existing image
+      const existingUrl = product.image?.url || product.image || '';
+      setMainImagePreview(existingUrl);
+      setMainImageFile(null);
+      setImageInputMode(existingUrl ? 'url' : 'upload');
+
+      // Existing gallery
+      const existingGallery = (product.images || []).map((img) => ({
+        file: null,
+        url: img?.url || img || '',
+        preview: img?.url || img || '',
+      }));
+      setGalleryItems(existingGallery);
     } else {
       setFormData({
         name: '',
         subName: '',
-        category: 'Footwear & Socks',
+        skuCode: '',
+        categoryId: categories[0]?._id || '',
         price: 799,
         compareAt: 999,
         stock: 25,
-        sizes: 'One Size',
-        color: 'Teal (#028f99)',
-        image: '/assets/blck-310-green-socks.webp',
-        status: 'Active',
+        sizes: ['One Size'],
+        isActive: true,
       });
-      setSelectedHex('#028f99');
+      setMainImageFile(null);
+      setMainImagePreview('');
       setImageInputMode('upload');
+      setGalleryItems([]);
     }
+    setSizeInput('');
+    setGalleryUrlInput('');
   }, [product, isOpen]);
+
+  // Auto-select first category when categories load (only for new product)
+  useEffect(() => {
+    if (!product && categories.length > 0 && !formData.categoryId) {
+      setFormData((prev) => ({ ...prev, categoryId: categories[0]._id }));
+    }
+  }, [categories]);
 
   if (!isOpen) return null;
 
-  const handleFileUpload = (file) => {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file (PNG, JPG, WEBP, etc.)');
-      return;
-    }
-
+  // ── Image Handlers ──────────────────────────────────────────────
+  const handleMainFileSelect = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    setMainImageFile(file);
     const reader = new FileReader();
-    reader.onload = (event) => {
-      setFormData((prev) => ({
-        ...prev,
-        image: event.target.result,
-      }));
-    };
+    reader.onload = (e) => setMainImagePreview(e.target.result);
     reader.readAsDataURL(file);
   };
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
+  const handleGalleryFilesSelect = (files) => {
+    if (!files) return;
+    Array.from(files).forEach((file) => {
+      if (!file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setGalleryItems((prev) => [...prev, { file, url: '', preview: e.target.result }]);
+      };
+      reader.readAsDataURL(file);
+    });
   };
 
-  const handleDragLeave = () => {
-    setIsDragging(false);
+  const handleAddGalleryUrl = () => {
+    const url = galleryUrlInput.trim();
+    if (!url) return;
+    setGalleryItems((prev) => [...prev, { file: null, url, preview: url }]);
+    setGalleryUrlInput('');
   };
 
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFileUpload(file);
+  const removeGalleryItem = (idx) => {
+    setGalleryItems((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleColorPresetClick = (hex, name) => {
-    setSelectedHex(hex);
-    setFormData((prev) => ({
-      ...prev,
-      color: `${name} (${hex})`,
-    }));
+  // ── Size Tag Handlers ────────────────────────────────────────────
+  const handleSizeKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = sizeInput.trim();
+      if (val && !formData.sizes.includes(val)) {
+        setFormData((prev) => ({ ...prev, sizes: [...prev.sizes, val] }));
+      }
+      setSizeInput('');
+    } else if (e.key === 'Backspace' && sizeInput === '' && formData.sizes.length > 0) {
+      setFormData((prev) => ({ ...prev, sizes: prev.sizes.slice(0, -1) }));
+    }
   };
 
-  const handleNativeColorChange = (hex) => {
-    setSelectedHex(hex);
-    setFormData((prev) => ({
-      ...prev,
-      color: `Custom (${hex.toUpperCase()})`,
-    }));
+  const removeSize = (idx) => {
+    setFormData((prev) => ({ ...prev, sizes: prev.sizes.filter((_, i) => i !== idx) }));
   };
 
+  // ── Submit ───────────────────────────────────────────────────────
   const handleSubmit = (e) => {
     e.preventDefault();
-    const payload = {
-      ...formData,
-      price: Number(formData.price),
-      compareAt: Number(formData.compareAt) || 0,
-      stock: Number(formData.stock),
-      sizes: formData.sizes.split(',').map((s) => s.trim()).filter(Boolean),
-    };
-    onSave(payload);
-    onClose();
+
+    const fd = new FormData();
+    fd.append('name', formData.name.trim());
+    fd.append('subName', formData.subName.trim());
+    fd.append('skuCode', formData.skuCode.trim());
+    fd.append('category', formData.categoryId);
+    fd.append('price', String(formData.price));
+    fd.append('compareAt', String(formData.compareAt || 0));
+    fd.append('stock', String(formData.stock));
+    fd.append('sizes', JSON.stringify(formData.sizes));
+    fd.append('isActive', String(formData.isActive));
+
+    // Main image
+    if (mainImageFile) {
+      fd.append('image', mainImageFile);
+    } else if (mainImagePreview && !mainImagePreview.startsWith('data:')) {
+      fd.append('imageUrl', mainImagePreview);
+    } else if (!mainImagePreview && product) {
+      fd.append('imageUrl', '');
+    }
+
+    // Gallery
+    const galleryUrls = [];
+    galleryItems.forEach((item) => {
+      if (item.file) {
+        fd.append('images', item.file);
+      } else if (item.url) {
+        galleryUrls.push(item.url);
+      }
+    });
+    if (product || galleryUrls.length > 0) {
+      fd.append('galleryUrls', JSON.stringify(galleryUrls));
+    }
+
+    onSave(fd);
   };
 
   return (
@@ -157,7 +212,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product }) {
           </button>
         </div>
 
-        {/* Form Body */}
+        {/* Form */}
         <form onSubmit={handleSubmit} className="p-7 space-y-5 text-sm">
           {/* Product Title */}
           <div>
@@ -174,21 +229,36 @@ export default function ProductModal({ isOpen, onClose, onSave, product }) {
             />
           </div>
 
-          {/* Capsule / Subtitle */}
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
-              Capsule / Subtitle
-            </label>
-            <input
-              type="text"
-              value={formData.subName}
-              onChange={(e) => setFormData({ ...formData, subName: e.target.value })}
-              placeholder="e.g. Night Market Skate Crew · Teal"
-              className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-medium"
-            />
+          {/* Subtitle & SKU Code */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
+                Capsule / Subtitle
+              </label>
+              <input
+                type="text"
+                value={formData.subName}
+                onChange={(e) => setFormData({ ...formData, subName: e.target.value })}
+                placeholder="e.g. Night Market Skate Crew · Teal"
+                className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
+                SKU Code
+              </label>
+              <input
+                type="text"
+                value={formData.skuCode}
+                onChange={(e) => setFormData({ ...formData, skuCode: e.target.value.toUpperCase() })}
+                placeholder="e.g. BLCK-310-TEAL"
+                className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-mono uppercase"
+              />
+            </div>
           </div>
 
-          {/* Pricing Row */}
+          {/* Pricing */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
@@ -234,217 +304,144 @@ export default function ProductModal({ isOpen, onClose, onSave, product }) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
-                Category
+                Category *
               </label>
-              <select
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white"
-              >
-                <option value="Footwear & Socks">Footwear & Socks</option>
-                <option value="Heavyweight Tees">Heavyweight Tees</option>
-                <option value="Capsules & Drops">Capsules & Drops</option>
-                <option value="Accessories">Accessories</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Color Chooser Section */}
-          <div className="p-4 bg-[#fbfbfa] border border-[#deded8] rounded-2xl space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-neutral-800 uppercase tracking-wider font-mono flex items-center gap-2">
-                <Palette size={15} className="text-[#028f99]" />
-                <span>Color Selection</span>
-              </label>
-              <span className="text-[11px] font-mono text-neutral-500">
-                Pick color or click swatch
-              </span>
-            </div>
-
-            {/* Presets + Color Picker wheel */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {/* Native Color Picker Circle */}
-              <div className="relative group">
-                <input
-                  type="color"
-                  value={selectedHex}
-                  onChange={(e) => handleNativeColorChange(e.target.value)}
-                  className="w-8 h-8 rounded-full border-2 border-white shadow-xs cursor-pointer opacity-0 absolute inset-0 z-10"
-                  title="Choose Custom Color"
-                />
-                <div
-                  className="w-8 h-8 rounded-full border-2 border-neutral-300 shadow-xs flex items-center justify-center transition-transform hover:scale-110"
-                  style={{ backgroundColor: selectedHex }}
-                  title={`Selected: ${selectedHex}`}
-                />
-              </div>
-
-              {/* Preset Swatches */}
-              <div className="h-5 w-[1px] bg-neutral-300 mx-1" />
-
-              {PRESET_COLORS.map((preset) => {
-                const isSelected = selectedHex.toLowerCase() === preset.hex.toLowerCase();
-                return (
-                  <button
-                    key={preset.hex}
-                    type="button"
-                    onClick={() => handleColorPresetClick(preset.hex, preset.name)}
-                    className={`relative w-7 h-7 rounded-full border transition-all hover:scale-110 flex items-center justify-center ${
-                      isSelected
-                        ? 'border-neutral-900 ring-2 ring-neutral-900/30 scale-105'
-                        : 'border-black/15 shadow-2xs'
-                    }`}
-                    style={{ backgroundColor: preset.hex }}
-                    title={`${preset.name} (${preset.hex})`}
-                  >
-                    {isSelected && (
-                      <Check
-                        size={12}
-                        className={preset.hex === '#f5f5f0' ? 'text-black' : 'text-white'}
-                        strokeWidth={3}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Color Text / Name Input */}
-            <div className="pt-1">
-              <input
-                type="text"
-                value={formData.color}
-                onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                placeholder="e.g. Teal (#028f99) or Carbon Black / Red"
-                className="w-full px-3.5 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white font-medium"
-              />
+              {catsLoading ? (
+                <div className="flex items-center gap-2 px-4 py-2.5 border border-[#deded8] rounded-xl text-xs text-neutral-400 font-mono">
+                  <Loader2 size={13} className="animate-spin" /> Loading...
+                </div>
+              ) : (
+                <select
+                  required
+                  value={formData.categoryId}
+                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                  className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white"
+                >
+                  <option value="" disabled>Select category</option>
+                  {categories.map((cat) => (
+                    <option key={cat._id} value={cat._id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 
           {/* Sizes */}
           <div>
             <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
-              Sizes (comma separated)
+              Sizes (Type & Enter)
             </label>
-            <input
-              type="text"
-              value={formData.sizes}
-              onChange={(e) => setFormData({ ...formData, sizes: e.target.value })}
-              placeholder="e.g. One Size or S, M, L"
-              className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900"
-            />
+            <div className="w-full min-h-[46px] px-2 py-2 flex flex-wrap items-center gap-1.5 border border-[#deded8] rounded-xl focus-within:ring-1 focus-within:ring-neutral-900 bg-white">
+              {formData.sizes.map((size, idx) => (
+                <span
+                  key={`${size}-${idx}`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-neutral-900 text-white text-xs font-mono rounded-md"
+                >
+                  {size}
+                  <button type="button" onClick={() => removeSize(idx)} className="hover:text-red-300 transition-colors">
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+              <input
+                type="text"
+                value={sizeInput}
+                onChange={(e) => setSizeInput(e.target.value)}
+                onKeyDown={handleSizeKeyDown}
+                placeholder={formData.sizes.length === 0 ? 'e.g. S, M, L... Enter dabao' : ''}
+                className="flex-1 min-w-[120px] outline-none text-sm bg-transparent px-1 py-0.5"
+              />
+            </div>
           </div>
 
-          {/* Product Photo Upload / Image Section */}
+          {/* Main Product Image */}
           <div className="p-4 bg-[#fbfbfa] border border-[#deded8] rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold text-neutral-800 uppercase tracking-wider font-mono flex items-center gap-2">
                 <ImageIcon size={15} className="text-[#028f99]" />
                 <span>Product Photo</span>
               </label>
-
-              {/* Mode Switch Tabs */}
               <div className="flex items-center gap-1 bg-neutral-200/70 p-1 rounded-xl text-xs font-mono">
                 <button
                   type="button"
                   onClick={() => setImageInputMode('upload')}
                   className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
-                    imageInputMode === 'upload'
-                      ? 'bg-white text-neutral-900 font-bold shadow-2xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
+                    imageInputMode === 'upload' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
                   }`}
                 >
-                  <UploadCloud size={13} />
-                  <span>Upload File</span>
+                  <UploadCloud size={13} /> Upload File
                 </button>
                 <button
                   type="button"
                   onClick={() => setImageInputMode('url')}
                   className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
-                    imageInputMode === 'url'
-                      ? 'bg-white text-neutral-900 font-bold shadow-2xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
+                    imageInputMode === 'url' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
                   }`}
                 >
-                  <LinkIcon size={13} />
-                  <span>Image URL</span>
+                  <LinkIcon size={13} /> Image URL
                 </button>
               </div>
             </div>
 
-            {/* Mode 1: Drag & Drop Upload */}
             {imageInputMode === 'upload' ? (
-              <div>
+              <>
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
-                  onChange={(e) => handleFileUpload(e.target.files?.[0])}
+                  onChange={(e) => handleMainFileSelect(e.target.files?.[0])}
                   className="hidden"
                 />
-
                 <div
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
+                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setIsDragging(false); handleMainFileSelect(e.dataTransfer.files?.[0]); }}
                   onClick={() => fileInputRef.current?.click()}
                   className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${
-                    isDragging
-                      ? 'border-[#028f99] bg-[#028f99]/5'
-                      : 'border-neutral-300 hover:border-neutral-400 bg-white'
+                    isDragging ? 'border-[#028f99] bg-[#028f99]/5' : 'border-neutral-300 hover:border-neutral-400 bg-white'
                   }`}
                 >
                   <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600">
                     <UploadCloud size={20} />
                   </div>
                   <div className="text-xs font-medium text-neutral-700">
-                    <span className="font-bold text-[#028f99]">Click to upload</span> or drag and drop photo
+                    <span className="font-bold text-[#028f99]">Click to upload</span> or drag and drop
                   </div>
-                  <p className="text-[11px] text-neutral-400 font-mono">
-                    Supports PNG, JPG, WEBP, SVG
-                  </p>
+                  <p className="text-[11px] text-neutral-400 font-mono">PNG, JPG, WEBP, SVG</p>
                 </div>
-              </div>
+              </>
             ) : (
-              /* Mode 2: Direct URL */
-              <div>
-                <input
-                  type="text"
-                  required
-                  value={formData.image}
-                  onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                  placeholder="https://... or /assets/product.webp"
-                  className="w-full px-4 py-2.5 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white font-mono"
-                />
-              </div>
+              <input
+                type="text"
+                value={mainImagePreview}
+                onChange={(e) => { setMainImagePreview(e.target.value); setMainImageFile(null); }}
+                placeholder="https://... or /assets/product.webp"
+                className="w-full px-4 py-2.5 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white font-mono"
+              />
             )}
 
-            {/* Image Preview Box */}
-            {formData.image && (
-              <div className="pt-2 flex items-center gap-4 bg-white p-3 rounded-xl border border-[#deded8]">
+            {mainImagePreview && (
+              <div className="flex items-center gap-4 bg-white p-3 rounded-xl border border-[#deded8]">
                 <div className="w-16 h-16 rounded-lg bg-neutral-100 border border-neutral-200 overflow-hidden flex items-center justify-center shrink-0">
                   <img
-                    src={formData.image}
+                    src={mainImagePreview}
                     alt="Preview"
                     className="w-full h-full object-contain"
-                    onError={(e) => {
-                      e.target.src = '/assets/blck-310-green-socks.webp';
-                    }}
+                    onError={(e) => { e.target.src = '/assets/blck-monogram.png'; }}
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <span className="text-[11px] font-mono text-emerald-600 font-bold block uppercase">
-                    ✓ Photo Loaded & Ready
-                  </span>
+                  <span className="text-[11px] font-mono text-emerald-600 font-bold block uppercase">✓ Photo Ready</span>
                   <p className="text-xs font-mono text-neutral-500 truncate mt-0.5">
-                    {formData.image.startsWith('data:') ? 'Local file uploaded' : formData.image}
+                    {mainImageFile ? mainImageFile.name : mainImagePreview}
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, image: '' })}
+                  onClick={() => { setMainImagePreview(''); setMainImageFile(null); }}
                   className="p-2 text-neutral-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  title="Remove photo"
                 >
                   <Trash2 size={16} />
                 </button>
@@ -452,19 +449,116 @@ export default function ProductModal({ isOpen, onClose, onSave, product }) {
             )}
           </div>
 
-          {/* Action Buttons */}
+          {/* Gallery Images */}
+          <div className="p-4 bg-[#fbfbfa] border border-[#deded8] rounded-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-neutral-800 uppercase tracking-wider font-mono flex items-center gap-2">
+                <ImageIcon size={15} className="text-[#028f99]" />
+                <span>Gallery Images ({galleryItems.length})</span>
+              </label>
+              <div className="flex items-center gap-1 bg-neutral-200/70 p-1 rounded-xl text-xs font-mono">
+                <button
+                  type="button"
+                  onClick={() => setGalleryInputMode('upload')}
+                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
+                    galleryInputMode === 'upload' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  <UploadCloud size={13} /> Upload
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGalleryInputMode('url')}
+                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
+                    galleryInputMode === 'url' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
+                  }`}
+                >
+                  <LinkIcon size={13} /> URL
+                </button>
+              </div>
+            </div>
+
+            {galleryItems.length > 0 && (
+              <div className="grid grid-cols-4 gap-2">
+                {galleryItems.map((item, idx) => (
+                  <div key={idx} className="relative group aspect-square rounded-lg border border-[#deded8] bg-white overflow-hidden">
+                    <img
+                      src={item.preview}
+                      alt={`gallery-${idx}`}
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.src = '/assets/blck-monogram.png'; }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeGalleryItem(idx)}
+                      className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-red-500 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X size={12} />
+                    </button>
+                    <span className="absolute bottom-1 left-1 text-[9px] font-mono bg-black/60 text-white px-1.5 py-0.5 rounded">
+                      {idx + 1}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {galleryInputMode === 'upload' ? (
+              <>
+                <input
+                  ref={galleryFileRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => { handleGalleryFilesSelect(e.target.files); e.target.value = ''; }}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => galleryFileRef.current?.click()}
+                  className="w-full border-2 border-dashed border-neutral-300 hover:border-neutral-400 rounded-xl p-4 text-center transition-all flex items-center justify-center gap-2 text-xs font-medium text-neutral-700 bg-white"
+                >
+                  <UploadCloud size={16} />
+                  <span><span className="font-bold text-[#028f99]">Click to upload</span> multiple images</span>
+                </button>
+              </>
+            ) : (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={galleryUrlInput}
+                  onChange={(e) => setGalleryUrlInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddGalleryUrl(); } }}
+                  placeholder="https://... or /assets/image.webp"
+                  className="flex-1 px-3 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddGalleryUrl}
+                  className="px-4 py-2 text-xs font-bold font-mono uppercase bg-neutral-900 text-white rounded-xl hover:bg-black transition-colors"
+                >
+                  Add
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Actions */}
           <div className="pt-4 border-t border-[#deded8] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 text-xs font-mono font-bold uppercase tracking-wider text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-xl transition-colors"
+              disabled={isSaving}
+              className="px-5 py-2.5 text-xs font-mono font-bold uppercase tracking-wider text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-xl transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 text-xs font-bold font-mono uppercase tracking-wider text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors shadow-xs"
+              disabled={isSaving}
+              className="flex items-center gap-2 px-6 py-2.5 text-xs font-bold font-mono uppercase tracking-wider text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors shadow-xs disabled:opacity-50"
             >
+              {isSaving && <Loader2 size={13} className="animate-spin" />}
               {product ? 'Save Changes' : 'Create Product'}
             </button>
           </div>

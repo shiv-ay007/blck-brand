@@ -1,5 +1,20 @@
 // BLCK STREETWEAR — ADMIN MOCK STORE DATA
 
+export const initialCategories = [
+  { id: 'CAT-001', name: 'Footwear & Socks', description: 'All sock and footwear drops including crew, ankle and skate styles.', status: 'Active', createdAt: '2026-10-01' },
+  { id: 'CAT-002', name: 'Heavyweight Tees', description: 'Premium 280GSM oversized tees from BLCK capsule collections.', status: 'Active', createdAt: '2026-10-05' },
+  { id: 'CAT-003', name: 'Capsules & Drops', description: 'Limited edition seasonal capsule drops and collabs.', status: 'Active', createdAt: '2026-10-10' },
+  { id: 'CAT-004', name: 'Accessories', description: 'Hats, bags, and branded accessories.', status: 'Inactive', createdAt: '2026-10-15' },
+  { id: 'CAT-005', name: 'Outerwear', description: 'Jackets, hoodies and layering pieces.', status: 'Active', createdAt: '2026-10-20' },
+  { id: 'CAT-006', name: 'Bottoms', description: 'Cargo pants, shorts and joggers.', status: 'Active', createdAt: '2026-10-25' },
+  { id: 'CAT-007', name: 'Headwear', description: 'Caps, beanies and bucket hats.', status: 'Inactive', createdAt: '2026-11-01' },
+  { id: 'CAT-008', name: 'Collaborations', description: 'Special collab pieces with artists and brands.', status: 'Active', createdAt: '2026-11-05' },
+  { id: 'CAT-009', name: 'Archive', description: 'Past season pieces and archival releases.', status: 'Inactive', createdAt: '2026-11-10' },
+  { id: 'CAT-010', name: 'New Arrivals', description: 'Latest drops and freshest additions to the store.', status: 'Active', createdAt: '2026-11-15' },
+  { id: 'CAT-011', name: 'Sale', description: 'Discounted and end-of-season items.', status: 'Active', createdAt: '2026-11-18' },
+  { id: 'CAT-012', name: 'Bundles', description: 'Curated product bundles and gift sets.', status: 'Inactive', createdAt: '2026-11-20' },
+];
+
 export const initialProducts = [
   {
     id: 'PRD-001',

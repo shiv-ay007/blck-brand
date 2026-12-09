@@ -9,13 +9,16 @@ import {
   Layers,
   Layers2,
   Leaf,
+  Loader2,
   Minus,
   Plus,
   ShoppingBag,
   Target,
   Wind,
 } from 'lucide-react';
-import { collections, getProductBySlug, getProductsByCollection } from '../../data/products.js';
+// import { collections, getProductBySlug, getProductsByCollection } from '../../data/products.js';
+import { useGetProductByIdQuery, useGetProductsByCategoryQuery } from '../../store/api/catalogApi.js';
+import { normalizeProduct } from '../../utils/normalizeProduct.js';
 import { formatINR } from '../../utils/currency.js';
 import { useCart } from '../../context/CartContext.jsx';
 import { useWishlist } from '../../context/WishlistContext.jsx';
@@ -66,8 +69,15 @@ const sizeOptions = [
 ];
 
 export default function ProductDetailSection() {
-  const { slug } = useParams();
-  const product = getProductBySlug(slug);
+  // const { slug } = useParams();
+  // const product = getProductBySlug(slug);
+  const { id } = useParams();
+  const { data: productRes, isLoading, isError } = useGetProductByIdQuery(id, { skip: !id });
+  const product = normalizeProduct(productRes?.data);
+  const { data: relatedRes } = useGetProductsByCategoryQuery(product?.categoryId, {
+    skip: !product?.categoryId,
+  });
+
   const { addItem } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const [qty, setQty] = useState(1);
@@ -78,14 +88,30 @@ export default function ProductDetailSection() {
   useEffect(() => {
     setActiveIndex(0);
     setQty(1);
-    setSelectedSize('Free Size');
+    setSelectedSize(product?.sizes?.[0] || 'Free Size');
     setFitOpen(false);
-  }, [slug]);
+  }, [id, product?.sizes]);
 
+  const availableSizes = product?.sizes?.length ? product.sizes : ['Free Size'];
   const activeSizeObj =
-    sizeOptions.find((opt) => opt.code === selectedSize) || sizeOptions[0];
+    sizeOptions.find((opt) => opt.code === selectedSize) || {
+      code: selectedSize,
+      label: selectedSize,
+      fit: 'UK 6 – 11',
+    };
 
-  if (!product) {
+  if (isLoading) {
+    return (
+      <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[140px] pb-[140px] min-h-[65vh] flex flex-col items-center justify-center text-center gap-3">
+        <Loader2 size={28} className="animate-spin text-[#068F8F]" />
+        <span className="font-mono text-xs uppercase tracking-widest text-[#112340]">
+          Loading product details...
+        </span>
+      </div>
+    );
+  }
+
+  if (isError || !product) {
     return (
       <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[110px] pb-[120px] min-h-[65vh] flex flex-col items-center justify-center text-center">
         <h1 className="font-serif text-[clamp(44px,7vw,84px)] text-[#112340] tracking-tight mb-6">
@@ -102,26 +128,21 @@ export default function ProductDetailSection() {
     );
   }
 
-  // Supports 4–5 angle images via `product.gallery` array, with clean studio fallback
+  // Build gallery from main image + additional images
   const galleryImages =
     product.gallery && product.gallery.length
       ? product.gallery.map((src, i) =>
           typeof src === 'string'
-            ? { src, alt: `${product.name} angle ${i + 1}`, isCover: false }
+            ? { src, alt: `${product.name} view ${i + 1}`, isCover: false, imgClass: '' }
             : src
         )
-      : [
-          { src: product.image, alt: `${product.name} front view`, isCover: false, imgClass: '' },
-          { src: product.image, alt: `${product.name} upper cuff detail`, isCover: false, imgClass: 'scale-150 origin-[50%_18%]' },
-          { src: product.image, alt: `${product.name} arch support weave`, isCover: false, imgClass: 'scale-150 origin-[50%_50%]' },
-          { src: product.image, alt: `${product.name} heel and toe detail`, isCover: false, imgClass: 'scale-150 origin-[50%_85%]' },
-        ];
+      : [{ src: product.image, alt: `${product.name} front view`, isCover: false, imgClass: '' }];
 
   const currentMedia = galleryImages[activeIndex] || galleryImages[0];
-  const allCategoryProducts = getProductsByCollection(product.collectionId);
-  const siblingProducts = allCategoryProducts.slice(0, 6);
+
+  const allCategoryProducts = (relatedRes?.data || []).map(normalizeProduct).filter(Boolean);
   const relatedProducts = allCategoryProducts.filter((item) => item.id !== product.id);
-  const collectionInfo = collections.find((col) => col.id === product.collectionId);
+  const collectionInfo = product.category ? { name: product.category } : null;
 
   return (
     <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[102px] sm:pt-[118px] pb-16">
@@ -135,10 +156,10 @@ export default function ProductDetailSection() {
         </Link>
         <span>/</span>
         <Link
-          to={`/shop?cat=${product.collectionId}`}
+          to={`/shop?cat=${product.categoryId}`}
           className="text-gray-500 hover:text-[#068F8F] transition-colors uppercase"
         >
-          {product.category}
+          {product.category || 'Collection'}
         </Link>
         <span>/</span>
         <span className="text-[#068F8F] uppercase">{product.name}</span>
@@ -229,9 +250,9 @@ export default function ProductDetailSection() {
           {/* Clean Price Display */}
           <div className="flex items-baseline gap-3 mb-2">
             <span className="text-2xl sm:text-[28px] font-extrabold text-[#112340] font-sans">
-              {formatINR(product.samplePrice)}
+              {formatINR(product.price)}
             </span>
-            {product.compareAt && (
+            {product.compareAt > product.price && (
               <span className="text-base text-gray-400 line-through font-sans">
                 {formatINR(product.compareAt)}
               </span>
@@ -242,46 +263,37 @@ export default function ProductDetailSection() {
             Inclusive of all taxes · Same day dispatch across India.
           </p>
 
-          <p className="text-[#555] leading-relaxed text-sm sm:text-[15px] mb-6 max-w-xl">
-            {product.description}
-          </p>
+          {product.description && (
+            <p className="text-[#555] leading-relaxed text-sm sm:text-[15px] mb-6 max-w-xl">
+              {product.description}
+            </p>
+          )}
+
+          {/* Product Meta (SKU & Stock from API) */}
+          <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-gray-600 mb-5">
+            {product.skuCode && (
+              <span className="px-2.5 py-1 rounded-lg bg-[#f7f7f4] border border-[#e5e5e0] font-bold text-[#112340]">
+                SKU: {product.skuCode}
+              </span>
+            )}
+            <span
+              className={`px-2.5 py-1 rounded-lg font-bold border ${
+                product.stock > 0
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-rose-50 text-rose-700 border-rose-200'
+              }`}
+            >
+              {product.stock > 0 ? `In Stock (${product.stock})` : 'Out of Stock'}
+            </span>
+          </div>
 
           <div className="h-px bg-[#deded8] mb-5" />
 
-          {/* Color / Collection Style Swatches */}
-          <div className="mb-6">
-            <div className="flex items-center justify-between text-xs font-mono mb-3">
-              <span className="font-bold uppercase tracking-wider text-[#112340]">
-                COLOR: <span className="font-normal text-gray-600">{product.color}</span>
-              </span>
-            </div>
+          {/* Commented out static color swatches — not part of product schema
+          <div className="mb-6"> ... </div>
+          */}
 
-            <div className="flex flex-wrap gap-2.5">
-              {siblingProducts.map((item) => {
-                const isCurrent = item.id === product.id;
-                return (
-                  <Link
-                    key={item.id}
-                    to={`/product/${item.slug}`}
-                    title={item.name}
-                    className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl p-1.5 bg-white border flex items-center justify-center transition-all ${
-                      isCurrent
-                        ? 'border-[#068F8F] ring-2 ring-[#068F8F]/20'
-                        : 'border-[#e5e5e0] opacity-75 hover:opacity-100 hover:border-gray-400'
-                    }`}
-                  >
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Free Size Selector */}
+          {/* Size Selector */}
           <div className="mb-6">
             <div className="flex items-center justify-between text-xs font-mono mb-2.5">
               <span className="font-bold uppercase tracking-wider text-[#112340]">
@@ -294,14 +306,14 @@ export default function ProductDetailSection() {
                 Fits {activeSizeObj.fit} · Unisex
               </span>
             </div>
-            <div className="flex items-center gap-2.5">
-              {sizeOptions.map((size) => {
-                const isSelected = selectedSize === size.code;
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {availableSizes.map((sizeCode) => {
+                const isSelected = selectedSize === sizeCode;
                 return (
                   <button
-                    key={size.code}
+                    key={sizeCode}
                     type="button"
-                    onClick={() => setSelectedSize(size.code)}
+                    onClick={() => setSelectedSize(sizeCode)}
                     aria-pressed={isSelected}
                     className={`h-11 px-5 rounded-lg font-mono font-bold text-xs tracking-wider uppercase border transition-all cursor-pointer ${
                       isSelected
@@ -309,7 +321,7 @@ export default function ProductDetailSection() {
                         : 'bg-white text-[#112340] border-[#d6d6d0] hover:border-[#068F8F] hover:text-[#068F8F]'
                     }`}
                   >
-                    {size.code}
+                    {sizeCode}
                   </button>
                 );
               })}
@@ -342,11 +354,11 @@ export default function ProductDetailSection() {
 
             <button
               type="button"
-              onClick={() => addItem(product.id, selectedSize, qty)}
+              onClick={() => addItem(product, selectedSize, qty)}
               className="flex-1 h-[52px] px-6 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase inline-flex items-center justify-center gap-2.5 transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer active:scale-[0.99]"
             >
               <ShoppingBag size={16} strokeWidth={2.2} />
-              <span>ADD TO BAG — {formatINR(qty * product.samplePrice)}</span>
+              <span>ADD TO BAG — {formatINR(qty * product.price)}</span>
               <ArrowRight size={16} />
             </button>
 
@@ -398,7 +410,14 @@ export default function ProductDetailSection() {
             >
               <div className="overflow-hidden">
                 <ul className="text-xs sm:text-[13px] text-[#555] leading-[1.9] pt-3 pb-1 pl-5 list-disc space-y-1.5 m-0">
-                  {product.details.map((line) => (
+                  {(product.details?.length
+                    ? product.details
+                    : [
+                        'Combed cotton blend with breathable arch support',
+                        'Seamless toe closure for all-day comfort',
+                        'High-density jacquard knit crafted in India',
+                      ]
+                  ).map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>

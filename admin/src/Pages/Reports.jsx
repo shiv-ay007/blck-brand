@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { Download, FileSpreadsheet, Check, Calendar, BarChart3, TrendingUp } from 'lucide-react';
-import { useAdmin } from '../context/AdminContext.jsx';
+import { Download, FileSpreadsheet } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import { selectOrders, selectCustomers } from '../store/adminSlice.js';
+import { useGetProductsQuery } from '../store/api/productApi.js';
 import toast from 'react-hot-toast';
 
 export default function Reports() {
-  const { orders, products, customers, payments } = useAdmin();
+  const orders = useSelector(selectOrders);
+  const customers = useSelector(selectCustomers);
+  const { data: productsData } = useGetProductsQuery({ all: 'true' });
+  const products = productsData?.data || [];
 
   // Helper to trigger CSV download in browser
   const downloadCSV = (filename, csvContent) => {
@@ -38,7 +42,7 @@ export default function Reports() {
     const rows = products
       .map(
         (p) =>
-          `"${p.id}","${p.name}","${p.category}","${p.color}","${p.stock}","${p.price}","${p.status}"`
+          `"${p._id || p.id}","${p.name}","${p.category?.name || p.category || ''}","${p.color || p.subName || ''}","${p.stock}","${p.price}","${p.isActive ? 'Active' : 'Inactive'}"`
       )
       .join('\n');
     downloadCSV(`BLCK_Inventory_Stock_${new Date().toISOString().slice(0, 10)}.csv`, headers + rows);
