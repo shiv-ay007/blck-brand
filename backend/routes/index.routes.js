@@ -12,6 +12,14 @@ import discountRoutes from "./discount.routes.js";
 
 const router = express.Router();
 
+router.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "BLCK API is active",
+    health: "/api/health",
+  });
+});
+
 router.use("/auth", authRoutes);
 router.use("/banners", bannerRoutes);
 router.use("/gallery", galleryRoutes);

@@ -36,6 +36,14 @@ app.use(cookieParser());
 // Local uploads folder
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "BLCK Brand Backend API is running",
+    health: "/api/health",
+  });
+});
+
 app.use("/api", indexRoutes);
 
 // Health Check API
