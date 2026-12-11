@@ -24,8 +24,8 @@ export default function ProductCard({ product }) {
 
   return (
     <article className="group flex flex-col w-full h-full select-none">
-      {/* Card Media Container */}
-      <div className="relative w-full aspect-square rounded-2xl bg-white border border-gray-200/90 group-hover:border-[#7CC5BE] transition-all duration-300 shadow-sm group-hover:shadow-[0_12px_28px_rgba(6,143,143,0.12)] overflow-hidden flex items-center justify-center p-5">
+      {/* Card Media Container (Full-size edge-to-edge fit) */}
+      <div className="relative w-full aspect-[10/11] rounded-2xl bg-white border border-gray-200/90 group-hover:border-[#7CC5BE] transition-all duration-300 shadow-sm group-hover:shadow-[0_12px_28px_rgba(6,143,143,0.12)] overflow-hidden">
 
         {/* Top-left: Low Stock Red Badge (only when stock <= 5) */}
         {typeof product.stock === 'number' && product.stock <= 5 && (
@@ -50,14 +50,14 @@ export default function ProductCard({ product }) {
         {/* Product Image Link */}
         <Link
           to={`/product/${product.slug}`}
-          className="w-full h-full flex items-center justify-center"
+          className="block w-full h-full"
           aria-label={`View ${product.name}`}
         >
           <img
             src={product.image}
             alt={product.name}
             loading="lazy"
-            className="max-h-full max-w-full object-contain group-hover:scale-108 transition-transform duration-500 ease-out"
+            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
           />
         </Link>
 

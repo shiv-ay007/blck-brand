@@ -79,7 +79,6 @@ export default function Header() {
 
   const tickerPoints = [
     'Same Day Dispatch',
-    'Cash On Delivery',
     '7 Days Easy Return',
     'Online Support',
   ];

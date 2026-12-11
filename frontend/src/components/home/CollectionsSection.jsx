@@ -181,12 +181,12 @@ export default function CollectionsSection() {
                       return (
                         <div
                           key={p.id}
-                          className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start group relative rounded-2xl bg-white border border-gray-200 hover:border-[#04161d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col justify-between p-4"
+                          className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start group relative rounded-2xl bg-white border border-gray-200 hover:border-[#04161d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col justify-between overflow-hidden"
                         >
-                          {/* 1:1 Clean Image Box */}
-                          <div className="relative aspect-square w-full rounded-xl bg-gray-50 flex items-center justify-center p-3 overflow-hidden">
+                          {/* Full-Size Edge-to-Edge Product Image Box */}
+                          <div className="relative aspect-[10/11] w-full bg-white overflow-hidden">
                             {/* Top-left Product Code Badge */}
-                            <span className="absolute top-2 left-2 z-10 text-[9px] font-sans font-bold bg-white text-gray-800 px-2 py-0.5 rounded shadow-xs border border-gray-100 uppercase tracking-wider">
+                            <span className="absolute top-2.5 left-2.5 z-10 text-[9px] font-sans font-bold bg-white/95 text-gray-800 px-2 py-0.5 rounded shadow-xs border border-gray-100 uppercase tracking-wider">
                               {p.productCode}
                             </span>
 
@@ -199,7 +199,7 @@ export default function CollectionsSection() {
                                 toggleWishlist(p, 'product');
                               }}
                               aria-label={bookmarked ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
-                              className={`absolute top-2 right-2 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                              className={`absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                                 bookmarked
                                   ? 'bg-[#068F8F] text-white shadow-sm scale-105'
                                   : 'bg-white/90 hover:bg-white text-gray-600 hover:text-black shadow-xs hover:scale-105'
@@ -210,19 +210,19 @@ export default function CollectionsSection() {
 
                             <Link
                               to={`/product/${p.id}`}
-                              className="w-full h-full flex items-center justify-center"
+                              className="block w-full h-full"
                             >
                               <img
                                 src={p.image}
                                 alt={p.name}
                                 loading="lazy"
-                                className="max-h-full max-w-full object-contain group-hover:scale-110 transition-transform duration-500 ease-out"
+                                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
                               />
                             </Link>
                           </div>
 
                           {/* Product Info */}
-                          <div className="pt-3.5 flex flex-col justify-between flex-1">
+                          <div className="p-4 flex flex-col justify-between flex-1">
                             <div>
                               <Link
                                 to={`/product/${p.id}`}

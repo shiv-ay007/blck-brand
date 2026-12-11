@@ -5,6 +5,17 @@ import Product from "../models/product.model.js";
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const COLLECTION_ORDER_PATTERNS = [/art\s*of\s*sock/i, /colou?r\s*theory/i, /bamboo/i];
+
+const sortCategoriesBySequence = (list) =>
+  [...list].sort((a, b) => {
+    const idxA = COLLECTION_ORDER_PATTERNS.findIndex((re) => re.test(a?.name || ""));
+    const idxB = COLLECTION_ORDER_PATTERNS.findIndex((re) => re.test(b?.name || ""));
+    const rankA = idxA === -1 ? COLLECTION_ORDER_PATTERNS.length : idxA;
+    const rankB = idxB === -1 ? COLLECTION_ORDER_PATTERNS.length : idxB;
+    return rankA - rankB;
+  });
+
 // CREATE CATEGORY
 export const createCategory = async (req, res) => {
   try {
@@ -49,7 +60,8 @@ export const getAllCategories = async (req, res) => {
     }
 
     if (req.query.all === "true") {
-      const categories = await Category.find(filter).sort({ createdAt: -1 });
+      const rawCategories = await Category.find(filter).sort({ createdAt: 1 }).lean();
+      const categories = sortCategoriesBySequence(rawCategories);
       return res.status(200).json({
         success: true,
         count: categories.length,
@@ -90,12 +102,13 @@ export const getAllCategories = async (req, res) => {
 // GET ACTIVE CATEGORIES WITH POPULATED ACTIVE PRODUCTS (Storefront)
 export const getActiveCategoriesWithProducts = async (_req, res) => {
   try {
-    const categories = await Category.find({
+    const rawCategories = await Category.find({
       isActive: true,
       isDeleted: false,
     })
       .sort({ createdAt: 1 })
       .lean();
+    const categories = sortCategoriesBySequence(rawCategories);
 
     const categoryIds = categories.map((cat) => cat._id);
 

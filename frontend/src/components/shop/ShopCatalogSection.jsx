@@ -1,8 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowUpRight, Loader2, Search, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../common/ProductCard.jsx';
-import { collections, products } from '../../data/products.js';
+import { useGetCategoriesWithProductsQuery } from '../../store/api/catalogApi.js';
+import { normalizeProduct } from '../../utils/normalizeProduct.js';
+
+const LEGACY_CAT_PATTERNS = {
+  'arts-of-product': /art\s*of\s*sock/i,
+  'color-theory': /colou?r\s*theory/i,
+  'bamboo-collection': /bamboo/i,
+};
+
+function matchesSelectedCategory(col, selectedCategory) {
+  if (!selectedCategory || selectedCategory === 'all') return true;
+  if (col.id === selectedCategory) return true;
+  const legacyPattern = LEGACY_CAT_PATTERNS[selectedCategory];
+  return legacyPattern ? legacyPattern.test(col.name || '') : false;
+}
 
 export default function ShopCatalogSection() {
   const [params, setParams] = useSearchParams();
@@ -12,6 +26,29 @@ export default function ShopCatalogSection() {
 
   const query = params.get('q') || '';
   const selectedCategory = params.get('cat') || 'all';
+
+  const { data: categoriesRes, isLoading, isError, refetch } = useGetCategoriesWithProductsQuery();
+
+  const categories = useMemo(
+    () =>
+      (categoriesRes?.data || []).map((col) => {
+        const items = (col.products || []).map(normalizeProduct).filter(Boolean);
+        return {
+          id: col._id,
+          name: col.name,
+          categoryName: col.categoryName || col.name,
+          tagline: col.description || 'Signature BLCK capsule drop',
+          count: items.length,
+          items,
+        };
+      }),
+    [categoriesRes]
+  );
+
+  const totalCatalogCount = useMemo(
+    () => categories.reduce((sum, col) => sum + col.count, 0),
+    [categories]
+  );
 
   // Jump directly to the socks grid when arriving with a category/search filter
   useEffect(() => {
@@ -25,7 +62,6 @@ export default function ShopCatalogSection() {
     }, 90);
 
     return () => clearTimeout(timer);
-    // Only run on route navigation changes (not local replace:true filter pill clicks)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key]);
 
@@ -49,19 +85,18 @@ export default function ShopCatalogSection() {
     setParams(next, { replace: true });
   };
 
-  // Group filtered & sorted products by collection category
+  // Group filtered & sorted backend products by collection category
   const categorySections = useMemo(() => {
     const normalizedQuery = query.toLowerCase().trim();
 
-    return collections
-      .filter((col) => selectedCategory === 'all' || col.id === selectedCategory)
+    return categories
+      .filter((col) => matchesSelectedCategory(col, selectedCategory))
       .map((col) => {
-        const originalIndex = collections.findIndex((c) => c.id === col.id);
-        const items = products
+        const originalIndex = categories.findIndex((c) => c.id === col.id);
+        const items = col.items
           .filter((product) => {
-            if (product.collectionId !== col.id) return false;
             if (!normalizedQuery) return true;
-            return `${product.name} ${product.subName} ${product.category} ${product.color} ${product.sku} ${product.tag} ${col.name}`
+            return `${product.name} ${product.subName} ${product.category} ${product.color} ${product.productCode} ${product.tag || ''} ${col.name}`
               .toLowerCase()
               .includes(normalizedQuery);
           })
@@ -82,7 +117,7 @@ export default function ShopCatalogSection() {
         };
       })
       .filter((section) => section.items.length > 0);
-  }, [query, sortBy, selectedCategory]);
+  }, [categories, query, sortBy, selectedCategory]);
 
   const totalShown = useMemo(
     () => categorySections.reduce((sum, sec) => sum + sec.items.length, 0),
@@ -169,8 +204,8 @@ export default function ShopCatalogSection() {
                   onChange={(e) => setSelectedCategory(e.target.value)}
                   className="border-0 bg-transparent font-mono font-bold text-xs uppercase text-[#112340] outline-none cursor-pointer pr-1"
                 >
-                  <option value="all">All ({products.length})</option>
-                  {collections.map((col) => (
+                  <option value="all">All ({totalCatalogCount})</option>
+                  {categories.map((col) => (
                     <option key={col.id} value={col.id}>
                       {col.name} ({col.count})
                     </option>
@@ -209,11 +244,11 @@ export default function ShopCatalogSection() {
                     : 'bg-[#f7f7f4] text-[#112340] border-[#deded8] hover:border-[#068F8F] hover:text-[#068F8F]'
                 }`}
               >
-                All Categories <span className="opacity-70 ml-1">({products.length})</span>
+                All Categories <span className="opacity-70 ml-1">({totalCatalogCount})</span>
               </button>
 
-              {collections.map((col, idx) => {
-                const isActive = selectedCategory === col.id;
+              {categories.map((col, idx) => {
+                const isActive = matchesSelectedCategory(col, selectedCategory) && selectedCategory !== 'all';
                 return (
                   <button
                     key={col.id}
@@ -240,15 +275,36 @@ export default function ShopCatalogSection() {
         </div>
       </div>
 
-      {/* Category-Wise Full Stacked Grids (No Sliders) */}
+      {/* Category-Wise Full Stacked Grids (Live Backend Data) */}
       <div
         ref={resultsRef}
         className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto mt-10 sm:mt-14 space-y-14 sm:space-y-20"
       >
-        {categorySections.length ? (
+        {isLoading ? (
+          <div className="py-20 flex items-center justify-center gap-3 bg-white rounded-2xl border border-[#deded8] text-[#112340]/75 font-mono text-xs uppercase tracking-widest">
+            <Loader2 size={18} className="animate-spin text-[#068F8F]" />
+            <span>Loading products...</span>
+          </div>
+        ) : isError ? (
+          <div className="py-16 sm:py-20 text-center bg-white rounded-2xl border border-[#deded8]">
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#112340] m-0">
+              Unable to load products right now.
+            </h2>
+            <p className="text-gray-500 text-sm mt-2 mb-6">
+              Please check your connection and try again.
+            </p>
+            <button
+              type="button"
+              onClick={refetch}
+              className="min-h-[46px] px-6 rounded-full inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wider uppercase bg-[#041a20] text-white hover:bg-[#068F8F] transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        ) : categorySections.length ? (
           categorySections.map((section) => (
             <div key={section.id} id={section.id} className="scroll-mt-28">
-              {/* Category Header Matching Home Page Collections Style */}
+              {/* Category Header */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 sm:pb-5 border-b border-[#deded8] mb-6 sm:mb-8">
                 <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
                   <span className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#041a20] text-[#7CC5BE] font-mono font-black text-xs shadow-sm flex-shrink-0">
@@ -270,7 +326,7 @@ export default function ShopCatalogSection() {
                 </div>
               </div>
 
-              {/* Clean Full Grid — All Products Visible Without Slider */}
+              {/* Clean Full Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
                 {section.items.map((product) => (
                   <ProductCard key={product.id} product={product} />

@@ -1,9 +1,23 @@
 import { baseApi } from './baseApi.js';
 
+const COLLECTION_ORDER_PATTERNS = [/art\s*of\s*sock/i, /colou?r\s*theory/i, /bamboo/i];
+
+function sortCategoriesInSequence(list = []) {
+  return [...list].sort((a, b) => {
+    const idxA = COLLECTION_ORDER_PATTERNS.findIndex((re) => re.test(a?.name || ''));
+    const idxB = COLLECTION_ORDER_PATTERNS.findIndex((re) => re.test(b?.name || ''));
+    const rankA = idxA === -1 ? COLLECTION_ORDER_PATTERNS.length : idxA;
+    const rankB = idxB === -1 ? COLLECTION_ORDER_PATTERNS.length : idxB;
+    return rankA - rankB;
+  });
+}
+
 export const catalogApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getCategoriesWithProducts: builder.query({
       query: () => '/categories/with-products',
+      transformResponse: (response) =>
+        response?.data ? { ...response, data: sortCategoriesInSequence(response.data) } : response,
       providesTags: ['Category', 'Product'],
     }),
     getAllActiveProducts: builder.query({
