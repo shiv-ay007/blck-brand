@@ -6,10 +6,12 @@ import {
   updateDiscount,
   toggleDiscountStatus,
   deleteDiscount,
+  validateDiscount,
 } from "../controllers/discount.controller.js";
 
 const router = express.Router();
 
+router.post("/validate", validateDiscount);
 router.get("/", protect, getAllDiscounts);
 router.post("/", protect, createDiscount);
 router.put("/:id", protect, updateDiscount);

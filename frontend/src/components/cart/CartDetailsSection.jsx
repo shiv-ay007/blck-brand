@@ -1,10 +1,72 @@
-import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck, Trash2, Truck, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Minus,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  Truck,
+  X,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext.jsx';
+import { useValidateCouponMutation } from '../../store/api/orderApi.js';
 import { formatINR } from '../../utils/currency.js';
+import { showSweetToast } from '../../utils/sweetToast.jsx';
 
 export default function CartDetailsSection() {
-  const { lines, itemCount, subtotal, updateQty, removeItem } = useCart();
+  const {
+    lines,
+    itemCount,
+    subtotal,
+    appliedCoupon,
+    setAppliedCoupon,
+    clearCoupon,
+    couponEligible,
+    couponShortfall,
+    discountAmount,
+    finalTotal,
+    updateQty,
+    removeItem,
+  } = useCart();
+
+  const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
+  const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
+  const [couponError, setCouponError] = useState('');
+
+  const handleApplyCoupon = async () => {
+    const clean = couponInput.trim().toUpperCase();
+    if (!clean) {
+      setCouponError('Please enter a promo code');
+      return;
+    }
+    setCouponError('');
+    try {
+      const res = await validateCoupon({ code: clean, subtotal }).unwrap();
+      setAppliedCoupon(res.data);
+      setCouponInput(res.data.code);
+      showSweetToast({
+        image: lines[0]?.product?.image,
+        badge: res.data.code,
+        title: `Saved ${formatINR(res.data.discountAmount)}!`,
+        subtitle: 'Coupon applied to your order total',
+        variant: 'cart',
+      });
+    } catch (err) {
+      clearCoupon();
+      setCouponError(err?.data?.message || 'Invalid coupon code');
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    clearCoupon();
+    setCouponInput('');
+    setCouponError('');
+  };
 
   return (
     <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[104px] sm:pt-[118px] pb-24 min-h-[70vh]">
@@ -114,11 +176,84 @@ export default function CartDetailsSection() {
               ORDER SUMMARY
             </h2>
 
+            {/* Promo / Coupon Code Input */}
+            <div className="mb-5 pb-5 border-b border-[#ecece6]">
+              <label className="block text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#112340] mb-2">
+                Promo / Discount Code
+              </label>
+              {appliedCoupon ? (
+                <div
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-mono ${
+                    couponEligible
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-800'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 font-bold">
+                    <Tag size={13} />
+                    {couponEligible
+                      ? `${appliedCoupon.code} (-${formatINR(discountAmount)})`
+                      : `${appliedCoupon.code} (Add ${formatINR(couponShortfall)} more)`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    className="text-current hover:text-rose-600 p-0.5 cursor-pointer"
+                    aria-label="Remove coupon"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-stretch gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value.toUpperCase());
+                      if (couponError) setCouponError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyCoupon();
+                      }
+                    }}
+                    placeholder="ENTER PROMO CODE"
+                    className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-[#f7f7f4] border border-[#deded8] focus:border-[#068F8F] text-xs font-mono uppercase text-[#112340] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={isValidatingCoupon}
+                    className="h-10 px-4 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+                  >
+                    {isValidatingCoupon ? '...' : 'Apply'}
+                  </button>
+                </div>
+              )}
+              {couponError && (
+                <p className="text-[11px] text-red-600 font-mono mt-1.5 mb-0 flex items-center gap-1">
+                  <AlertCircle size={12} /> {couponError}
+                </p>
+              )}
+            </div>
+
             <div className="space-y-4 text-xs font-mono">
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">SUBTOTAL ({itemCount} ITEMS)</span>
                 <strong className="text-sm font-sans font-extrabold">{formatINR(subtotal)}</strong>
               </div>
+              {discountAmount > 0 && (
+                <div className="flex items-center justify-between text-emerald-600">
+                  <span className="font-bold uppercase tracking-wider">
+                    DISCOUNT ({appliedCoupon?.code})
+                  </span>
+                  <strong className="text-sm font-sans font-extrabold">
+                    -{formatINR(discountAmount)}
+                  </strong>
+                </div>
+              )}
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">DELIVERY</span>
                 <span className="font-bold text-[#068F8F]">FREE PAN-INDIA</span>
@@ -127,10 +262,10 @@ export default function CartDetailsSection() {
 
             <div className="my-6 py-4 border-y border-[#ecece6] flex items-center justify-between">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#112340]">
-                ITEMS TOTAL
+                ORDER TOTAL
               </span>
               <strong className="font-sans text-xl font-black text-[#112340]">
-                {formatINR(subtotal)}
+                {formatINR(finalTotal)}
               </strong>
             </div>
 
@@ -153,7 +288,7 @@ export default function CartDetailsSection() {
               </div>
               <div className="flex items-center gap-2">
                 <ShieldCheck size={14} className="text-[#068F8F] shrink-0" />
-                <span>Cash on Delivery available</span>
+                <span>100% Secure Razorpay Prepaid Checkout</span>
               </div>
             </div>
           </aside>

@@ -1,283 +1,844 @@
-import { useState, useMemo } from 'react';
-import { Search, ShoppingBag, Eye, X, MapPin, Phone, Mail, Package, CheckCircle2 } from 'lucide-react';
-import { useSelector, useDispatch } from 'react-redux';
-import { selectOrders, updateOrderStatus as updateOrderStatusAction } from '../store/adminSlice.js';
-import StatusBadge from '../Components/StatusBadge.jsx';
-import Swal from 'sweetalert2';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
+import {
+  Check,
+  Copy,
+  CreditCard,
+  Eye,
+  MapPin,
+  Package,
+  RefreshCw,
+  Search,
+  Send,
+  ShieldCheck,
+  Truck,
+  X,
+} from 'lucide-react';
+import StatusBadge from '../Components/StatusBadge.jsx';
+import {
+  useGetAdminOrdersQuery,
+  useShipOrderToDelhiveryMutation,
+  useTrackAdminOrderMutation,
+  useUpdateAdminOrderStatusMutation,
+} from '../store/api/orderApi.js';
+
+const ORDER_TABS = [
+  { key: 'all', label: 'All Paid' },
+  { key: 'ready_to_ship', label: 'Ready to Ship' },
+  { key: 'shipped', label: 'Shipped & Transit' },
+  { key: 'delivered', label: 'Delivered' },
+  { key: 'cancelled', label: 'Cancelled' },
+];
+
+const ORDER_STATUSES = [
+  'Confirmed',
+  'Processing',
+  'Shipped',
+  'In Transit',
+  'Out for Delivery',
+  'Delivered',
+  'Cancelled',
+];
+
+const formatDateTime = (dateValue) => {
+  if (!dateValue) return '—';
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const formatDateShort = (dateValue) => {
+  if (!dateValue) return '—';
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
 export default function Orders() {
-  const orders = useSelector(selectOrders);
-  const dispatch = useDispatch();
-  const updateOrderStatus = async (orderId, newStatus) => {
-    const result = await Swal.fire({
-      title: 'Update Order Status?',
-      text: `Change order ${orderId} status to "${newStatus}"?`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: '#0f172a',
-      cancelButtonColor: '#64748b',
-      confirmButtonText: 'Yes, Update',
-    });
-    if (result.isConfirmed) {
-      dispatch(updateOrderStatusAction({ orderId, status: newStatus }));
-      toast.success(`Order ${orderId} status updated to ${newStatus}`);
-      return true;
-    }
-    return false;
-  };
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [activeTab, setActiveTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [shipModalOrder, setShipModalOrder] = useState(null);
+  const [pickupLocation, setPickupLocation] = useState('');
+  const [parcelWeight, setParcelWeight] = useState('100');
+  const [copiedAwb, setCopiedAwb] = useState('');
+  const [trackingOrderId, setTrackingOrderId] = useState(null);
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      const matchSearch =
-        order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.customer.city.toLowerCase().includes(searchTerm.toLowerCase());
+  const {
+    data: ordersRes,
+    isLoading,
+    isFetching,
+    refetch,
+  } = useGetAdminOrdersQuery({
+    tab: activeTab,
+    search: searchQuery.trim() || undefined,
+  });
 
-      const matchStatus = statusFilter === 'All' || order.orderStatus === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [orders, searchTerm, statusFilter]);
+  const [shipOrderToDelhivery, { isLoading: isShipping }] =
+    useShipOrderToDelhiveryMutation();
+  const [trackAdminOrder] = useTrackAdminOrderMutation();
+  const [updateAdminOrderStatus] = useUpdateAdminOrderStatusMutation();
 
-  const handleStatusChange = async (orderId, newStatus) => {
-    const confirmed = await updateOrderStatus(orderId, newStatus);
-    if (confirmed && selectedOrder && selectedOrder.id === orderId) {
-      setSelectedOrder((prev) => ({ ...prev, orderStatus: newStatus }));
+  const orders = ordersRes?.data || [];
+  const stats = ordersRes?.stats || {
+    totalPaid: 0,
+    readyToShip: 0,
+    inTransit: 0,
+    delivered: 0,
+  };
+  const delhiveryConfig = ordersRes?.delhiveryConfig || {};
+  const envPickupLocation = delhiveryConfig.defaultPickupLocation || '';
+
+  const activeSelectedOrder = selectedOrder
+    ? orders.find((item) => item._id === selectedOrder._id) || selectedOrder
+    : null;
+
+  const handleCopyAwb = async (awb) => {
+    if (!awb) return;
+    try {
+      await navigator.clipboard.writeText(awb);
+      setCopiedAwb(awb);
+      toast.success(`AWB ${awb} copied`);
+      setTimeout(() => setCopiedAwb(''), 1800);
+    } catch {
+      toast.error('Failed to copy AWB');
+    }
+  };
+
+  const openShipModal = (order) => {
+    setShipModalOrder(order);
+    setPickupLocation(order.delhivery?.pickupLocation || envPickupLocation);
+    setParcelWeight(String(order.totalWeightGrams || 100));
+  };
+
+  const handleDispatchSubmit = async (e) => {
+    e.preventDefault();
+    if (!shipModalOrder) return;
+
+    const numericWeight = Math.max(100, Number(parcelWeight) || 100);
+    const trimmedPickup = pickupLocation.trim();
+    try {
+      const response = await shipOrderToDelhivery({
+        id: shipModalOrder._id,
+        ...(trimmedPickup ? { pickupLocation: trimmedPickup } : {}),
+        weightGrams: numericWeight,
+      }).unwrap();
+
+      toast.success(
+        `Shipped via Delhivery · AWB: ${response?.data?.delhivery?.awb || 'Generated'}`
+      );
+      setShipModalOrder(null);
+      if (activeSelectedOrder?._id === shipModalOrder._id && response?.data) {
+        setSelectedOrder(response.data);
+      }
+    } catch (error) {
+      toast.error(error?.data?.message || 'Failed to ship order to Delhivery');
+    }
+  };
+
+  const handleTrackOrder = async (orderId) => {
+    setTrackingOrderId(orderId);
+    try {
+      const response = await trackAdminOrder(orderId).unwrap();
+      const latestStatus =
+        response?.data?.delhivery?.status ||
+        response?.data?.orderStatus ||
+        'Updated';
+      toast.success(`Tracking synced: ${latestStatus}`);
+      if (activeSelectedOrder?._id === orderId && response?.data) {
+        setSelectedOrder(response.data);
+      }
+    } catch (error) {
+      toast.error(error?.data?.message || 'Unable to sync Delhivery tracking');
+    } finally {
+      setTrackingOrderId(null);
+    }
+  };
+
+  const handleStatusChange = async (orderId, orderStatus) => {
+    try {
+      const response = await updateAdminOrderStatus({
+        id: orderId,
+        orderStatus,
+      }).unwrap();
+      toast.success(`Order status updated to ${orderStatus}`);
+      if (activeSelectedOrder?._id === orderId && response?.data) {
+        setSelectedOrder(response.data);
+      }
+    } catch (error) {
+      toast.error(error?.data?.message || 'Failed to update order status');
     }
   };
 
   return (
-    <div className="space-y-8 font-sans">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#deded8]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-[#028f99]">
-              SALES & DISPATCH
-            </span>
-            <span className="text-neutral-300">/</span>
-            <span className="text-xs font-mono font-semibold text-neutral-500 uppercase tracking-widest">
-              FULFILLMENT
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-black tracking-tight text-black">
+              Orders &amp; Delhivery Dispatch
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-700">
+              <ShieldCheck size={13} />
+              Paid Orders Only · Razorpay
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight mt-1.5 font-heading">
-            ORDER MANAGEMENT
-          </h1>
+          <p className="text-neutral-600 mt-1 text-sm font-medium">
+            Confirmed prepaid orders appear here. Manually ship via Delhivery and sync live AWB tracking.
+          </p>
         </div>
 
-        <div className="text-xs font-mono text-neutral-600 bg-white border border-[#deded8] px-4 py-2 rounded-xl shadow-xs">
-          Total Orders: <strong className="text-neutral-900 text-sm font-bold">{orders.length}</strong>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isFetching}
+          className="inline-flex items-center gap-2 self-start sm:self-auto px-4 py-2.5 rounded-xl border border-neutral-300 bg-white text-black text-xs font-mono font-bold uppercase tracking-wider hover:bg-neutral-100 transition-colors disabled:opacity-60 cursor-pointer"
+        >
+          <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
+          Refresh Orders
+        </button>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-neutral-200 rounded-2xl p-4 shadow-sm">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-neutral-500">
+            Total Paid Orders
+          </p>
+          <p className="text-2xl font-black text-black mt-1 font-mono">
+            {stats.totalPaid}
+          </p>
+        </div>
+        <div className="bg-white border border-amber-200 rounded-2xl p-4 shadow-sm">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-amber-700">
+            Ready to Ship
+          </p>
+          <p className="text-2xl font-black text-amber-900 mt-1 font-mono">
+            {stats.readyToShip}
+          </p>
+        </div>
+        <div className="bg-white border border-sky-200 rounded-2xl p-4 shadow-sm">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-sky-700">
+            In Transit (Delhivery)
+          </p>
+          <p className="text-2xl font-black text-sky-900 mt-1 font-mono">
+            {stats.inTransit}
+          </p>
+        </div>
+        <div className="bg-white border border-emerald-200 rounded-2xl p-4 shadow-sm">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-emerald-700">
+            Delivered
+          </p>
+          <p className="text-2xl font-black text-emerald-900 mt-1 font-mono">
+            {stats.delivered}
+          </p>
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white border border-[#deded8] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        {/* Status filter tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-          {['All', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={`px-4 py-2 text-xs font-mono font-bold rounded-xl transition-all whitespace-nowrap uppercase tracking-wider ${
-                statusFilter === status
-                  ? 'bg-neutral-900 text-white shadow-xs'
-                  : 'text-neutral-600 hover:bg-[#f7f7f4] hover:text-neutral-900'
-              }`}
-            >
-              {status}
-            </button>
-          ))}
+      {/* Filters (Dropdown DDL) & Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-neutral-200 shadow-sm">
+        <div className="flex items-center gap-3">
+          <label
+            htmlFor="admin-orders-filter-ddl"
+            className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-500 whitespace-nowrap"
+          >
+            Filter Orders
+          </label>
+          <select
+            id="admin-orders-filter-ddl"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value)}
+            className="h-10 min-w-[210px] rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 text-xs font-mono font-bold uppercase tracking-wider text-black focus:outline-none focus:border-black cursor-pointer"
+          >
+            {ORDER_TABS.map((tab) => (
+              <option key={tab.key} value={tab.key}>
+                {tab.label}
+              </option>
+            ))}
+          </select>
         </div>
 
-        {/* Search */}
-        <div className="relative min-w-[280px]">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+        <div className="relative w-full sm:w-80">
+          <Search
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400"
+            size={16}
+          />
           <input
             type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search order ID, customer, city..."
-            className="w-full pl-10 pr-4 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-mono"
+            placeholder="Search Order #, AWB, Customer, PIN..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-10 bg-neutral-50 border border-neutral-300 rounded-xl pl-10 pr-4 text-sm text-black placeholder-neutral-400 focus:outline-none focus:border-black font-medium transition-colors"
           />
         </div>
       </div>
 
       {/* Orders Table */}
-      <div className="bg-white border border-[#deded8] rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[#f7f7f4] text-neutral-500 font-mono text-xs uppercase tracking-wider border-b border-[#deded8]">
-              <tr>
-                <th className="py-4 px-5">Order ID</th>
-                <th className="py-4 px-5">Customer</th>
-                <th className="py-4 px-5">Items Ordered</th>
-                <th className="py-4 px-5">Total Amount</th>
-                <th className="py-4 px-5">Payment</th>
-                <th className="py-4 px-5">Order Status</th>
-                <th className="py-4 px-5 text-right">Actions</th>
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-neutral-200 bg-neutral-50 text-xs font-mono font-bold uppercase tracking-wider text-neutral-500">
+                <th className="p-4">Order</th>
+                <th className="p-4">Customer</th>
+                <th className="p-4">Items &amp; Weight</th>
+                <th className="p-4">Razorpay Paid</th>
+                <th className="p-4">Delhivery AWB</th>
+                <th className="p-4">Status</th>
+                <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#deded8]/60">
-              {filteredOrders.length > 0 ? (
-                filteredOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-[#f7f7f4]/60 transition-colors">
-                    <td className="py-4 px-5 font-mono font-bold text-neutral-900 text-sm">
-                      {order.id}
-                      <div className="text-xs text-neutral-400 font-normal mt-0.5">
-                        {new Date(order.date).toLocaleDateString('en-IN', {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </div>
-                    </td>
-                    <td className="py-4 px-5">
-                      <div className="font-semibold text-neutral-900 text-sm">{order.customer.name}</div>
-                      <div className="text-xs text-neutral-500 font-mono">{order.customer.email}</div>
-                    </td>
-                    <td className="py-4 px-5">
-                      <div className="max-w-[220px] truncate text-neutral-800 font-medium">
-                        {order.items.map((i) => `${i.name} (×${i.qty})`).join(', ')}
-                      </div>
-                      <div className="text-xs text-neutral-400 font-mono">
-                        {order.items.length} {order.items.length === 1 ? 'line item' : 'line items'}
-                      </div>
-                    </td>
-                    <td className="py-4 px-5 font-mono font-bold text-neutral-900 text-sm">
-                      ₹{order.total}
-                    </td>
-                    <td className="py-4 px-5">
-                      <div className="text-xs font-semibold text-neutral-800 font-mono mb-1">
-                        {order.paymentMethod}
-                      </div>
-                      <StatusBadge status={order.paymentStatus} />
-                    </td>
-                    <td className="py-4 px-5">
-                      {/* Interactive Status Selector */}
-                      <select
-                        value={order.orderStatus}
-                        onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                        className="text-xs font-mono font-semibold bg-[#f7f7f4] border border-[#deded8] rounded-lg px-3 py-1.5 outline-none cursor-pointer text-neutral-900 hover:border-neutral-400 transition-colors"
-                      >
-                        <option value="Pending">Pending</option>
-                        <option value="Processing">Processing</option>
-                        <option value="Shipped">Shipped</option>
-                        <option value="Delivered">Delivered</option>
-                        <option value="Cancelled">Cancelled</option>
-                      </select>
-                    </td>
-                    <td className="py-4 px-5 text-right">
-                      <button
-                        onClick={() => setSelectedOrder(order)}
-                        className="px-3.5 py-1.5 text-xs font-mono font-semibold text-neutral-800 bg-neutral-100 hover:bg-neutral-200 rounded-lg transition-colors inline-flex items-center gap-1.5"
-                      >
-                        <Eye size={13} />
-                        <span>Details</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
+            <tbody className="divide-y divide-neutral-200 text-sm">
+              {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-neutral-400 font-mono text-sm">
-                    No orders match the selected filters.
+                  <td
+                    colSpan={7}
+                    className="p-10 text-center font-mono text-xs uppercase tracking-wider text-neutral-500"
+                  >
+                    Loading paid orders...
                   </td>
                 </tr>
+              ) : orders.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-10 text-center text-neutral-500">
+                    <Package size={28} className="mx-auto mb-2 opacity-40" />
+                    <p className="font-bold text-black text-sm">
+                      No matching paid orders found
+                    </p>
+                    <p className="text-xs font-mono text-neutral-500 mt-1">
+                      Only Razorpay verified orders appear here — failed payments are automatically excluded.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                orders.map((order) => {
+                  const totalUnits = (order.items || []).reduce(
+                    (acc, item) => acc + (Number(item.qty) || 0),
+                    0
+                  );
+                  const isShipped = Boolean(order.delhivery?.isShipped);
+                  const isCancelled = order.orderStatus === 'Cancelled';
+                  const isRowTracking = trackingOrderId === order._id;
+
+                  return (
+                    <tr
+                      key={order._id}
+                      className="hover:bg-neutral-50 transition-colors"
+                    >
+                      <td className="p-4 align-top">
+                        <p className="font-mono text-black font-black tracking-wide">
+                          {order.orderNumber}
+                        </p>
+                        <p className="text-xs text-neutral-500 font-mono mt-0.5">
+                          {formatDateShort(order.createdAt)}
+                        </p>
+                      </td>
+
+                      <td className="p-4 align-top">
+                        <p className="font-bold text-black">
+                          {order.customerSnapshot?.name || 'Customer'}
+                        </p>
+                        <p className="text-xs text-neutral-500 font-mono mt-0.5">
+                          {order.shippingAddress?.city}, {order.shippingAddress?.state} ·{' '}
+                          {order.shippingAddress?.pincode}
+                        </p>
+                        <p className="text-xs text-neutral-500 font-mono">
+                          {order.customerSnapshot?.phone}
+                        </p>
+                      </td>
+
+                      <td className="p-4 align-top">
+                        <p className="font-semibold text-neutral-800">
+                          {totalUnits} {totalUnits === 1 ? 'pack/pair' : 'packs/pairs'}
+                        </p>
+                        <p className="text-xs font-mono text-neutral-500 mt-0.5">
+                          {order.totalWeightGrams || 100}g parcel
+                        </p>
+                      </td>
+
+                      <td className="p-4 align-top">
+                        <p className="font-mono font-black text-black">
+                          ₹{Number(order.pricing?.total || 0).toLocaleString('en-IN')}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Paid
+                          </span>
+                          {order.payment?.isDummyMode && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-neutral-100 text-neutral-600 border border-neutral-200">
+                              Test
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="p-4 align-top">
+                        {isShipped ? (
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-xs font-bold text-black">
+                                {order.delhivery.awb}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyAwb(order.delhivery.awb)}
+                                title="Copy AWB"
+                                className="p-1 rounded-md text-neutral-500 hover:text-black hover:bg-neutral-200 transition-colors cursor-pointer"
+                              >
+                                {copiedAwb === order.delhivery.awb ? (
+                                  <Check size={12} className="text-emerald-600" />
+                                ) : (
+                                  <Copy size={12} />
+                                )}
+                              </button>
+                            </div>
+                            <p className="text-[11px] font-mono text-neutral-500">
+                              {order.delhivery.status || 'Manifested'}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-mono font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                            Not Shipped Yet
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="p-4 align-top">
+                        <div className="space-y-1.5">
+                          <StatusBadge status={order.orderStatus} />
+                          <div>
+                            <select
+                              value={order.orderStatus}
+                              onChange={(e) =>
+                                handleStatusChange(order._id, e.target.value)
+                              }
+                              aria-label={`Change status for ${order.orderNumber}`}
+                              className="bg-white border border-neutral-300 text-black font-semibold text-[11px] rounded-lg px-2 py-1 focus:outline-none focus:border-black cursor-pointer"
+                            >
+                              {ORDER_STATUSES.map((statusOption) => (
+                                <option key={statusOption} value={statusOption}>
+                                  {statusOption}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="p-4 align-top text-right">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          {!isShipped && !isCancelled && (
+                            <button
+                              type="button"
+                              onClick={() => openShipModal(order)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black text-white text-[11px] font-mono font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors cursor-pointer"
+                            >
+                              <Truck size={13} />
+                              Ship with Delhivery
+                            </button>
+                          )}
+
+                          {isShipped && (
+                            <button
+                              type="button"
+                              onClick={() => handleTrackOrder(order._id)}
+                              disabled={isRowTracking}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-mono font-bold uppercase tracking-wider hover:bg-sky-100 transition-colors disabled:opacity-60 cursor-pointer"
+                            >
+                              <RefreshCw
+                                size={12}
+                                className={isRowTracking ? 'animate-spin' : ''}
+                              />
+                              Track AWB
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOrder(order)}
+                            className="p-2 text-neutral-600 hover:text-black bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer"
+                            title="View Order & Tracking Details"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Order Details Modal */}
-      {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto border border-[#deded8] shadow-2xl p-7">
-            <div className="flex items-center justify-between pb-4 border-b border-[#deded8]">
+      {/* Ship with Delhivery Modal */}
+      {shipModalOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white border border-neutral-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="p-5 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
               <div>
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#028f99]">
-                  ORDER DETAILS
-                </span>
-                <h3 className="text-xl font-bold font-heading text-neutral-900 mt-0.5">{selectedOrder.id}</h3>
+                <h2 className="text-lg font-black text-black flex items-center gap-2">
+                  <Truck size={18} />
+                  Dispatch via Delhivery
+                </h2>
+                <p className="text-xs font-mono text-neutral-500 mt-0.5">
+                  Order {shipModalOrder.orderNumber} · {shipModalOrder.shippingAddress?.city} (
+                  {shipModalOrder.shippingAddress?.pincode})
+                </p>
               </div>
               <button
-                onClick={() => setSelectedOrder(null)}
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
+                type="button"
+                onClick={() => setShipModalOrder(null)}
+                className="p-2 rounded-xl bg-neutral-200/70 hover:bg-neutral-200 text-neutral-700 hover:text-black transition-colors cursor-pointer"
               >
-                <X size={20} />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="py-5 space-y-5 text-sm">
-              {/* Customer and Delivery info */}
-              <div className="bg-[#f7f7f4] p-4 rounded-xl space-y-2.5 border border-[#deded8]">
-                <div className="font-bold font-mono uppercase text-neutral-700 text-xs tracking-wider">
-                  Customer & Shipping Address
-                </div>
-                <div className="grid grid-cols-2 gap-3 text-neutral-700 text-sm">
-                  <div>
-                    <span className="font-bold text-neutral-900">{selectedOrder.customer.name}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-neutral-600 font-mono text-xs">
-                    <Phone size={13} />
-                    <span>{selectedOrder.customer.phone}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-neutral-600 font-mono text-xs col-span-2">
-                    <Mail size={13} />
-                    <span>{selectedOrder.customer.email}</span>
-                  </div>
-                  <div className="flex items-start gap-2 text-neutral-600 col-span-2 text-xs leading-relaxed">
-                    <MapPin size={14} className="flex-shrink-0 mt-0.5 text-neutral-400" />
-                    <span>{selectedOrder.deliveryAddress}</span>
-                  </div>
-                </div>
+            <form onSubmit={handleDispatchSubmit} className="p-5 space-y-4">
+              <div className="rounded-xl bg-neutral-50 border border-neutral-200 p-3.5 text-xs space-y-1">
+                <p className="font-bold text-black">
+                  Destination: {shipModalOrder.customerSnapshot?.name}
+                </p>
+                <p className="text-neutral-600">
+                  {shipModalOrder.shippingAddress?.address}
+                  {shipModalOrder.shippingAddress?.apartment
+                    ? `, ${shipModalOrder.shippingAddress.apartment}`
+                    : ''}
+                </p>
+                <p className="font-mono text-neutral-600">
+                  {shipModalOrder.shippingAddress?.city},{' '}
+                  {shipModalOrder.shippingAddress?.state} —{' '}
+                  {shipModalOrder.shippingAddress?.pincode}
+                </p>
               </div>
 
-              {/* Items Breakdown */}
               <div>
-                <div className="font-bold font-mono uppercase text-neutral-700 text-xs tracking-wider mb-2.5">
-                  Items Summary
+                <label className="block text-xs font-mono font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
+                  Delhivery Pickup Warehouse Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={pickupLocation}
+                  onChange={(e) => setPickupLocation(e.target.value)}
+                  placeholder={envPickupLocation || 'DELHIVERY_PICKUP_LOCATION from .env'}
+                  className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm font-medium text-black focus:outline-none focus:border-black"
+                />
+                <p className="text-[11px] text-neutral-500 mt-1">
+                  Loaded from backend <code className="bg-neutral-100 px-1 rounded">.env</code> ({envPickupLocation || 'not set'}). Must match your Delhivery One registered facility name exactly.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
+                  Parcel Weight (grams)
+                </label>
+                <input
+                  type="number"
+                  min="100"
+                  step="50"
+                  required
+                  value={parcelWeight}
+                  onChange={(e) => setParcelWeight(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm font-mono font-bold text-black focus:outline-none focus:border-black"
+                />
+                <p className="text-[11px] text-neutral-500 mt-1">
+                  Calculated weight: {shipModalOrder.totalWeightGrams || 100}g (Product 100g · 3-Pair Combo 200g · Bundle 500g)
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShipModalOrder(null)}
+                  className="px-4 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono font-bold uppercase text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isShipping}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-black text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-neutral-800 disabled:opacity-60 cursor-pointer"
+                >
+                  <Send size={14} />
+                  {isShipping ? 'Generating AWB...' : 'Create Shipment & AWB'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Order Details & Live Tracking Modal */}
+      {activeSelectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white border border-neutral-200 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="p-6 border-b border-neutral-200 flex items-center justify-between bg-neutral-50 sticky top-0 z-10">
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-xl font-black text-black font-mono">
+                    {activeSelectedOrder.orderNumber}
+                  </h2>
+                  <StatusBadge status={activeSelectedOrder.orderStatus} />
                 </div>
-                <div className="divide-y divide-[#deded8] border border-[#deded8] rounded-xl overflow-hidden">
-                  {selectedOrder.items.map((item, idx) => (
-                    <div key={idx} className="p-3.5 flex items-center justify-between bg-white text-sm">
-                      <div className="flex items-center gap-3">
-                        <Package size={17} className="text-[#028f99]" />
-                        <div>
-                          <div className="font-semibold text-neutral-900">{item.name}</div>
-                          <div className="text-xs text-neutral-400 font-mono">Qty: {item.qty}</div>
-                        </div>
-                      </div>
-                      <div className="font-mono font-bold text-neutral-900">
-                        ₹{item.price * item.qty}
-                      </div>
+                <p className="text-xs text-neutral-500 font-mono mt-1">
+                  Placed: {formatDateTime(activeSelectedOrder.createdAt)} · Parcel Weight:{' '}
+                  {activeSelectedOrder.totalWeightGrams || 100}g
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="p-2 bg-neutral-200/70 hover:bg-neutral-200 rounded-xl text-neutral-600 hover:text-black transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {/* Customer & Payment */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-neutral-50 p-4 rounded-xl border border-neutral-200 space-y-1.5">
+                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5 mb-2">
+                    <MapPin size={13} />
+                    Customer &amp; Delivery Address
+                  </h3>
+                  <p className="text-black font-bold">
+                    {activeSelectedOrder.customerSnapshot?.name}
+                  </p>
+                  <p className="text-neutral-600 text-xs font-mono">
+                    {activeSelectedOrder.customerSnapshot?.email}
+                  </p>
+                  <p className="text-neutral-600 text-xs font-mono">
+                    {activeSelectedOrder.customerSnapshot?.phone}
+                  </p>
+                  <p className="text-neutral-700 text-sm font-medium pt-1">
+                    {activeSelectedOrder.shippingAddress?.address}
+                    {activeSelectedOrder.shippingAddress?.apartment
+                      ? `, ${activeSelectedOrder.shippingAddress.apartment}`
+                      : ''}
+                  </p>
+                  <p className="text-neutral-600 text-xs font-mono">
+                    {activeSelectedOrder.shippingAddress?.city},{' '}
+                    {activeSelectedOrder.shippingAddress?.state} —{' '}
+                    {activeSelectedOrder.shippingAddress?.pincode}
+                  </p>
+                </div>
+
+                <div className="bg-neutral-50 p-4 rounded-xl border border-neutral-200 space-y-2">
+                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5 mb-2">
+                    <CreditCard size={13} />
+                    Razorpay Prepaid Summary
+                  </h3>
+                  <div className="flex justify-between text-xs font-mono text-neutral-600">
+                    <span>Gateway Status</span>
+                    <span className="font-bold text-emerald-700">
+                      {activeSelectedOrder.payment?.status || 'Paid'} ({activeSelectedOrder.payment?.gateway || 'Razorpay'})
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs font-mono text-neutral-600">
+                    <span>Payment ID</span>
+                    <span className="text-black font-bold">
+                      {activeSelectedOrder.payment?.razorpayPaymentId || '—'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs font-mono text-neutral-600">
+                    <span>Razorpay Order ID</span>
+                    <span className="text-black">
+                      {activeSelectedOrder.payment?.razorpayOrderId || '—'}
+                    </span>
+                  </div>
+                  {activeSelectedOrder.pricing?.discountAmount > 0 && (
+                    <div className="flex justify-between text-xs font-mono text-emerald-700">
+                      <span>
+                        Coupon ({activeSelectedOrder.pricing.discountCode || 'DISCOUNT'})
+                      </span>
+                      <span>-₹{activeSelectedOrder.pricing.discountAmount}</span>
                     </div>
-                  ))}
-                  <div className="p-4 bg-[#f7f7f4] flex items-center justify-between font-mono font-bold text-neutral-900 text-sm">
-                    <span>Total Amount:</span>
-                    <span className="text-base">₹{selectedOrder.total}</span>
+                  )}
+                  <div className="flex justify-between text-sm font-mono font-black text-black pt-2 border-t border-neutral-200">
+                    <span>Total Paid</span>
+                    <span>
+                      ₹{Number(activeSelectedOrder.pricing?.total || 0).toLocaleString('en-IN')}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* Status and Actions */}
-              <div className="flex items-center justify-between pt-2">
-                <div>
-                  <span className="text-xs text-neutral-400 block font-mono mb-1">Current Status:</span>
-                  <StatusBadge status={selectedOrder.orderStatus} />
+              {/* Delhivery Logistics & Scan Timeline */}
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
+                      <Truck size={14} />
+                      Delhivery AWB &amp; Live Tracking
+                    </h3>
+                    {activeSelectedOrder.delhivery?.isShipped ? (
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                        <span className="font-mono text-sm font-black text-black">
+                          AWB: {activeSelectedOrder.delhivery.awb}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyAwb(activeSelectedOrder.delhivery.awb)
+                          }
+                          className="p-1 rounded-md text-neutral-500 hover:text-black hover:bg-neutral-200 cursor-pointer"
+                        >
+                          {copiedAwb === activeSelectedOrder.delhivery.awb ? (
+                            <Check size={13} className="text-emerald-600" />
+                          ) : (
+                            <Copy size={13} />
+                          )}
+                        </button>
+                        {activeSelectedOrder.delhivery.isDummyMode && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-amber-100 text-amber-800">
+                            Sandbox / Dummy AWB
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm font-bold text-amber-800 mt-1">
+                        Pending Dispatch — Customer paid, waiting for Admin to ship via Delhivery.
+                      </p>
+                    )}
+                  </div>
+
+                  {activeSelectedOrder.delhivery?.isShipped ? (
+                    <button
+                      type="button"
+                      onClick={() => handleTrackOrder(activeSelectedOrder._id)}
+                      disabled={trackingOrderId === activeSelectedOrder._id}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-neutral-800 disabled:opacity-60 cursor-pointer self-start"
+                    >
+                      <RefreshCw
+                        size={13}
+                        className={
+                          trackingOrderId === activeSelectedOrder._id
+                            ? 'animate-spin'
+                            : ''
+                        }
+                      />
+                      Sync Live Tracking
+                    </button>
+                  ) : (
+                    activeSelectedOrder.orderStatus !== 'Cancelled' && (
+                      <button
+                        type="button"
+                        onClick={() => openShipModal(activeSelectedOrder)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-neutral-800 cursor-pointer self-start"
+                      >
+                        <Truck size={14} />
+                        Ship with Delhivery
+                      </button>
+                    )
+                  )}
                 </div>
-                <button
-                  onClick={() => handleStatusChange(selectedOrder.id, 'Delivered')}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-mono font-bold tracking-wider uppercase flex items-center gap-1.5 transition-colors shadow-xs"
-                >
-                  <CheckCircle2 size={15} />
-                  <span>Mark Delivered</span>
-                </button>
+
+                {activeSelectedOrder.delhivery?.isShipped && (
+                  <div className="space-y-3 border-t border-neutral-200 pt-3">
+                    <div className="flex flex-wrap gap-4 text-xs font-mono text-neutral-600">
+                      <span>
+                        Current Hub:{' '}
+                        <strong className="text-black">
+                          {activeSelectedOrder.delhivery.location || 'Origin Warehouse'}
+                        </strong>
+                      </span>
+                      <span>
+                        Courier Status:{' '}
+                        <strong className="text-black">
+                          {activeSelectedOrder.delhivery.status || 'Manifested'}
+                        </strong>
+                      </span>
+                      <span>
+                        Last Synced:{' '}
+                        <strong className="text-black">
+                          {formatDateTime(activeSelectedOrder.delhivery.lastTrackedAt)}
+                        </strong>
+                      </span>
+                    </div>
+
+                    {Array.isArray(activeSelectedOrder.delhivery.trackingHistory) &&
+                      activeSelectedOrder.delhivery.trackingHistory.length > 0 && (
+                        <div className="space-y-2.5 pl-2 border-l-2 border-neutral-300">
+                          {activeSelectedOrder.delhivery.trackingHistory.map(
+                            (event, idx) => (
+                              <div key={`${event.timestamp}-${idx}`} className="pl-3">
+                                <p className="text-xs font-bold text-black">
+                                  {event.status}
+                                  {event.location ? ` · ${event.location}` : ''}
+                                </p>
+                                {event.remarks && (
+                                  <p className="text-xs text-neutral-600">
+                                    {event.remarks}
+                                  </p>
+                                )}
+                                <p className="text-[11px] font-mono text-neutral-500">
+                                  {formatDateTime(event.timestamp)}
+                                </p>
+                              </div>
+                            )
+                          )}
+                        </div>
+                      )}
+                  </div>
+                )}
+              </div>
+
+              {/* Order Items */}
+              <div>
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-500 mb-3">
+                  Items Ordered ({activeSelectedOrder.items?.length || 0})
+                </h3>
+                <div className="bg-neutral-50 border border-neutral-200 rounded-xl overflow-hidden">
+                  <div className="divide-y divide-neutral-200">
+                    {(activeSelectedOrder.items || []).map((item, idx) => (
+                      <div
+                        key={`${item.itemId || idx}-${item.name}`}
+                        className="p-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          {item.image ? (
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              className="w-11 h-11 rounded-lg object-cover border border-neutral-200 bg-white shrink-0"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-lg border border-neutral-200 bg-white flex items-center justify-center shrink-0">
+                              <Package size={16} className="text-neutral-400" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-black font-bold text-sm truncate">
+                              {item.name}
+                            </p>
+                            <p className="text-xs text-neutral-500 font-mono">
+                              Qty: {item.qty} × ₹{item.unitPrice} · {item.size || 'Free Size'} ·{' '}
+                              {item.weightGrams || 100}g
+                            </p>
+                          </div>
+                        </div>
+                        <p className="font-mono font-bold text-black shrink-0">
+                          ₹{Number(item.lineTotal || 0).toLocaleString('en-IN')}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

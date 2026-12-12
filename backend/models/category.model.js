@@ -15,6 +15,12 @@ const categorySchema = new mongoose.Schema(
       default: "",
     },
 
+    order: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     isActive: {
       type: Boolean,
       required: true,

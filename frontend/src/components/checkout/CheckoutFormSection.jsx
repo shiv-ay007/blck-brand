@@ -1,23 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Banknote,
   CheckCircle2,
   CreditCard,
   Loader2,
+  Lock,
   MapPin,
   Plus,
   Save,
   ShieldCheck,
+  Tag,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatINR } from '../../utils/currency.js';
 import { isValidIndianPincode, lookupIndianPincode } from '../../utils/pincodeLookup.js';
+import { loadRazorpayScript } from '../../utils/razorpayLoader.js';
 import { showSweetToast } from '../../utils/sweetToast.jsx';
 import {
   selectCurrentUser,
@@ -29,6 +32,11 @@ import {
   useAddShippingAddressMutation,
   useSaveCustomerMutation,
 } from '../../store/api/customerApi.js';
+import {
+  useCreateRazorpayOrderMutation,
+  useValidateCouponMutation,
+  useVerifyRazorpayPaymentMutation,
+} from '../../store/api/orderApi.js';
 
 const initialForm = {
   firstName: '',
@@ -43,25 +51,30 @@ const initialForm = {
   country: 'India',
 };
 
-const paymentMethods = [
-  {
-    id: 'cod',
-    title: 'Cash on Delivery',
-    subtitle: 'Pay cash or UPI on doorstep',
-    badge: 'Recommended',
-    icon: Banknote,
-  },
-  {
-    id: 'upi',
-    title: 'UPI / Cards / NetBanking',
-    subtitle: 'GPay, PhonePe, Paytm & Cards',
-    badge: 'Instant',
-    icon: CreditCard,
-  },
-];
+function getLineWeightGrams(line) {
+  const catHint = String(line?.product?.category || '').toUpperCase();
+  const unitWeight = catHint.includes('BUNDLE')
+    ? 500
+    : catHint.includes('3-PAIR') || catHint.includes('COMBO')
+      ? 200
+      : 100;
+  return unitWeight * (line.qty || 1);
+}
 
 export default function CheckoutFormSection() {
-  const { lines, itemCount, subtotal, clearCart } = useCart();
+  const {
+    lines,
+    itemCount,
+    subtotal,
+    appliedCoupon,
+    setAppliedCoupon,
+    clearCoupon,
+    couponEligible,
+    couponShortfall,
+    discountAmount,
+    finalTotal,
+    clearCart,
+  } = useCart();
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -70,14 +83,27 @@ export default function CheckoutFormSection() {
 
   const [saveCustomer, { isLoading: isSavingCustomer }] = useSaveCustomerMutation();
   const [addShippingAddress, { isLoading: isAddingAddress }] = useAddShippingAddressMutation();
+  const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
+  const [createRazorpayOrder, { isLoading: isCreatingRzp }] = useCreateRazorpayOrderMutation();
+  const [verifyRazorpayPayment, { isLoading: isVerifyingRzp }] = useVerifyRazorpayPaymentMutation();
 
   const [form, setForm] = useState(initialForm);
-  const [paymentMethod, setPaymentMethod] = useState('cod');
   const [pinLoading, setPinLoading] = useState(false);
   const [pinMatched, setPinMatched] = useState(null);
   const [errors, setErrors] = useState({});
   const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
+
+  const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
+  const [couponError, setCouponError] = useState('');
+  const [dummyRzpSession, setDummyRzpSession] = useState(null);
+
+  const estimatedWeightGrams = useMemo(
+    () => Math.max(100, lines.reduce((sum, line) => sum + getLineWeightGrams(line), 0)),
+    [lines]
+  );
+
+  const isPaying = isCreatingRzp || isVerifyingRzp;
 
   const savedAddresses = currentUser?.shippingAddresses || [];
 
@@ -264,16 +290,84 @@ export default function CheckoutFormSection() {
     }
   };
 
-  const submit = (event) => {
+  const buildOrderItemsPayload = () =>
+    lines.map((line) => ({
+      id: line.id,
+      qty: line.qty,
+      size: line.size || 'Free Size',
+      name: line.product.name,
+      category: line.product.category,
+      unitPrice: Number(line.product.samplePrice ?? line.product.price ?? 0),
+      image: line.product.image,
+    }));
+
+  const handleApplyCoupon = async () => {
+    const clean = couponInput.trim().toUpperCase();
+    if (!clean) {
+      setCouponError('Please enter a coupon code');
+      return;
+    }
+    setCouponError('');
+    try {
+      const res = await validateCoupon({ code: clean, subtotal }).unwrap();
+      setAppliedCoupon(res.data);
+      setCouponInput(res.data.code);
+      showSweetToast({
+        image: lines[0]?.product?.image,
+        badge: res.data.code,
+        title: `Saved ${formatINR(res.data.discountAmount)}!`,
+        subtitle: 'Promo code applied to your order',
+        variant: 'cart',
+      });
+    } catch (err) {
+      clearCoupon();
+      setCouponError(err?.data?.message || 'Invalid coupon code');
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    clearCoupon();
+    setCouponInput('');
+    setCouponError('');
+  };
+
+  const finalizeVerifiedOrder = async (verifyPayload) => {
+    const res = await verifyRazorpayPayment(verifyPayload).unwrap();
+    const savedOrder = res.data;
+
+    const orderSummary = {
+      id: savedOrder.orderNumber,
+      orderId: savedOrder._id,
+      name: savedOrder.customerSnapshot?.firstName || currentUser.firstName,
+      subtotal: savedOrder.pricing?.total ?? finalTotal,
+      originalSubtotal: savedOrder.pricing?.subtotal ?? subtotal,
+      discountCode: savedOrder.pricing?.discountCode || null,
+      discountAmount: savedOrder.pricing?.discountAmount || 0,
+      count: itemCount,
+      totalWeightGrams: savedOrder.totalWeightGrams || estimatedWeightGrams,
+      paymentMethod: savedOrder.payment?.method || 'Razorpay Prepaid',
+      razorpayPaymentId: savedOrder.payment?.razorpayPaymentId,
+      city: savedOrder.shippingAddress?.city,
+      state: savedOrder.shippingAddress?.state,
+      pincode: savedOrder.shippingAddress?.pincode,
+    };
+
+    sessionStorage.setItem('blck_demo_last_order', JSON.stringify(orderSummary));
+    clearCart();
+    setDummyRzpSession(null);
+    navigate('/order-confirmed', { replace: true });
+  };
+
+  const submit = async (event) => {
     event.preventDefault();
-    if (!lines.length) return;
+    if (!lines.length || isPaying) return;
 
     if (!isAuthenticated) {
       showSweetToast({
         image: lines[0]?.product?.image,
         badge: 'Save Required',
         title: 'Please save your details first',
-        subtitle: 'Click "Save Details & Continue" before placing your order',
+        subtitle: 'Click "Save Details & Continue" before proceeding to payment',
         variant: 'wishlist-remove',
       });
       return;
@@ -285,29 +379,175 @@ export default function CheckoutFormSection() {
         image: lines[0]?.product?.image,
         badge: 'Select Address',
         title: 'Please select or save a shipping address',
-        subtitle: 'Choose a delivery address to place your order',
+        subtitle: 'Choose a delivery address to continue',
         variant: 'wishlist-remove',
       });
       return;
     }
 
-    const chosenMethod =
-      paymentMethods.find((m) => m.id === paymentMethod)?.title || 'Cash on Delivery';
+    try {
+      let activeCouponCode = couponEligible ? appliedCoupon?.code : undefined;
 
-    const orderSummary = {
-      id: `BLCK-${Date.now().toString().slice(-7)}`,
-      name: currentUser.firstName,
-      subtotal,
-      count: itemCount,
-      paymentMethod: chosenMethod,
-      city: activeAddress.city,
-      state: activeAddress.state,
-      pincode: activeAddress.pincode,
-    };
+      // If user typed a coupon code without clicking Apply yet, validate it first
+      if (!appliedCoupon && couponInput.trim()) {
+        try {
+          const valRes = await validateCoupon({
+            code: couponInput.trim().toUpperCase(),
+            subtotal,
+          }).unwrap();
+          setAppliedCoupon(valRes.data);
+          setCouponInput(valRes.data.code);
+          activeCouponCode = valRes.data.code;
+          setCouponError('');
+        } catch (couponErr) {
+          const msg = couponErr?.data?.message || 'Invalid coupon code';
+          setCouponError(msg);
+          showSweetToast({
+            image: lines[0]?.product?.image,
+            badge: 'Coupon Invalid',
+            title: msg,
+            subtitle: 'Fix or clear the promo code to continue',
+            variant: 'wishlist-remove',
+          });
+          return;
+        }
+      }
 
-    sessionStorage.setItem('blck_demo_last_order', JSON.stringify(orderSummary));
-    clearCart();
-    navigate('/order-confirmed', { replace: true });
+      const itemsPayload = buildOrderItemsPayload();
+      const sessionRes = await createRazorpayOrder({
+        items: itemsPayload,
+        addressId: selectedAddressId,
+        couponCode: activeCouponCode,
+      }).unwrap();
+
+      const session = sessionRes.data;
+
+      if (session.isDummyMode) {
+        setDummyRzpSession({
+          ...session,
+          itemsPayload,
+          addressId: selectedAddressId,
+          couponCode: activeCouponCode,
+          activeAddress,
+        });
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        showSweetToast({
+          image: lines[0]?.product?.image,
+          badge: 'Gateway Error',
+          title: 'Could not load Razorpay checkout',
+          subtitle: 'Please check your internet connection and retry',
+          variant: 'wishlist-remove',
+        });
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: session.keyId,
+        amount: session.amount,
+        currency: session.currency || 'INR',
+        name: 'BLCK',
+        description: `BLCK Order (${itemCount} items)`,
+        order_id: session.razorpayOrderId,
+        prefill: {
+          name: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim(),
+          email: currentUser.email || '',
+          contact: currentUser.phone || '',
+        },
+        theme: { color: '#068F8F' },
+        handler: async (rzpResponse) => {
+          try {
+            await finalizeVerifiedOrder({
+              razorpay_order_id: rzpResponse.razorpay_order_id,
+              razorpay_payment_id: rzpResponse.razorpay_payment_id,
+              razorpay_signature: rzpResponse.razorpay_signature,
+              paymentMethodLabel: 'Razorpay Prepaid',
+              items: itemsPayload,
+              addressId: selectedAddressId,
+              couponCode: activeCouponCode,
+            });
+          } catch (verifyErr) {
+            showSweetToast({
+              image: lines[0]?.product?.image,
+              badge: 'Verification Failed',
+              title: verifyErr?.data?.message || 'Payment verification failed',
+              subtitle: 'Order was not created',
+              variant: 'wishlist-remove',
+            });
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            showSweetToast({
+              image: lines[0]?.product?.image,
+              badge: 'Payment Cancelled',
+              title: 'Payment not completed',
+              subtitle: 'No order was placed. You can try again anytime.',
+              variant: 'wishlist-remove',
+            });
+          },
+        },
+      });
+
+      rzp.on('payment.failed', (failRes) => {
+        showSweetToast({
+          image: lines[0]?.product?.image,
+          badge: 'Payment Failed',
+          title: failRes?.error?.description || 'Transaction failed',
+          subtitle: 'No order was created. Please try again.',
+          variant: 'wishlist-remove',
+        });
+      });
+
+      rzp.open();
+    } catch (err) {
+      showSweetToast({
+        image: lines[0]?.product?.image,
+        badge: 'Payment Error',
+        title: err?.data?.message || 'Unable to initiate Razorpay payment',
+        subtitle: 'Please try again',
+        variant: 'wishlist-remove',
+      });
+    }
+  };
+
+  const handleDummySuccess = async () => {
+    if (!dummyRzpSession || isVerifyingRzp) return;
+    try {
+      const dummyPaymentId = `pay_dummy_${Date.now().toString(36)}`;
+      await finalizeVerifiedOrder({
+        razorpay_order_id: dummyRzpSession.razorpayOrderId,
+        razorpay_payment_id: dummyPaymentId,
+        paymentMethodLabel: 'Razorpay Prepaid (Test)',
+        items: dummyRzpSession.itemsPayload,
+        addressId: dummyRzpSession.addressId,
+        couponCode: dummyRzpSession.couponCode,
+        isDummySimulation: true,
+      });
+    } catch (err) {
+      setDummyRzpSession(null);
+      showSweetToast({
+        image: lines[0]?.product?.image,
+        badge: 'Error',
+        title: err?.data?.message || 'Could not confirm order',
+        subtitle: 'Please try again',
+        variant: 'wishlist-remove',
+      });
+    }
+  };
+
+  const handleDummyFailure = () => {
+    setDummyRzpSession(null);
+    showSweetToast({
+      image: lines[0]?.product?.image,
+      badge: 'Payment Failed',
+      title: 'Payment failed or cancelled',
+      subtitle: 'Order was NOT created because payment did not succeed.',
+      variant: 'wishlist-remove',
+    });
   };
 
   const inputClass = (fieldName) =>
@@ -702,86 +942,56 @@ export default function CheckoutFormSection() {
               )}
             </div>
 
-            {/* Payment Method Toggle (COD vs UPI / Cards) */}
+            {/* Razorpay Online Payment Section (Prepaid Only — No COD) */}
             <div className="rounded-2xl bg-white border border-[#e5e5e0] p-6 sm:p-7 shadow-2xs">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#112340] mb-5 pb-3 border-b border-[#ecece6]">
-                3. Payment Method
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {paymentMethods.map((method) => {
-                  const Icon = method.icon;
-                  const isSelected = paymentMethod === method.id;
-                  return (
-                    <button
-                      key={method.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(method.id)}
-                      aria-pressed={isSelected}
-                      className={`text-left p-4 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${
-                        isSelected
-                          ? 'bg-[#041a20] border-[#041a20] text-white shadow-md'
-                          : 'bg-[#f7f7f4] border-[#deded8] text-[#112340] hover:border-[#068F8F]'
-                      }`}
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                          isSelected
-                            ? 'bg-[#068F8F] text-white'
-                            : 'bg-white text-[#068F8F] border border-[#deded8]'
-                        }`}
-                      >
-                        <Icon size={19} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <strong className="text-xs sm:text-sm font-bold block truncate">
-                            {method.title}
-                          </strong>
-                          <span
-                            className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
-                              isSelected
-                                ? 'bg-[#7CC5BE] text-[#041a20]'
-                                : 'bg-[#7CC5BE]/20 text-[#068F8F]'
-                            }`}
-                          >
-                            {method.badge}
-                          </span>
-                        </div>
-                        <p
-                          className={`text-[11px] mt-1 mb-0 ${
-                            isSelected ? 'text-white/75' : 'text-gray-500'
-                          }`}
-                        >
-                          {method.subtitle}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between gap-3 mb-5 pb-3 border-b border-[#ecece6]">
+                <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#112340] m-0">
+                  3. Secure Payment (Razorpay)
+                </h2>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-mono font-bold uppercase tracking-wider">
+                  <Lock size={11} /> Prepaid Only
+                </span>
               </div>
 
-              {paymentMethod === 'upi' && (
-                <div className="mt-4 p-3.5 rounded-xl bg-[#f7f7f4] border border-[#deded8] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#112340]">
-                  <span className="font-semibold">Supported apps &amp; cards:</span>
-                  <div className="flex items-center gap-2 text-[10px] font-bold">
-                    <span className="px-2.5 py-1 rounded-md bg-white border border-[#deded8]">GPay</span>
-                    <span className="px-2.5 py-1 rounded-md bg-white border border-[#deded8]">PhonePe</span>
-                    <span className="px-2.5 py-1 rounded-md bg-white border border-[#deded8]">UPI</span>
-                    <span className="px-2.5 py-1 rounded-md bg-white border border-[#deded8]">Visa / Mastercard</span>
-                  </div>
+              <div className="p-4 sm:p-5 rounded-xl bg-[#041a20] text-white border border-[#0f4a54] flex items-start gap-3.5 shadow-sm">
+                <div className="w-11 h-11 rounded-xl bg-[#068F8F] text-white flex items-center justify-center shrink-0">
+                  <CreditCard size={20} />
                 </div>
-              )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-sm font-bold text-white">
+                      Razorpay Checkout (UPI / Cards / NetBanking)
+                    </strong>
+                    <span className="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#7CC5BE] text-[#041a20] shrink-0">
+                      Instant Confirm
+                    </span>
+                  </div>
+                  <p className="text-xs text-white/75 mt-1 mb-0">
+                    Orders are confirmed and queued for dispatch only after verified online payment via Razorpay.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 p-3.5 rounded-xl bg-[#f7f7f4] border border-[#deded8] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#112340]">
+                <span className="font-semibold">Accepted via Razorpay:</span>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+                  <span className="px-2.5 py-1 rounded-md bg-white border border-[#deded8]">UPI / GPay / PhonePe</span>
+                  <span className="px-2.5 py-1 rounded-md bg-white border border-[#deded8]">Visa / Mastercard / RuPay</span>
+                  <span className="px-2.5 py-1 rounded-md bg-white border border-[#deded8]">NetBanking</span>
+                </div>
+              </div>
             </div>
 
             <button
-              className="h-[54px] w-full rounded-xl inline-flex justify-between items-center px-6 transition-all duration-200 font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase bg-[#041a20] hover:bg-[#068F8F] text-white shadow-md hover:shadow-lg cursor-pointer"
+              className="h-[54px] w-full rounded-xl inline-flex justify-between items-center px-6 transition-all duration-200 font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase bg-[#041a20] hover:bg-[#068F8F] disabled:opacity-60 text-white shadow-md hover:shadow-lg cursor-pointer"
               type="submit"
+              disabled={isPaying}
             >
-              <span className="text-white">
-                {paymentMethod === 'cod'
-                  ? `PLACE COD ORDER — ${formatINR(subtotal)}`
-                  : `PROCEED TO PAY — ${formatINR(subtotal)}`}
+              <span className="text-white inline-flex items-center gap-2">
+                {isPaying && <Loader2 size={16} className="animate-spin" />}
+                {isPaying
+                  ? 'PROCESSING PAYMENT...'
+                  : `PAY NOW VIA RAZORPAY — ${formatINR(finalTotal)}`}
               </span>
               <ArrowRight size={18} className="text-white" />
             </button>
@@ -793,7 +1003,7 @@ export default function CheckoutFormSection() {
               YOUR ORDER ({itemCount})
             </h2>
 
-            <div className="flex flex-col gap-4 max-h-[360px] overflow-y-auto pr-1">
+            <div className="flex flex-col gap-4 max-h-[320px] overflow-y-auto pr-1">
               {lines.map((line) => (
                 <div
                   className="flex items-center gap-3.5"
@@ -814,7 +1024,7 @@ export default function CheckoutFormSection() {
                       {line.product.name}
                     </strong>
                     <p className="text-[11px] font-mono text-gray-500 mt-0.5 mb-0">
-                      Size: {line.size}
+                      Size: {line.size} · {getLineWeightGrams(line)}g
                     </p>
                   </div>
                   <span className="text-sm font-sans font-bold whitespace-nowrap text-[#112340]">
@@ -824,20 +1034,95 @@ export default function CheckoutFormSection() {
               ))}
             </div>
 
-            <div className="mt-6 pt-5 border-t border-[#ecece6] space-y-3 text-xs font-mono">
+            {/* Promo / Coupon Code Input */}
+            <div className="mt-5 pt-5 border-t border-[#ecece6]">
+              <label className="block text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#112340] mb-2">
+                Promo / Discount Code
+              </label>
+              {appliedCoupon ? (
+                <div
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-mono ${
+                    couponEligible
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-800'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 font-bold">
+                    <Tag size={13} />
+                    {couponEligible
+                      ? `${appliedCoupon.code} (-${formatINR(discountAmount)})`
+                      : `${appliedCoupon.code} (Add ${formatINR(couponShortfall)} more)`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    className="text-current hover:text-rose-600 p-0.5 cursor-pointer"
+                    aria-label="Remove coupon"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-stretch gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value.toUpperCase());
+                      if (couponError) setCouponError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyCoupon();
+                      }
+                    }}
+                    placeholder="ENTER PROMO CODE"
+                    className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-[#f7f7f4] border border-[#deded8] focus:border-[#068F8F] text-xs font-mono uppercase text-[#112340] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={isValidatingCoupon}
+                    className="h-10 px-4 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+                  >
+                    {isValidatingCoupon ? '...' : 'Apply'}
+                  </button>
+                </div>
+              )}
+              {couponError && (
+                <p className="text-[11px] text-red-600 font-mono mt-1.5 mb-0 flex items-center gap-1">
+                  <AlertCircle size={12} /> {couponError}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-5 pt-5 border-t border-[#ecece6] space-y-2.5 text-xs font-mono">
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">SUBTOTAL</span>
                 <strong className="text-sm font-sans font-bold">{formatINR(subtotal)}</strong>
               </div>
+              {discountAmount > 0 && (
+                <div className="flex items-center justify-between text-emerald-600">
+                  <span className="font-bold uppercase tracking-wider">
+                    DISCOUNT ({appliedCoupon?.code})
+                  </span>
+                  <strong className="text-sm font-sans font-bold">
+                    -{formatINR(discountAmount)}
+                  </strong>
+                </div>
+              )}
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">SHIPPING</span>
                 <span className="font-bold text-[#068F8F]">FREE PAN-INDIA</span>
               </div>
               <div className="flex items-center justify-between text-[#112340]">
+                <span className="text-gray-500 font-bold uppercase tracking-wider">PARCEL WEIGHT</span>
+                <span className="font-semibold text-[#112340]">{estimatedWeightGrams}g</span>
+              </div>
+              <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">PAYMENT</span>
-                <span className="font-bold text-[#112340]">
-                  {paymentMethod === 'cod' ? 'Cash on Delivery' : 'UPI / Cards'}
-                </span>
+                <span className="font-bold text-[#112340]">Razorpay Prepaid</span>
               </div>
             </div>
 
@@ -846,13 +1131,13 @@ export default function CheckoutFormSection() {
                 ORDER TOTAL
               </span>
               <strong className="font-sans text-xl font-black text-[#112340]">
-                {formatINR(subtotal)}
+                {formatINR(finalTotal)}
               </strong>
             </div>
 
             <div className="mt-5 pt-4 border-t border-[#ecece6] flex items-center gap-2 text-[11px] font-mono text-gray-500">
               <ShieldCheck size={15} className="text-[#068F8F] shrink-0" />
-              <span>100% genuine BLCK drop · Same-day dispatch</span>
+              <span>100% genuine BLCK drop · Shipped via Delhivery Express</span>
             </div>
           </aside>
         </div>
@@ -868,6 +1153,87 @@ export default function CheckoutFormSection() {
             <span className="text-white">BACK TO SHOP</span>
             <ArrowRight size={17} className="text-white" />
           </Link>
+        </div>
+      )}
+
+      {/* Razorpay Dummy / Test Checkout Simulator Modal (Active when live keys are not in .env yet) */}
+      {dummyRzpSession && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Razorpay Test Payment Gateway"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden border border-[#deded8]">
+            <div className="bg-[#072654] text-white px-6 py-5 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-sky-300 block">
+                  Razorpay Test Gateway (Dummy Keys Active)
+                </span>
+                <h3 className="text-lg font-bold m-0 mt-0.5">BLCK Official Store</h3>
+                <p className="text-xs text-white/75 font-mono m-0 mt-0.5">
+                  Order Ref: {dummyRzpSession.razorpayOrderId}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] font-mono uppercase text-white/70 block">Payable</span>
+                <strong className="text-xl font-black">{formatINR(dummyRzpSession.pricing.total)}</strong>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="rounded-xl bg-[#f7f7f4] border border-[#e5e5e0] p-4 text-xs font-mono space-y-1.5 text-[#112340]">
+                <div>
+                  <strong className="uppercase text-gray-500">Customer:</strong>{' '}
+                  {currentUser?.firstName} {currentUser?.lastName} ({currentUser?.phone})
+                </div>
+                <div>
+                  <strong className="uppercase text-gray-500">Deliver to:</strong>{' '}
+                  {dummyRzpSession.activeAddress?.city}, {dummyRzpSession.activeAddress?.state} —{' '}
+                  {dummyRzpSession.activeAddress?.pincode}
+                </div>
+                <div>
+                  <strong className="uppercase text-gray-500">Weight:</strong>{' '}
+                  {dummyRzpSession.totalWeightGrams}g · Prepaid
+                </div>
+              </div>
+
+              <p className="text-xs text-gray-500 m-0 leading-relaxed">
+                Replace <code className="bg-gray-100 px-1 py-0.5 rounded">RAZORPAY_KEY_ID</code> and{' '}
+                <code className="bg-gray-100 px-1 py-0.5 rounded">RAZORPAY_KEY_SECRET</code> in backend{' '}
+                <code className="bg-gray-100 px-1 py-0.5 rounded">.env</code> to open live Razorpay popup. Orders are saved <strong>only</strong> on payment success.
+              </p>
+
+              <div className="flex flex-col gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleDummySuccess}
+                  disabled={isVerifyingRzp}
+                  className="h-12 w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isVerifyingRzp ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : (
+                    <CheckCircle2 size={15} />
+                  )}
+                  <span>
+                    {isVerifyingRzp
+                      ? 'Verifying & Confirming Order...'
+                      : `Simulate Payment Success (${formatINR(dummyRzpSession.pricing.total)})`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDummyFailure}
+                  disabled={isVerifyingRzp}
+                  className="h-11 w-full rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  Simulate Payment Failed / Cancel
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </section>

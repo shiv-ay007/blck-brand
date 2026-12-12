@@ -37,7 +37,7 @@ export default function PincodeChecker() {
     <div className="my-6 py-5 border-y border-[#deded8]">
       <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#112340] mb-3">
         <MapPin size={15} className="text-[#068F8F]" />
-        <span>CHECK DELIVERY &amp; COD AVAILABILITY</span>
+        <span>CHECK DELIVERY AVAILABILITY</span>
       </div>
 
       <form onSubmit={checkPincode} className="flex items-stretch gap-2.5">

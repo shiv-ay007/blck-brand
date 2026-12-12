@@ -5,21 +5,10 @@ import Product from "../models/product.model.js";
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const COLLECTION_ORDER_PATTERNS = [/art\s*of\s*sock/i, /colou?r\s*theory/i, /bamboo/i];
-
-const sortCategoriesBySequence = (list) =>
-  [...list].sort((a, b) => {
-    const idxA = COLLECTION_ORDER_PATTERNS.findIndex((re) => re.test(a?.name || ""));
-    const idxB = COLLECTION_ORDER_PATTERNS.findIndex((re) => re.test(b?.name || ""));
-    const rankA = idxA === -1 ? COLLECTION_ORDER_PATTERNS.length : idxA;
-    const rankB = idxB === -1 ? COLLECTION_ORDER_PATTERNS.length : idxB;
-    return rankA - rankB;
-  });
-
 // CREATE CATEGORY
 export const createCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description, order } = req.body;
 
     if (!name?.trim()) {
       return res.status(400).json({
@@ -28,7 +17,8 @@ export const createCategory = async (req, res) => {
       });
     }
 
-    const category = await Category.create({ name, description });
+    const parsedOrder = Number.isFinite(Number(order)) ? Math.max(0, Number(order)) : 0;
+    const category = await Category.create({ name, description, order: parsedOrder });
 
     return res.status(201).json({
       success: true,
@@ -60,8 +50,7 @@ export const getAllCategories = async (req, res) => {
     }
 
     if (req.query.all === "true") {
-      const rawCategories = await Category.find(filter).sort({ createdAt: 1 }).lean();
-      const categories = sortCategoriesBySequence(rawCategories);
+      const categories = await Category.find(filter).sort({ order: 1, createdAt: 1 }).lean();
       return res.status(200).json({
         success: true,
         count: categories.length,
@@ -78,7 +67,7 @@ export const getAllCategories = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const [categories, total] = await Promise.all([
-      Category.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Category.find(filter).sort({ order: 1, createdAt: 1 }).skip(skip).limit(limit),
       Category.countDocuments(filter),
     ]);
 
@@ -102,13 +91,12 @@ export const getAllCategories = async (req, res) => {
 // GET ACTIVE CATEGORIES WITH POPULATED ACTIVE PRODUCTS (Storefront)
 export const getActiveCategoriesWithProducts = async (_req, res) => {
   try {
-    const rawCategories = await Category.find({
+    const categories = await Category.find({
       isActive: true,
       isDeleted: false,
     })
-      .sort({ createdAt: 1 })
+      .sort({ order: 1, createdAt: 1 })
       .lean();
-    const categories = sortCategoriesBySequence(rawCategories);
 
     const categoryIds = categories.map((cat) => cat._id);
 
@@ -197,7 +185,7 @@ export const getCategoryById = async (req, res) => {
 export const updateCategory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description } = req.body;
+    const { name, description, order } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
@@ -221,6 +209,17 @@ export const updateCategory = async (req, res) => {
 
     if (description !== undefined) {
       updateData.description = description;
+    }
+
+    if (order !== undefined && order !== "") {
+      const parsedOrder = Number(order);
+      if (Number.isNaN(parsedOrder) || parsedOrder < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Order must be a non-negative number",
+        });
+      }
+      updateData.order = parsedOrder;
     }
 
     if (Object.keys(updateData).length === 0) {

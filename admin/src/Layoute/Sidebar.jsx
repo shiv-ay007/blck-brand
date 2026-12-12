@@ -68,7 +68,7 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
     { label: 'Customers', to: '/customers', icon: Users },
     { label: 'Payments', to: '/payments', icon: CreditCard },
     { label: 'Discount Codes', to: '/discounts', icon: Tag },
-    { label: 'Shipping Integration', to: '/shipping', icon: Truck },
+    // { label: 'Shipping Integration', to: '/shipping', icon: Truck },
     { label: 'Returns & Refunds', to: '/returns', icon: RotateCcw },
     { label: 'Reports & Exports', to: '/reports', icon: FileSpreadsheet },
     { label: 'Contact Enquiries', to: '/enquiries', icon: MessageSquare },

@@ -4,7 +4,18 @@ import { formatINR } from '../utils/currency.js';
 import { showSweetToast } from '../utils/sweetToast.jsx';
 
 const STORAGE_KEY = 'blck_frontend_demo_cart_v1';
+const COUPON_STORAGE_KEY = 'blck_applied_coupon_v1';
 const CartContext = createContext(null);
+
+function readInitialCoupon() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(COUPON_STORAGE_KEY) || 'null');
+    if (raw && typeof raw === 'object' && raw.code) return raw;
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function toProductSnapshot(item) {
   if (!item || typeof item !== 'object') return null;
@@ -42,11 +53,20 @@ function readInitialCart() {
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(readInitialCart);
+  const [appliedCoupon, setAppliedCoupon] = useState(readInitialCoupon);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items]);
+
+  useEffect(() => {
+    if (appliedCoupon) {
+      sessionStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(appliedCoupon));
+    } else {
+      sessionStorage.removeItem(COUPON_STORAGE_KEY);
+    }
+  }, [appliedCoupon]);
 
   const addItem = (idOrProduct, size = 'One Size', qty = 1) => {
     const isObj = typeof idOrProduct === 'object' && idOrProduct !== null;
@@ -149,7 +169,12 @@ export function CartProvider({ children }) {
       current.filter((row) => !(row.id === id && row.size === size))
     );
 
-  const clearCart = () => setItems([]);
+  const clearCart = () => {
+    setItems([]);
+    setAppliedCoupon(null);
+  };
+
+  const clearCoupon = () => setAppliedCoupon(null);
 
   const lines = useMemo(
     () =>
@@ -168,10 +193,35 @@ export function CartProvider({ children }) {
     0
   );
 
+  const couponStatus = useMemo(() => {
+    if (!appliedCoupon || subtotal <= 0) {
+      return { discountAmount: 0, isEligible: false, shortfall: 0 };
+    }
+    const minOrder = Number(appliedCoupon.minOrderValue || 0);
+    if (minOrder > 0 && subtotal < minOrder) {
+      return { discountAmount: 0, isEligible: false, shortfall: minOrder - subtotal };
+    }
+    const rawDiscount =
+      appliedCoupon.type === 'flat'
+        ? Math.min(subtotal, Number(appliedCoupon.value) || 0)
+        : Math.min(subtotal, Math.round((subtotal * (Number(appliedCoupon.value) || 0)) / 100));
+    return { discountAmount: Math.max(0, rawDiscount), isEligible: true, shortfall: 0 };
+  }, [appliedCoupon, subtotal]);
+
+  const discountAmount = couponStatus.discountAmount;
+  const finalTotal = subtotal > 0 ? Math.max(1, subtotal - discountAmount) : 0;
+
   const value = {
     lines,
     itemCount,
     subtotal,
+    appliedCoupon,
+    setAppliedCoupon,
+    clearCoupon,
+    couponEligible: couponStatus.isEligible,
+    couponShortfall: couponStatus.shortfall,
+    discountAmount,
+    finalTotal,
     addItem,
     addItems,
     addToCart,
