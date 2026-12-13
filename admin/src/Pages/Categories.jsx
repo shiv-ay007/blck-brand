@@ -19,7 +19,7 @@ export default function Categories() {
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCat, setEditingCat] = useState(null);
-  const [form, setForm] = useState({ name: '', description: '' });
+  const [form, setForm] = useState({ name: '', description: '', order: 0 });
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
@@ -51,14 +51,14 @@ export default function Categories() {
 
   const openAdd = () => {
     setEditingCat(null);
-    setForm({ name: '', description: '' });
+    setForm({ name: '', description: '', order: total + 1 });
     setFormError('');
     setModalOpen(true);
   };
 
   const openEdit = (cat) => {
     setEditingCat(cat);
-    setForm({ name: cat.name, description: cat.description || '' });
+    setForm({ name: cat.name, description: cat.description || '', order: cat.order ?? 0 });
     setFormError('');
     setModalOpen(true);
   };
@@ -74,18 +74,25 @@ export default function Categories() {
       setFormError('Category name is required.');
       return;
     }
+    const orderNum = Number(form.order);
+    if (Number.isNaN(orderNum) || orderNum < 0) {
+      setFormError('Order must be a valid number (0 or higher).');
+      return;
+    }
     try {
       if (editingCat) {
         await updateCategory({
           id: editingCat._id,
           name: form.name.trim(),
           description: form.description.trim(),
+          order: orderNum,
         }).unwrap();
         toast.success('Category updated!');
       } else {
         await createCategory({
           name: form.name.trim(),
           description: form.description.trim(),
+          order: orderNum,
         }).unwrap();
         toast.success('Category created!');
         setPage(1);
@@ -217,6 +224,7 @@ export default function Categories() {
               <thead>
                 <tr className="border-b border-[#deded8] bg-[#f7f7f4]">
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500">ID</th>
+                  <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500">Order</th>
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500">Name</th>
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500 hidden md:table-cell">Description</th>
                   <th className="text-left px-5 py-3.5 text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500 hidden sm:table-cell">Created</th>
@@ -227,7 +235,7 @@ export default function Categories() {
               <tbody className="divide-y divide-[#deded8]">
                 {categories.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-12 text-neutral-400 font-mono text-xs">
+                    <td colSpan={7} className="text-center py-12 text-neutral-400 font-mono text-xs">
                       No categories found.
                     </td>
                   </tr>
@@ -236,6 +244,11 @@ export default function Categories() {
                     <tr key={cat._id} className="hover:bg-[#f7f7f4] transition-colors">
                       <td className="px-5 py-4 font-mono text-[11px] text-neutral-400 font-semibold">
                         {cat._id.slice(-6).toUpperCase()}
+                      </td>
+                      <td className="px-5 py-4">
+                        <span className="inline-flex items-center justify-center min-w-[30px] h-7 px-2 rounded-lg bg-[#041a20] text-[#7CC5BE] font-mono text-xs font-bold">
+                          {cat.order ?? 0}
+                        </span>
                       </td>
                       <td className="px-5 py-4 font-semibold text-neutral-900 text-sm">{cat.name}</td>
                       <td className="px-5 py-4 text-xs text-neutral-500 hidden md:table-cell max-w-xs truncate">
@@ -355,6 +368,23 @@ export default function Categories() {
                   }`}
                 />
                 {formError && <p className="text-xs text-rose-500 font-mono mt-1">{formError}</p>}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono font-bold uppercase tracking-[0.15em] text-neutral-500 mb-1.5">
+                  Display Order <span className="text-neutral-300">(sort priority: 1, 2, 3...)</span>
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={form.order}
+                  onChange={(e) => {
+                    setForm((f) => ({ ...f, order: e.target.value }));
+                    setFormError('');
+                  }}
+                  placeholder="e.g. 1"
+                  className="w-full px-4 py-2.5 text-sm border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 font-mono"
+                />
               </div>
 
               <div>

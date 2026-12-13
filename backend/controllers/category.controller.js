@@ -8,7 +8,7 @@ const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // CREATE CATEGORY
 export const createCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description, order } = req.body;
 
     if (!name?.trim()) {
       return res.status(400).json({
@@ -17,7 +17,8 @@ export const createCategory = async (req, res) => {
       });
     }
 
-    const category = await Category.create({ name, description });
+    const parsedOrder = Number.isFinite(Number(order)) ? Math.max(0, Number(order)) : 0;
+    const category = await Category.create({ name, description, order: parsedOrder });
 
     return res.status(201).json({
       success: true,
@@ -49,7 +50,7 @@ export const getAllCategories = async (req, res) => {
     }
 
     if (req.query.all === "true") {
-      const categories = await Category.find(filter).sort({ createdAt: -1 });
+      const categories = await Category.find(filter).sort({ order: 1, createdAt: 1 }).lean();
       return res.status(200).json({
         success: true,
         count: categories.length,
@@ -66,7 +67,7 @@ export const getAllCategories = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const [categories, total] = await Promise.all([
-      Category.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Category.find(filter).sort({ order: 1, createdAt: 1 }).skip(skip).limit(limit),
       Category.countDocuments(filter),
     ]);
 
@@ -94,7 +95,7 @@ export const getActiveCategoriesWithProducts = async (_req, res) => {
       isActive: true,
       isDeleted: false,
     })
-      .sort({ createdAt: 1 })
+      .sort({ order: 1, createdAt: 1 })
       .lean();
 
     const categoryIds = categories.map((cat) => cat._id);
@@ -184,7 +185,7 @@ export const getCategoryById = async (req, res) => {
 export const updateCategory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description } = req.body;
+    const { name, description, order } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
@@ -208,6 +209,17 @@ export const updateCategory = async (req, res) => {
 
     if (description !== undefined) {
       updateData.description = description;
+    }
+
+    if (order !== undefined && order !== "") {
+      const parsedOrder = Number(order);
+      if (Number.isNaN(parsedOrder) || parsedOrder < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Order must be a non-negative number",
+        });
+      }
+      updateData.order = parsedOrder;
     }
 
     if (Object.keys(updateData).length === 0) {

@@ -18,7 +18,13 @@
   object-fit: cover;
   object-position: center center;
   user-select: none;
+  pointer-events: none;
   -webkit-user-drag: none;
+}
+.minimal-hero__photo::-webkit-media-controls,
+.minimal-hero__photo::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
 }
 .minimal-hero__fade {
   position: absolute;

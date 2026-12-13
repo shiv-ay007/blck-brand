@@ -234,6 +234,78 @@ export const toggleDiscountStatus = async (req, res) => {
   }
 };
 
+export async function evaluateDiscountForSubtotal(rawCode, subtotal) {
+  const cleanCode = String(rawCode || "").trim().toUpperCase();
+  if (!cleanCode) {
+    throw new Error("Please enter a coupon code");
+  }
+
+  const discount = await Discount.findOne({ code: cleanCode, isDeleted: false });
+  if (!discount || !discount.isActive) {
+    throw new Error("Invalid or inactive promo code");
+  }
+
+  if (discount.expiresAt) {
+    const expiryEnd = new Date(discount.expiresAt);
+    expiryEnd.setUTCHours(23, 59, 59, 999);
+    if (expiryEnd < new Date()) {
+      throw new Error("This promo code has expired");
+    }
+  }
+
+  if (discount.usedCount >= discount.usageLimit) {
+    throw new Error("This promo code has reached its usage limit");
+  }
+
+  if (Number(subtotal) < Number(discount.minOrderValue || 0)) {
+    throw new Error(
+      `Minimum order of ₹${discount.minOrderValue} required for ${discount.code}`
+    );
+  }
+
+  const discountAmount =
+    discount.type === "flat"
+      ? Math.min(Number(subtotal), Number(discount.value))
+      : Math.min(
+          Number(subtotal),
+          Math.round((Number(subtotal) * Number(discount.value)) / 100)
+        );
+
+  return {
+    discount,
+    code: discount.code,
+    type: discount.type,
+    value: discount.value,
+    minOrderValue: Number(discount.minOrderValue || 0),
+    discountAmount,
+  };
+}
+
+// POST /api/discounts/validate (Public Checkout validation)
+export const validateDiscount = async (req, res) => {
+  try {
+    const { code, subtotal } = req.body;
+    const result = await evaluateDiscountForSubtotal(code, Number(subtotal) || 0);
+
+    return res.status(200).json({
+      success: true,
+      message: `${result.code} applied! You save ₹${result.discountAmount}`,
+      data: {
+        code: result.code,
+        type: result.type,
+        value: result.value,
+        minOrderValue: result.minOrderValue,
+        discountAmount: result.discountAmount,
+      },
+    });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 // DELETE /api/discounts/:id (Soft delete)
 export const deleteDiscount = async (req, res) => {
   try {

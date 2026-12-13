@@ -9,8 +9,17 @@ import comboPairRoutes from "./comboPair.routes.js";
 import bundleComboRoutes from "./bundleCombo.routes.js";
 import customerRoutes from "./customer.routes.js";
 import discountRoutes from "./discount.routes.js";
+import orderRoutes from "./order.routes.js";
 
 const router = express.Router();
+
+router.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "BLCK API is active",
+    health: "/api/health",
+  });
+});
 
 router.use("/auth", authRoutes);
 router.use("/banners", bannerRoutes);
@@ -22,5 +31,6 @@ router.use("/combo-pairs", comboPairRoutes);
 router.use("/bundle-combos", bundleComboRoutes);
 router.use("/customers", customerRoutes);
 router.use("/discounts", discountRoutes);
+router.use("/orders", orderRoutes);
 
 export default router;

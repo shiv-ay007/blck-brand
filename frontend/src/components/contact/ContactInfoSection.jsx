@@ -68,10 +68,10 @@ export default function ContactInfoSection() {
                       Email Us
                     </span>
                     <a
-                      href="mailto:blckofficial2026@gmail.com"
+                      href="mailto:Contact@blckofficial.com"
                       className="text-sm sm:text-base font-bold text-[#0f172a] hover:text-[#068F8F] transition-colors inline-flex items-center gap-1.5 mt-0.5"
                     >
-                      blckofficial2026@gmail.com
+                      Contact@blckofficial.com
                       <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                     </a>
                   </div>

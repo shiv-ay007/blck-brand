@@ -11,7 +11,7 @@ import { collections } from '../../data/products.js';
 const menuItems = [
   { label: 'Home', to: '/', tag: 'ARCHIVE ENTRY' },
   { label: 'Shop All', to: '/shop', tag: 'FULL CATALOGUE' },
-  { label: 'About', to: '/about', tag: 'THE MANIFESTO' },
+  { label: 'About Us', to: '/about', tag: 'THE MANIFESTO' },
   { label: 'Contact', to: '/contact', tag: 'DIRECT DISPATCH' },
 ];
 
@@ -79,7 +79,6 @@ export default function Header() {
 
   const tickerPoints = [
     'Same Day Dispatch',
-    'Cash On Delivery',
     '7 Days Easy Return',
     'Online Support',
   ];

@@ -15,8 +15,11 @@ import {
   Loader2,
   ShieldCheck,
   Edit3,
+  Truck,
+  History,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CustomerOrdersSection from '../components/profile/CustomerOrdersSection.jsx';
 import {
   selectCurrentUser,
   selectIsUserAuthenticated,
@@ -40,6 +43,7 @@ export default function Profile() {
   const isAuthenticated = useSelector(selectIsUserAuthenticated);
   const currentUser = useSelector(selectCurrentUser);
 
+  const [activeTab, setActiveTab] = useState('active'); // 'active' | 'history' | 'account'
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [loginForm, setLoginForm] = useState({ email: '', phone: '' });
   const [registerForm, setRegisterForm] = useState({
@@ -405,7 +409,54 @@ export default function Profile() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Section Tabs: Active Orders / Order History / Account & Addresses */}
+      <div className="flex flex-wrap items-center gap-2.5 mb-8">
+        <button
+          type="button"
+          onClick={() => setActiveTab('active')}
+          className={`h-11 px-5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 transition-all cursor-pointer border ${
+            activeTab === 'active'
+              ? 'bg-[#041a20] text-white border-[#041a20] shadow-xs'
+              : 'bg-white text-[#112340] border-[#deded8] hover:border-[#068F8F]'
+          }`}
+        >
+          <Truck size={15} className={activeTab === 'active' ? 'text-[#7CC5BE]' : 'text-[#068F8F]'} />
+          <span>Active Orders</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('history')}
+          className={`h-11 px-5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 transition-all cursor-pointer border ${
+            activeTab === 'history'
+              ? 'bg-[#041a20] text-white border-[#041a20] shadow-xs'
+              : 'bg-white text-[#112340] border-[#deded8] hover:border-[#068F8F]'
+          }`}
+        >
+          <History size={15} className={activeTab === 'history' ? 'text-[#7CC5BE]' : 'text-[#068F8F]'} />
+          <span>Order History</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('account')}
+          className={`h-11 px-5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 transition-all cursor-pointer border ${
+            activeTab === 'account'
+              ? 'bg-[#041a20] text-white border-[#041a20] shadow-xs'
+              : 'bg-white text-[#112340] border-[#deded8] hover:border-[#068F8F]'
+          }`}
+        >
+          <User size={15} className={activeTab === 'account' ? 'text-[#7CC5BE]' : 'text-[#068F8F]'} />
+          <span>Account &amp; Addresses ({addresses.length})</span>
+        </button>
+      </div>
+
+      {activeTab === 'active' ? (
+        <CustomerOrdersSection mode="active" />
+      ) : activeTab === 'history' ? (
+        <CustomerOrdersSection mode="history" />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Account Info + Stats */}
         <div className="lg:col-span-5 space-y-6">
           <div className="rounded-2xl bg-white border border-[#e5e5e0] p-6 shadow-2xs">
@@ -660,6 +711,7 @@ export default function Profile() {
           )}
         </div>
       </div>
+      )}
     </section>
   );
 }

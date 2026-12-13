@@ -1,0 +1,705 @@
+import mongoose from "mongoose";
+import Order from "../models/order.model.js";
+import Customer from "../models/customer.model.js";
+import Product from "../models/product.model.js";
+import ComboPair from "../models/comboPair.model.js";
+import BundleCombo from "../models/bundleCombo.model.js";
+import Discount from "../models/discount.model.js";
+import { evaluateDiscountForSubtotal } from "./discount.controller.js";
+import {
+  computeRazorpaySignature,
+  createRazorpayOrder,
+  verifyRazorpaySignature,
+} from "../services/razorpay.service.js";
+import {
+  createDelhiveryShipment,
+  getDelhiveryConfig,
+  trackDelhiveryShipment,
+} from "../services/delhivery.service.js";
+
+const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Weight policy: Individual product = 100g, 3-Pair Combo = 200g, Bundle Combo = 500g
+const WEIGHT_BY_TYPE = {
+  product: 100,
+  comboPair: 200,
+  bundleCombo: 500,
+};
+
+async function resolveAuthoritativeItems(rawItems) {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    throw new Error("Your cart is empty");
+  }
+
+  const resolvedItems = [];
+  let subtotal = 0;
+  let totalWeightGrams = 0;
+
+  for (const row of rawItems) {
+    const rawId = String(row?.id || row?.itemId || "").trim();
+    const qty = Math.max(1, parseInt(row?.qty, 10) || 1);
+    const size = String(row?.size || "Free Size").trim() || "Free Size";
+
+    if (!rawId) continue;
+
+    let itemDoc = null;
+    let itemType = "product";
+    let name = row?.name || "BLCK Item";
+    let image = row?.image || "";
+    let unitPrice = 0;
+
+    if (mongoose.Types.ObjectId.isValid(rawId)) {
+      itemDoc = await Product.findOne({ _id: rawId, isDeleted: false, isActive: true }).lean();
+      if (itemDoc) {
+        itemType = "product";
+        name = itemDoc.name;
+        image = itemDoc.image?.url || image;
+        unitPrice = Number(itemDoc.price);
+      } else {
+        itemDoc = await ComboPair.findOne({ _id: rawId, isDeleted: false, isActive: true })
+          .populate("products", "image name")
+          .lean();
+        if (itemDoc) {
+          itemType = "comboPair";
+          name = itemDoc.name;
+          image = itemDoc.products?.[0]?.image?.url || image;
+          unitPrice = Number(itemDoc.salePrice);
+        } else {
+          itemDoc = await BundleCombo.findOne({ _id: rawId, isDeleted: false, isActive: true })
+            .populate("products", "image name")
+            .lean();
+          if (itemDoc) {
+            itemType = "bundleCombo";
+            name = itemDoc.name;
+            image = itemDoc.products?.[0]?.image?.url || image;
+            unitPrice = Number(itemDoc.salePrice);
+          }
+        }
+      }
+    }
+
+    if (!itemDoc) {
+      // Static fallback only if client provided valid snapshot item
+      const catHint = String(row?.category || "").toUpperCase();
+      itemType = catHint.includes("BUNDLE")
+        ? "bundleCombo"
+        : catHint.includes("3-PAIR") || catHint.includes("COMBO")
+          ? "comboPair"
+          : "product";
+      unitPrice = Math.max(1, Number(row?.unitPrice) || 0);
+      if (!unitPrice) {
+        throw new Error(`Product "${name}" is no longer available`);
+      }
+    }
+
+    const weightPerUnit = WEIGHT_BY_TYPE[itemType] || 100;
+    const itemWeightGrams = weightPerUnit * qty;
+    const lineTotal = unitPrice * qty;
+
+    subtotal += lineTotal;
+    totalWeightGrams += itemWeightGrams;
+
+    resolvedItems.push({
+      itemId: rawId,
+      itemType,
+      name,
+      image,
+      size,
+      qty,
+      unitPrice,
+      lineTotal,
+      weightGrams: itemWeightGrams,
+    });
+  }
+
+  if (!resolvedItems.length) {
+    throw new Error("No valid items in order");
+  }
+
+  return {
+    items: resolvedItems,
+    subtotal,
+    totalWeightGrams: Math.max(100, totalWeightGrams),
+  };
+}
+
+// POST /api/orders/checkout/razorpay-order (Customer Protected)
+// Creates ONLY a Razorpay order session — does NOT create an Order in DB until payment succeeds
+export const createCheckoutSession = async (req, res) => {
+  try {
+    const customer = req.customer;
+    const { items: rawItems, addressId, couponCode } = req.body;
+
+    const chosenAddress = customer.shippingAddresses.id(addressId);
+    if (!chosenAddress) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select or save a valid shipping address",
+      });
+    }
+
+    const { items, subtotal, totalWeightGrams } = await resolveAuthoritativeItems(rawItems);
+
+    let discountAmount = 0;
+    let appliedCode = null;
+    if (couponCode?.trim()) {
+      const discountResult = await evaluateDiscountForSubtotal(couponCode, subtotal);
+      discountAmount = discountResult.discountAmount;
+      appliedCode = discountResult.code;
+    }
+
+    const shippingFee = 0; // Free shipping for now
+    const total = Math.max(1, subtotal - discountAmount + shippingFee);
+    const amountPaise = Math.round(total * 100);
+
+    const receipt = `rcpt_${customer.customerId || customer._id}_${Date.now().toString().slice(-6)}`;
+    const rzpResult = await createRazorpayOrder({
+      amountPaise,
+      receipt,
+      notes: {
+        customerId: String(customer._id),
+        customerEmail: customer.email,
+        couponCode: appliedCode || "",
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        keyId: rzpResult.keyId,
+        isDummyMode: rzpResult.isDummyMode,
+        razorpayOrderId: rzpResult.order.id,
+        amount: amountPaise,
+        currency: "INR",
+        dummySignaturePreview: rzpResult.isDummyMode
+          ? computeRazorpaySignature(rzpResult.order.id, `pay_dummy_${Date.now()}`)
+          : undefined,
+        pricing: {
+          subtotal,
+          discountCode: appliedCode,
+          discountAmount,
+          shippingFee,
+          total,
+        },
+        totalWeightGrams,
+        itemsCount: items.reduce((s, i) => s + i.qty, 0),
+      },
+    });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Could not initiate payment",
+    });
+  }
+};
+
+// POST /api/orders/checkout/verify-payment (Customer Protected)
+// Verifies payment signature first; ONLY creates & saves Order when Razorpay payment succeeds
+export const verifyPaymentAndCreateOrder = async (req, res) => {
+  try {
+    const customer = req.customer;
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      paymentMethodLabel,
+      items: rawItems,
+      addressId,
+      couponCode,
+      isDummySimulation,
+    } = req.body;
+
+    if (!razorpay_order_id || !razorpay_payment_id) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment verification details missing. Order not created.",
+      });
+    }
+
+    // Prevent duplicate order creation on double-submit
+    const existingPaidOrder = await Order.findOne({
+      "payment.razorpayPaymentId": razorpay_payment_id,
+    });
+    if (existingPaidOrder) {
+      return res.status(200).json({
+        success: true,
+        message: "Order already confirmed",
+        data: existingPaidOrder,
+      });
+    }
+
+    // Verify signature (compute server-side signature only if dummy simulation passes valid test flag)
+    let signatureToVerify = razorpay_signature;
+    let dummyUsed = false;
+    if (isDummySimulation && String(razorpay_order_id).startsWith("order_dummy_")) {
+      signatureToVerify = computeRazorpaySignature(razorpay_order_id, razorpay_payment_id);
+      dummyUsed = true;
+    }
+
+    const isValidSignature = verifyRazorpaySignature({
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: signatureToVerify,
+    });
+
+    if (!isValidSignature) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment verification failed. No order was placed.",
+      });
+    }
+
+    const chosenAddress = customer.shippingAddresses.id(addressId);
+    if (!chosenAddress) {
+      return res.status(400).json({
+        success: false,
+        message: "Shipping address not found",
+      });
+    }
+
+    const { items, subtotal, totalWeightGrams } = await resolveAuthoritativeItems(rawItems);
+
+    let discountAmount = 0;
+    let appliedCode = null;
+    let discountDoc = null;
+    if (couponCode?.trim()) {
+      const discountResult = await evaluateDiscountForSubtotal(couponCode, subtotal);
+      discountAmount = discountResult.discountAmount;
+      appliedCode = discountResult.code;
+      discountDoc = discountResult.discount;
+    }
+
+    const shippingFee = 0;
+    const total = Math.max(1, subtotal - discountAmount + shippingFee);
+
+    // Create Paid Order (NOT shipped to Delhivery automatically — Admin handles shipping)
+    const order = await Order.create({
+      customer: customer._id,
+      customerSnapshot: {
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        name: customer.name || `${customer.firstName} ${customer.lastName}`.trim(),
+        email: customer.email,
+        phone: customer.phone,
+      },
+      shippingAddress: {
+        label: chosenAddress.label || "Home",
+        pincode: chosenAddress.pincode,
+        city: chosenAddress.city,
+        state: chosenAddress.state,
+        address: chosenAddress.address,
+        apartment: chosenAddress.apartment || "",
+        country: chosenAddress.country || "India",
+      },
+      items,
+      totalWeightGrams,
+      pricing: {
+        subtotal,
+        discountCode: appliedCode,
+        discountAmount,
+        shippingFee,
+        total,
+      },
+      payment: {
+        gateway: "Razorpay",
+        status: "Paid",
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+        razorpaySignature: signatureToVerify,
+        method: paymentMethodLabel || "Razorpay Prepaid",
+        paidAt: new Date(),
+        isDummyMode: dummyUsed,
+      },
+      orderStatus: "Confirmed",
+      delhivery: {
+        isShipped: false,
+        awb: "",
+        courierName: "Delhivery",
+        status: "Pending Dispatch",
+        trackingHistory: [
+          {
+            status: "Order Confirmed",
+            location: "BLCK Studio",
+            remarks: "Prepaid payment verified via Razorpay. Preparing for dispatch.",
+            timestamp: new Date(),
+          },
+        ],
+      },
+    });
+
+    // Update customer metrics & coupon usage asynchronously cleanly
+    const updates = [
+      Customer.findByIdAndUpdate(customer._id, {
+        $inc: { totalOrders: 1, totalSpent: total },
+        $set: { lastOrderAt: new Date(), activeBuyer: true },
+      }),
+    ];
+
+    if (discountDoc) {
+      updates.push(
+        Discount.findByIdAndUpdate(discountDoc._id, { $inc: { usedCount: 1 } })
+      );
+    }
+
+    // Best-effort product stock decrement for individual products
+    for (const line of items) {
+      if (line.itemType === "product" && mongoose.Types.ObjectId.isValid(line.itemId)) {
+        updates.push(
+          Product.findOneAndUpdate(
+            { _id: line.itemId, stock: { $gte: line.qty } },
+            { $inc: { stock: -line.qty } }
+          )
+        );
+      }
+    }
+
+    await Promise.all(updates);
+
+    return res.status(201).json({
+      success: true,
+      message: "Payment verified and order confirmed!",
+      data: order,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to verify payment",
+    });
+  }
+};
+
+// GET /api/orders/my-orders (Customer Protected)
+export const getMyOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({
+      customer: req.customer._id,
+      "payment.status": "Paid",
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      count: orders.length,
+      data: orders,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// GET /api/orders/my-orders/:id/track (Customer Protected)
+export const trackMyOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const order = await Order.findOne({
+      _id: id,
+      customer: req.customer._id,
+      "payment.status": "Paid",
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    if (!order.delhivery?.isShipped || !order.delhivery?.awb) {
+      return res.status(200).json({
+        success: true,
+        message: "Order confirmed and waiting for studio dispatch",
+        data: order,
+      });
+    }
+
+    const tracking = await trackDelhiveryShipment({
+      awb: order.delhivery.awb,
+      order,
+    });
+
+    order.delhivery.status = tracking.status;
+    order.delhivery.location = tracking.location;
+    order.delhivery.trackingHistory = tracking.trackingHistory;
+    order.delhivery.lastTrackedAt = tracking.lastTrackedAt;
+    if (tracking.orderStatus && order.orderStatus !== "Cancelled") {
+      order.orderStatus = tracking.orderStatus;
+    }
+
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Live tracking synced",
+      data: order,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Unable to fetch live tracking",
+    });
+  }
+};
+
+// GET /api/orders (Admin Protected) — Strictly shows ONLY Paid orders
+export const getAdminOrders = async (req, res) => {
+  try {
+    const filter = { "payment.status": "Paid" };
+    const { status, search, tab } = req.query;
+
+    if (tab === "ready_to_ship") {
+      filter["delhivery.isShipped"] = false;
+      filter.orderStatus = { $in: ["Confirmed", "Processing"] };
+    } else if (tab === "shipped") {
+      filter["delhivery.isShipped"] = true;
+      filter.orderStatus = { $in: ["Shipped", "In Transit", "Out for Delivery"] };
+    } else if (tab === "delivered") {
+      filter.orderStatus = "Delivered";
+    } else if (tab === "cancelled") {
+      filter.orderStatus = "Cancelled";
+    }
+
+    if (status && status !== "All") {
+      filter.orderStatus = status;
+    }
+
+    if (search?.trim()) {
+      const regex = new RegExp(escapeRegex(search.trim()), "i");
+      filter.$or = [
+        { orderNumber: regex },
+        { "delhivery.awb": regex },
+        { "customerSnapshot.name": regex },
+        { "customerSnapshot.email": regex },
+        { "customerSnapshot.phone": regex },
+        { "shippingAddress.city": regex },
+        { "shippingAddress.pincode": regex },
+      ];
+    }
+
+    const [orders, totalPaid, readyToShip, inTransit, delivered] = await Promise.all([
+      Order.find(filter).sort({ createdAt: -1 }).lean(),
+      Order.countDocuments({ "payment.status": "Paid" }),
+      Order.countDocuments({
+        "payment.status": "Paid",
+        "delhivery.isShipped": false,
+        orderStatus: { $in: ["Confirmed", "Processing"] },
+      }),
+      Order.countDocuments({
+        "payment.status": "Paid",
+        "delhivery.isShipped": true,
+        orderStatus: { $in: ["Shipped", "In Transit", "Out for Delivery"] },
+      }),
+      Order.countDocuments({ "payment.status": "Paid", orderStatus: "Delivered" }),
+    ]);
+
+    const delhiveryCfg = getDelhiveryConfig();
+
+    return res.status(200).json({
+      success: true,
+      count: orders.length,
+      stats: {
+        totalPaid,
+        readyToShip,
+        inTransit,
+        delivered,
+      },
+      delhiveryConfig: {
+        defaultPickupLocation: delhiveryCfg.pickupLocation,
+        baseUrl: delhiveryCfg.baseUrl,
+        isDummyMode: delhiveryCfg.isDummyMode,
+      },
+      data: orders,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// GET /api/orders/:id (Admin Protected)
+export const getAdminOrderById = async (req, res) => {
+  try {
+    const order = await Order.findOne({
+      _id: req.params.id,
+      "payment.status": "Paid",
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    return res.status(200).json({ success: true, data: order });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// POST /api/orders/:id/ship (Admin Protected) — Manually ship paid order via Delhivery
+export const shipOrderToDelhivery = async (req, res) => {
+  try {
+    const order = await Order.findOne({
+      _id: req.params.id,
+      "payment.status": "Paid",
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Paid order not found" });
+    }
+
+    if (order.orderStatus === "Cancelled") {
+      return res.status(400).json({
+        success: false,
+        message: "Cancelled orders cannot be shipped",
+      });
+    }
+
+    if (order.delhivery?.isShipped && order.delhivery?.awb) {
+      return res.status(400).json({
+        success: false,
+        message: `Order already shipped with AWB ${order.delhivery.awb}`,
+      });
+    }
+
+    const { pickupLocation, weightGrams } = req.body || {};
+
+    const shipment = await createDelhiveryShipment({
+      order,
+      pickupLocationOverride: pickupLocation,
+      weightGramsOverride: weightGrams,
+    });
+
+    if (weightGrams && Number(weightGrams) >= 100) {
+      order.totalWeightGrams = Number(weightGrams);
+    }
+
+    const combinedHistory = [
+      ...(order.delhivery?.trackingHistory || []),
+      ...shipment.trackingHistory,
+    ];
+
+    order.delhivery = {
+      isShipped: true,
+      awb: shipment.awb,
+      courierName: shipment.courierName,
+      status: shipment.status,
+      location: shipment.location,
+      pickupLocation: shipment.pickupLocation,
+      expectedDelivery: shipment.expectedDelivery,
+      shippedAt: shipment.shippedAt,
+      lastTrackedAt: new Date(),
+      isDummyMode: shipment.isDummyMode,
+      trackingHistory: combinedHistory,
+      rawResponse: shipment.rawResponse,
+    };
+    order.orderStatus = "Shipped";
+
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Shipped via Delhivery! AWB: ${shipment.awb}`,
+      data: order,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to ship order with Delhivery",
+    });
+  }
+};
+
+// GET /api/orders/:id/track (Admin Protected)
+export const trackAdminOrder = async (req, res) => {
+  try {
+    const order = await Order.findOne({
+      _id: req.params.id,
+      "payment.status": "Paid",
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    if (!order.delhivery?.isShipped || !order.delhivery?.awb) {
+      return res.status(400).json({
+        success: false,
+        message: "Order has not been shipped with Delhivery yet",
+      });
+    }
+
+    const tracking = await trackDelhiveryShipment({
+      awb: order.delhivery.awb,
+      order,
+    });
+
+    order.delhivery.status = tracking.status;
+    order.delhivery.location = tracking.location;
+    order.delhivery.trackingHistory = tracking.trackingHistory;
+    order.delhivery.lastTrackedAt = tracking.lastTrackedAt;
+    if (tracking.orderStatus && order.orderStatus !== "Cancelled") {
+      order.orderStatus = tracking.orderStatus;
+    }
+
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `AWB ${order.delhivery.awb} synced: ${order.delhivery.status}`,
+      data: order,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to track AWB",
+    });
+  }
+};
+
+// PATCH /api/orders/:id/status (Admin Protected)
+export const updateAdminOrderStatus = async (req, res) => {
+  try {
+    const { orderStatus } = req.body;
+    const validStatuses = [
+      "Confirmed",
+      "Processing",
+      "Shipped",
+      "In Transit",
+      "Out for Delivery",
+      "Delivered",
+      "Cancelled",
+    ];
+
+    if (!validStatuses.includes(orderStatus)) {
+      return res.status(400).json({ success: false, message: "Invalid order status" });
+    }
+
+    const order = await Order.findOne({
+      _id: req.params.id,
+      "payment.status": "Paid",
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    order.orderStatus = orderStatus;
+    if (orderStatus === "Delivered") {
+      order.delhivery.status = "Delivered";
+      order.delhivery.lastTrackedAt = new Date();
+    }
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Order status updated to ${orderStatus}`,
+      data: order,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

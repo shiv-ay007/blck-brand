@@ -9,10 +9,17 @@ export default function StatusBadge({ status }) {
         return 'bg-emerald-50 text-emerald-800 border-emerald-300';
 
       // Pending / In progress
+      case 'confirmed':
+        return 'bg-teal-50 text-teal-800 border-teal-300';
+
       case 'processing':
       case 'in progress':
       case 'shipped':
+      case 'in transit':
         return 'bg-sky-50 text-sky-800 border-sky-300';
+
+      case 'out for delivery':
+        return 'bg-indigo-50 text-indigo-800 border-indigo-300';
 
       case 'pending':
       case 'new':

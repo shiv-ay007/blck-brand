@@ -96,44 +96,44 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
       </div>
 
       {/* Socks Showcase Container */}
-      <div className="relative aspect-[16/11] sm:aspect-[4/3] w-full rounded-2xl bg-gradient-to-b from-[#f8fafc] to-[#f1f5f9] border border-gray-100 p-3 sm:p-4 flex items-center justify-center overflow-hidden mb-4">
+      <div className="relative w-full rounded-2xl bg-gradient-to-b from-[#f8fafc] to-[#f1f5f9] border border-gray-100 p-3 pt-8 sm:p-3.5 sm:pt-8 flex items-center justify-center overflow-hidden mb-4">
         {isBundle ? (
           <div
-            className={`grid ${combo.gridColsClass} grid-rows-2 gap-1.5 sm:gap-2 w-full h-full pt-5`}
+            className={`grid ${combo.gridColsClass} grid-rows-2 gap-1.5 sm:gap-2 w-full`}
           >
             {combo.socks.map((sock) => (
               <div
                 key={sock.id}
-                className="group/sock relative flex items-center justify-center rounded-xl bg-white/85 border border-gray-200/70 p-1 sm:p-1.5 shadow-2xs transition-all duration-300 overflow-hidden"
+                className="group/sock relative aspect-square flex items-center justify-center rounded-xl bg-white border border-gray-200/70 p-1 shadow-2xs transition-all duration-300 overflow-hidden"
                 title={sock.name}
               >
                 <img
                   src={sock.image}
                   alt={sock.name}
                   loading="lazy"
-                  className="max-h-full max-w-full object-contain drop-shadow-xs group-hover:scale-105 transition-transform duration-300 ease-out"
+                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 ease-out"
                 />
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 w-full h-full items-end pb-1">
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5 w-full items-stretch">
             {combo.socks.map((sock) => (
               <div
                 key={sock.id}
-                className="relative flex flex-col items-center justify-end h-full group/sock"
+                className="relative flex flex-col items-center gap-1.5 group/sock"
                 title={sock.name}
               >
-                <div className="relative w-full h-[135px] sm:h-[155px] md:h-[170px] flex items-center justify-center p-1">
+                <div className="relative w-full aspect-[4/4.4] rounded-xl bg-white border border-gray-200/70 p-1.5 flex items-center justify-center overflow-hidden">
                   <img
                     src={sock.image}
                     alt={sock.name}
                     loading="lazy"
-                    className="max-h-full max-w-full object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-500 ease-out"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
                 </div>
 
-                <span className="text-[10px] sm:text-[11px] font-sans font-semibold text-gray-700 bg-white/95 border border-gray-200/80 px-2 py-0.5 rounded-full shadow-2xs truncate max-w-full text-center mt-1">
+                <span className="text-[10px] sm:text-[11px] font-sans font-semibold text-gray-700 bg-white/95 border border-gray-200/80 px-2 py-0.5 rounded-full shadow-2xs truncate max-w-full text-center shrink-0">
                   {sock.shortName}
                 </span>
               </div>
@@ -142,7 +142,7 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
         )}
 
         {/* Corner Watermark */}
-        <span className="absolute top-2.5 right-2.5 text-[9px] font-mono font-bold tracking-widest uppercase text-gray-500 bg-white/90 px-2 py-0.5 rounded-md border border-gray-200/80 shadow-2xs">
+        <span className="absolute top-2 right-2.5 text-[9px] font-mono font-bold tracking-widest uppercase text-gray-500 bg-white/90 px-2 py-0.5 rounded-md border border-gray-200/80 shadow-2xs">
           {combo.boxLabel}
         </span>
       </div>

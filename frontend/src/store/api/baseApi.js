@@ -1,7 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
-const LOCAL_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000/api';
-const PROD_URL = import.meta.env.VITE_BACKEND_URL_PROD || 'https://blck-backend-6bll.onrender.com/api';
+const LOCAL_URL = import.meta.env.VITE_BACKEND_URL     
+const PROD_URL  = import.meta.env.VITE_BACKEND_URL_PROD 
 
 const host = window.location.hostname;
 const isLocal =
@@ -23,6 +23,6 @@ export const baseApi = createApi({
       return headers;
     },
   }),
-  tagTypes: ['Customer', 'Category', 'Product', 'ComboPair', 'BundleCombo', 'Gallery', 'Blog'],
+  tagTypes: ['Customer', 'Category', 'Product', 'ComboPair', 'BundleCombo', 'Gallery', 'Blog', 'Order'],
   endpoints: () => ({}),
 });
