@@ -430,7 +430,10 @@ export default function Dashboard() {
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[#f7f7f4] p-1 flex-shrink-0 border border-[#deded8]">
                       <img
-                        src={p.image?.url || p.image || '/assets/blck-monogram.png'}
+                        src={
+                          (typeof p.image === 'string' ? p.image : p.image?.url) ||
+                          '/assets/blck-monogram.png'
+                        }
                         alt={p.name}
                         onError={(e) => { e.target.src = '/assets/blck-monogram.png'; }}
                         className="w-full h-full object-contain"

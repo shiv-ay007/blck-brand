@@ -28,16 +28,21 @@ import toast from 'react-hot-toast';
 
 const PAGE_SIZE = 10;
 
+const getSafeImageUrl = (img) =>
+  typeof img === 'string' ? img : img?.url || '';
+
 const getProductImages = (product) => {
   const list = [];
+  const mainUrl = getSafeImageUrl(product?.image);
 
-  if (product?.image?.url) {
-    list.push(product.image.url);
+  if (mainUrl) {
+    list.push(mainUrl);
   }
 
   product?.images?.forEach((img) => {
-    if (img.url && !list.includes(img.url)) {
-      list.push(img.url);
+    const url = getSafeImageUrl(img);
+    if (url && !list.includes(url)) {
+      list.push(url);
     }
   });
 
@@ -288,7 +293,7 @@ export default function Products() {
                 ) : (
                   products.map((product) => {
                     const isLowStock = product.stock <= 5;
-                    const imageUrl = product.image.url;
+                    const imageUrl = getSafeImageUrl(product.image);
                     const totalImagesCount = getProductImages(product).length;
 
                     return (
@@ -316,11 +321,15 @@ export default function Products() {
                             title="Preview product images"
                             className="relative group w-12 h-12 rounded-xl bg-[#f7f7f4] border border-[#deded8] p-1 flex items-center justify-center overflow-hidden hover:border-[#028f99] transition-all cursor-pointer"
                           >
-                            <img
-                              src={imageUrl ? imageUrl : null}
-                              alt={product?.name}
-                              className="w-full h-full object-contain group-hover:scale-105 transition-transform"
-                            />
+                            {imageUrl ? (
+                              <img
+                                src={imageUrl}
+                                alt={product?.name}
+                                className="w-full h-full object-contain group-hover:scale-105 transition-transform"
+                              />
+                            ) : (
+                              <ImageIcon size={18} className="text-neutral-300" />
+                            )}
                             {totalImagesCount > 1 && (
                               <span className="absolute -bottom-0.5 -right-0.5 bg-neutral-900 text-white text-[9px] font-mono font-bold px-1 rounded-tl-md">
                                 +{totalImagesCount - 1}

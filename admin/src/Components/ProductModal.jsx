@@ -61,20 +61,24 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         isActive: product.isActive ?? true,
       });
       // Existing image
-      // Main image
-      const existingUrl = product.image.url;
+      // Main image (strictly string URL — never store {url, publicId, storage} object)
+      const existingUrl =
+        typeof product.image === 'string'
+          ? product.image
+          : product.image?.url || '';
 
       setMainImagePreview(existingUrl);
       setMainImageFile(null);
       setImageInputMode(existingUrl ? 'url' : 'upload');
 
       // Gallery images
-      const existingGallery = product.images
-        .filter((img) => img.url)
-        .map((img) => ({
+      const existingGallery = (Array.isArray(product.images) ? product.images : [])
+        .map((img) => (typeof img === 'string' ? img : img?.url || ''))
+        .filter(Boolean)
+        .map((url) => ({
           file: null,
-          url: img.url,
-          preview: img.url,
+          url,
+          preview: url,
         }));
 
       setGalleryItems(existingGallery);
@@ -437,7 +441,11 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
                 <div className="flex-1 min-w-0">
                   <span className="text-[11px] font-mono text-emerald-600 font-bold block uppercase">✓ Photo Ready</span>
                   <p className="text-xs font-mono text-neutral-500 truncate mt-0.5">
-                    {mainImageFile ? mainImageFile.name : mainImagePreview}
+                    {mainImageFile
+                      ? mainImageFile.name
+                      : typeof mainImagePreview === 'string'
+                        ? mainImagePreview
+                        : ''}
                   </p>
                 </div>
                 <button
