@@ -21,6 +21,7 @@ const allowedOrigins = [
   "https://blckofficial.com",
   "https://blck-admin-pannel.onrender.com",
   "https://blck-brand-97gg.onrender.com",
+  "https://admin.blckofficial.com",
 
 ];
 

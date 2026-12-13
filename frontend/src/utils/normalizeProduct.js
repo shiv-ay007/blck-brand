@@ -2,11 +2,11 @@ export function normalizeProduct(p) {
   if (!p) return null;
 
   const id = p._id || p.id;
-  const mainImage =
-    p.image?.url || (typeof p.image === 'string' ? p.image : '') || '/assets/blck-monogram.png';
+  const primaryImage =
+    p.image?.url || (typeof p.image === 'string' ? p.image : '');
 
   const gallerySet = new Set();
-  if (mainImage) gallerySet.add(mainImage);
+  if (primaryImage) gallerySet.add(primaryImage);
   if (Array.isArray(p.images)) {
     p.images.forEach((img) => {
       const url = img?.url || (typeof img === 'string' ? img : '');
@@ -20,6 +20,9 @@ export function normalizeProduct(p) {
     });
   }
 
+  const galleryList = Array.from(gallerySet);
+  const mainImage = primaryImage || galleryList[0] || '/assets/blck-monogram.png';
+
   const price = Number(p.price ?? p.samplePrice ?? 0);
 
   return {
@@ -32,7 +35,7 @@ export function normalizeProduct(p) {
     skuCode: p.skuCode || '',
     productCode: p.skuCode || p.productCode || (id ? String(id).slice(-6).toUpperCase() : ''),
     image: mainImage,
-    gallery: Array.from(gallerySet),
+    gallery: galleryList.length ? galleryList : [mainImage],
     samplePrice: price,
     price,
     compareAt: Number(p.compareAt || 0),

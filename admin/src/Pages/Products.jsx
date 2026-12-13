@@ -293,8 +293,9 @@ export default function Products() {
                 ) : (
                   products.map((product) => {
                     const isLowStock = product.stock <= 5;
-                    const imageUrl = getSafeImageUrl(product.image);
-                    const totalImagesCount = getProductImages(product).length;
+                    const allImages = getProductImages(product);
+                    const imageUrl = allImages[0] || '';
+                    const totalImagesCount = allImages.length;
 
                     return (
                       <tr key={product._id} className="hover:bg-[#f7f7f4] transition-colors">
