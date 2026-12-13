@@ -61,17 +61,22 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         isActive: product.isActive ?? true,
       });
       // Existing image
-      const existingUrl = product.image?.url || product.image || '';
+      // Main image
+      const existingUrl = product.image.url;
+
       setMainImagePreview(existingUrl);
       setMainImageFile(null);
       setImageInputMode(existingUrl ? 'url' : 'upload');
 
-      // Existing gallery
-      const existingGallery = (product.images || []).map((img) => ({
-        file: null,
-        url: img?.url || img || '',
-        preview: img?.url || img || '',
-      }));
+      // Gallery images
+      const existingGallery = product.images
+        .filter((img) => img.url)
+        .map((img) => ({
+          file: null,
+          url: img.url,
+          preview: img.url,
+        }));
+
       setGalleryItems(existingGallery);
     } else {
       setFormData({
@@ -367,18 +372,16 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
                 <button
                   type="button"
                   onClick={() => setImageInputMode('upload')}
-                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
-                    imageInputMode === 'upload' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${imageInputMode === 'upload' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
                 >
                   <UploadCloud size={13} /> Upload File
                 </button>
                 <button
                   type="button"
                   onClick={() => setImageInputMode('url')}
-                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
-                    imageInputMode === 'url' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${imageInputMode === 'url' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
                 >
                   <LinkIcon size={13} /> Image URL
                 </button>
@@ -399,9 +402,8 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={(e) => { e.preventDefault(); setIsDragging(false); handleMainFileSelect(e.dataTransfer.files?.[0]); }}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${
-                    isDragging ? 'border-[#028f99] bg-[#028f99]/5' : 'border-neutral-300 hover:border-neutral-400 bg-white'
-                  }`}
+                  className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 ${isDragging ? 'border-[#028f99] bg-[#028f99]/5' : 'border-neutral-300 hover:border-neutral-400 bg-white'
+                    }`}
                 >
                   <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600">
                     <UploadCloud size={20} />
@@ -460,18 +462,16 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
                 <button
                   type="button"
                   onClick={() => setGalleryInputMode('upload')}
-                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
-                    galleryInputMode === 'upload' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${galleryInputMode === 'upload' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
                 >
                   <UploadCloud size={13} /> Upload
                 </button>
                 <button
                   type="button"
                   onClick={() => setGalleryInputMode('url')}
-                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${
-                    galleryInputMode === 'url' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 ${galleryInputMode === 'url' ? 'bg-white text-neutral-900 font-bold shadow-2xs' : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
                 >
                   <LinkIcon size={13} /> URL
                 </button>

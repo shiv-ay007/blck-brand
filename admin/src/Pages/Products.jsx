@@ -29,15 +29,19 @@ import toast from 'react-hot-toast';
 const PAGE_SIZE = 10;
 
 const getProductImages = (product) => {
-  if (!product) return [];
   const list = [];
-  const mainUrl = product.image?.url || (typeof product.image === 'string' ? product.image : '');
-  if (mainUrl) list.push(mainUrl);
-  (product.images || []).forEach((img) => {
-    const url = img?.url || (typeof img === 'string' ? img : '');
-    if (url && !list.includes(url)) list.push(url);
+
+  if (product?.image?.url) {
+    list.push(product.image.url);
+  }
+
+  product?.images?.forEach((img) => {
+    if (img.url && !list.includes(img.url)) {
+      list.push(img.url);
+    }
   });
-  return list.length > 0 ? list : ['/assets/blck-monogram.png'];
+
+  return list;
 };
 
 export default function Products() {
@@ -211,11 +215,10 @@ export default function Products() {
                   setStatusFilter(opt);
                   setPage(1);
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition-all ${
-                  statusFilter === opt
-                    ? 'bg-neutral-900 text-white'
-                    : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
-                }`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider transition-all ${statusFilter === opt
+                  ? 'bg-neutral-900 text-white'
+                  : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                  }`}
               >
                 {opt}
               </button>
@@ -285,10 +288,7 @@ export default function Products() {
                 ) : (
                   products.map((product) => {
                     const isLowStock = product.stock <= 5;
-                    const imageUrl =
-                      product.image?.url ||
-                      (typeof product.image === 'string' ? product.image : '') ||
-                      '/assets/blck-monogram.png';
+                    const imageUrl = product.image.url;
                     const totalImagesCount = getProductImages(product).length;
 
                     return (
@@ -317,12 +317,9 @@ export default function Products() {
                             className="relative group w-12 h-12 rounded-xl bg-[#f7f7f4] border border-[#deded8] p-1 flex items-center justify-center overflow-hidden hover:border-[#028f99] transition-all cursor-pointer"
                           >
                             <img
-                              src={imageUrl}
-                              alt={product.name}
+                              src={imageUrl ? imageUrl : null}
+                              alt={product?.name}
                               className="w-full h-full object-contain group-hover:scale-105 transition-transform"
-                              onError={(e) => {
-                                e.target.src = '/assets/blck-monogram.png';
-                              }}
                             />
                             {totalImagesCount > 1 && (
                               <span className="absolute -bottom-0.5 -right-0.5 bg-neutral-900 text-white text-[9px] font-mono font-bold px-1 rounded-tl-md">
@@ -365,13 +362,12 @@ export default function Products() {
                         <td className="px-5 py-4 font-mono whitespace-nowrap hidden sm:table-cell">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`font-bold text-xs ${
-                                product.stock === 0
-                                  ? 'text-rose-600'
-                                  : isLowStock
-                                    ? 'text-amber-600'
-                                    : 'text-neutral-900'
-                              }`}
+                              className={`font-bold text-xs ${product.stock === 0
+                                ? 'text-rose-600'
+                                : isLowStock
+                                  ? 'text-amber-600'
+                                  : 'text-neutral-900'
+                                }`}
                             >
                               {product.stock} units
                             </span>
@@ -409,20 +405,17 @@ export default function Products() {
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(product)}
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                              product.isActive ? 'bg-emerald-500' : 'bg-neutral-300'
-                            }`}
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${product.isActive ? 'bg-emerald-500' : 'bg-neutral-300'
+                              }`}
                           >
                             <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                product.isActive ? 'translate-x-6' : 'translate-x-1'
-                              }`}
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${product.isActive ? 'translate-x-6' : 'translate-x-1'
+                                }`}
                             />
                           </button>
                           <div
-                            className={`text-[10px] font-mono font-bold mt-1 ${
-                              product.isActive ? 'text-emerald-600' : 'text-neutral-400'
-                            }`}
+                            className={`text-[10px] font-mono font-bold mt-1 ${product.isActive ? 'text-emerald-600' : 'text-neutral-400'
+                              }`}
                           >
                             {product.isActive ? 'Active' : 'Inactive'}
                           </div>
@@ -481,9 +474,8 @@ export default function Products() {
                 <button
                   key={p}
                   onClick={() => setPage(p)}
-                  className={`w-8 h-8 rounded-lg text-xs font-mono font-bold transition-all ${
-                    p === page ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:bg-neutral-200'
-                  }`}
+                  className={`w-8 h-8 rounded-lg text-xs font-mono font-bold transition-all ${p === page ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:bg-neutral-200'
+                    }`}
                 >
                   {p}
                 </button>
@@ -537,9 +529,6 @@ export default function Products() {
                 src={activeModalImage}
                 alt={imageModalProduct.name}
                 className="max-h-full max-w-full object-contain rounded-xl transition-all"
-                onError={(e) => {
-                  e.target.src = '/assets/blck-monogram.png';
-                }}
               />
             </div>
 
@@ -552,19 +541,15 @@ export default function Products() {
                     key={`${imgUrl}-${idx}`}
                     type="button"
                     onClick={() => setActiveModalImage(imgUrl)}
-                    className={`w-16 h-16 rounded-xl border-2 p-1 bg-[#f7f7f4] flex-shrink-0 overflow-hidden transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-[#028f99] ring-2 ring-[#028f99]/20 scale-105'
-                        : 'border-[#deded8] hover:border-neutral-400 opacity-75 hover:opacity-100'
-                    }`}
+                    className={`w-16 h-16 rounded-xl border-2 p-1 bg-[#f7f7f4] flex-shrink-0 overflow-hidden transition-all cursor-pointer ${isSelected
+                      ? 'border-[#028f99] ring-2 ring-[#028f99]/20 scale-105'
+                      : 'border-[#deded8] hover:border-neutral-400 opacity-75 hover:opacity-100'
+                      }`}
                   >
                     <img
                       src={imgUrl}
                       alt={`${imageModalProduct.name} ${idx + 1}`}
                       className="w-full h-full object-contain"
-                      onError={(e) => {
-                        e.target.src = '/assets/blck-monogram.png';
-                      }}
                     />
                   </button>
                 );
