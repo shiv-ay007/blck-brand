@@ -9,6 +9,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const serverStartedAt = new Date().toISOString();
+
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
 
 const allowedOrigins = [
   "http://localhost:5173",
@@ -39,10 +43,12 @@ app.use(cookieParser());
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "BLCK Brand Backend API is running",
-    health: "/api/health",
+  return res.status(200).render("api-status", {
+    environment: process.env.NODE_ENV || "development",
+    port: process.env.PORT || 5000,
+    startedAt: serverStartedAt,
+    healthUrl: "/api/health",
+    nodeVersion: process.version,
   });
 });
 
