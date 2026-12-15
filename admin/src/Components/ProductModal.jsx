@@ -166,6 +166,16 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
   const handleSubmit = (e) => {
     e.preventDefault();
 
+    // Commit any pending size(s) typed into sizeInput even if Enter wasn't pressed
+    const pendingSizes = sizeInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const finalSizes = [...formData.sizes];
+    pendingSizes.forEach((sz) => {
+      if (!finalSizes.includes(sz)) finalSizes.push(sz);
+    });
+
     const fd = new FormData();
     fd.append('name', formData.name.trim());
     fd.append('subName', formData.subName.trim());
@@ -174,7 +184,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     fd.append('price', String(formData.price));
     fd.append('compareAt', String(formData.compareAt || 0));
     fd.append('stock', String(formData.stock));
-    fd.append('sizes', JSON.stringify(formData.sizes));
+    fd.append('sizes', JSON.stringify(finalSizes));
     fd.append('isActive', String(formData.isActive));
 
     // Main image

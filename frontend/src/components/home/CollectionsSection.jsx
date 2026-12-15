@@ -184,7 +184,7 @@ export default function CollectionsSection() {
                           className="w-full sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2*1.5rem)/3)] lg:w-[calc((100%-3*1.5rem)/4)] flex-shrink-0 snap-start group relative rounded-2xl bg-white border border-gray-200 hover:border-[#04161d] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col justify-between overflow-hidden"
                         >
                           {/* Full-Size Edge-to-Edge Product Image Box */}
-                          <div className="relative aspect-[10/11] w-full bg-white overflow-hidden">
+                          <div className="relative aspect-square w-full bg-white overflow-hidden">
                             {/* Top-left Product Code Badge */}
                             <span className="absolute top-2.5 left-2.5 z-10 text-[9px] font-sans font-bold bg-white/95 text-gray-800 px-2 py-0.5 rounded shadow-xs border border-gray-100 uppercase tracking-wider">
                               {p.productCode}
@@ -216,7 +216,7 @@ export default function CollectionsSection() {
                                 src={p.image}
                                 alt={p.name}
                                 loading="lazy"
-                                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                                className="w-full h-full object-contain object-center scale-[1.07] group-hover:scale-[1.13] transition-transform duration-500 ease-out"
                               />
                             </Link>
                           </div>

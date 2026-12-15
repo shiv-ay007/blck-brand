@@ -1,20 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  Feather,
-  Grid3x3,
-  Layers,
-  Layers2,
-  Leaf,
   Loader2,
   Minus,
   Plus,
   ShoppingBag,
-  Target,
-  Wind,
 } from 'lucide-react';
 // import { collections, getProductBySlug, getProductsByCollection } from '../../data/products.js';
 import { useGetProductByIdQuery, useGetProductsByCategoryQuery } from '../../store/api/catalogApi.js';
@@ -24,56 +17,13 @@ import { useCart } from '../../context/CartContext.jsx';
 import { useWishlist } from '../../context/WishlistContext.jsx';
 import ProductCard from '../common/ProductCard.jsx';
 import PincodeChecker from './PincodeChecker.jsx';
-import { CrewHeightIcon, ArchSupportIcon, AnkleHeightIcon } from '../common/SockSpecIcons.jsx';
-
-const defaultSockTechSpecs = [
-  { id: 'crew-height', label: 'CREW HEIGHT', icon: CrewHeightIcon },
-  { id: 'medium-cushioning', label: 'MEDIUM CUSHIONING', icon: Layers },
-  { id: 'targeted-cushioning', label: 'TARGETED CUSHIONING', icon: Target },
-  { id: 'arch-support', label: 'ARCH SUPPORT', icon: ArchSupportIcon },
-  { id: 'seamless-toe', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
-];
-
-const artsOfSocksTechSpecs = [
-  { id: 'crew-height-arts', label: 'CREW HEIGHT', icon: CrewHeightIcon },
-  { id: 'light-cushioning-arts', label: 'LIGHT CUSHIONING', icon: Layers2 },
-  { id: 'targeted-cushioning-arts', label: 'TARGETED CUSHIONING', icon: Target },
-  { id: 'arch-support-arts', label: 'ARCH SUPPORT', icon: ArchSupportIcon },
-  { id: 'seamless-toe-arts', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
-];
-
-const colorTheoryTechSpecs = [
-  { id: 'channeled-air', label: 'CHANNELED AIR CUSHIONING', icon: Wind },
-  { id: 'perf-arch', label: 'PERFORMANCE ARCH SUPPORT', icon: ArchSupportIcon },
-  { id: 'seamless-toe-coil', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
-  { id: 'perf-mesh', label: 'PERFORMANCE MESH', icon: Grid3x3 },
-  { id: 'crew-height-ct', label: 'CREW HEIGHT', icon: CrewHeightIcon },
-];
-
-const bambooTechSpecs = [
-  { id: 'ankle-height-bamboo', label: 'ANKLE HEIGHT', icon: AnkleHeightIcon },
-  { id: 'medium-cushioning-bamboo', label: 'MEDIUM CUSHIONING', icon: Layers },
-  { id: 'arch-support-bamboo', label: 'ARCH SUPPORT', icon: ArchSupportIcon },
-  { id: 'seamless-toe-bamboo', label: 'SEAMLESS TOE CLOSURE', icon: Feather },
-  { id: 'organic-bamboo-fabric', label: 'FABRIC: ORGANIC BAMBOO', icon: Leaf },
-];
-
-const specsByCollection = {
-  'arts-of-product': artsOfSocksTechSpecs,
-  'color-theory': colorTheoryTechSpecs,
-  'bamboo-collection': bambooTechSpecs,
-};
-
-const sizeOptions = [
-  { code: 'Free Size', label: 'Free Size', fit: 'UK 6 – 11' },
-];
 
 export default function ProductDetailSection() {
   // const { slug } = useParams();
   // const product = getProductBySlug(slug);
   const { id } = useParams();
   const { data: productRes, isLoading, isError } = useGetProductByIdQuery(id, { skip: !id });
-  const product = normalizeProduct(productRes?.data);
+  const product = useMemo(() => normalizeProduct(productRes?.data), [productRes?.data]);
   const { data: relatedRes } = useGetProductsByCategoryQuery(product?.categoryId, {
     skip: !product?.categoryId,
   });
@@ -82,23 +32,24 @@ export default function ProductDetailSection() {
   const { isWishlisted, toggleWishlist } = useWishlist();
   const [qty, setQty] = useState(1);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('Free Size');
+  const [selectedSize, setSelectedSize] = useState('');
   const [fitOpen, setFitOpen] = useState(false);
+
+  const availableSizes = useMemo(
+    () => (Array.isArray(product?.sizes) ? product.sizes.filter(Boolean) : []),
+    [product?.sizes]
+  );
+  const availableSizesKey = availableSizes.join('|');
 
   useEffect(() => {
     setActiveIndex(0);
     setQty(1);
-    setSelectedSize(product?.sizes?.[0] || 'Free Size');
     setFitOpen(false);
-  }, [id, product?.sizes]);
+  }, [id]);
 
-  const availableSizes = product?.sizes?.length ? product.sizes : ['Free Size'];
-  const activeSizeObj =
-    sizeOptions.find((opt) => opt.code === selectedSize) || {
-      code: selectedSize,
-      label: selectedSize,
-      fit: 'UK 6 – 11',
-    };
+  useEffect(() => {
+    setSelectedSize(availableSizes[0] || '');
+  }, [id, availableSizesKey, availableSizes]);
 
   if (isLoading) {
     return (
@@ -214,26 +165,6 @@ export default function ProductDetailSection() {
                 );
               })}
             </div>
-
-            {/* Sock Technical Feature Strip (Left Column Under Product) */}
-            <div className="mt-7 pt-6 border-t border-[#deded8] grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-2">
-              {(specsByCollection[product.collectionId] || defaultSockTechSpecs).map((spec) => {
-                const Icon = spec.icon;
-                return (
-                  <div
-                    key={spec.id}
-                    className="group flex flex-col items-center text-center gap-2 text-[#112340] hover:text-[#068F8F] transition-colors"
-                  >
-                    <div className="w-12 h-12 rounded-full bg-[#041d22] border border-[#165863] group-hover:border-[#068F8F] text-[#7CC5BE] group-hover:text-white group-hover:bg-[#068F8F] flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-[0_4px_14px_rgba(6,143,143,0.2)]">
-                      <Icon size={22} strokeWidth={1.9} />
-                    </div>
-                    <span className="text-[10px] sm:text-[10.5px] font-mono font-extrabold tracking-[0.06em] uppercase leading-[1.35]">
-                      {spec.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
           </div>
         </div>
 
@@ -269,64 +200,53 @@ export default function ProductDetailSection() {
             </p>
           )}
 
-          {/* Product Meta (SKU & Stock from API) */}
-          <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-gray-600 mb-5">
-            {product.skuCode && (
+          {/* Product Meta (SKU from API) */}
+          {product.skuCode && (
+            <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-gray-600 mb-5">
               <span className="px-2.5 py-1 rounded-lg bg-[#f7f7f4] border border-[#e5e5e0] font-bold text-[#112340]">
                 SKU: {product.skuCode}
               </span>
-            )}
-            <span
-              className={`px-2.5 py-1 rounded-lg font-bold border ${
-                product.stock > 0
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-rose-50 text-rose-700 border-rose-200'
-              }`}
-            >
-              {product.stock > 0 ? `In Stock (${product.stock})` : 'Out of Stock'}
-            </span>
-          </div>
+            </div>
+          )}
 
           <div className="h-px bg-[#deded8] mb-5" />
 
-          {/* Commented out static color swatches — not part of product schema
-          <div className="mb-6"> ... </div>
-          */}
-
-          {/* Size Selector */}
-          <div className="mb-6">
-            <div className="flex items-center justify-between text-xs font-mono mb-2.5">
-              <span className="font-bold uppercase tracking-wider text-[#112340]">
-                SIZE:{' '}
-                <span className="text-gray-600 font-normal">
-                  {activeSizeObj.label}
+          {/* Dynamic Size Selector from Backend API (no hardcoded fallback) */}
+          {availableSizes.length > 0 && (
+            <div className="mb-6">
+              <div className="flex items-center justify-between text-xs font-mono mb-2.5">
+                <span className="font-bold uppercase tracking-wider text-[#112340]">
+                  SIZE:{' '}
+                  <span className="text-gray-600 font-normal">
+                    {selectedSize}
+                  </span>
                 </span>
-              </span>
-              <span className="text-[11px] text-gray-500">
-                Fits {activeSizeObj.fit} · Unisex
-              </span>
+                <span className="text-[11px] text-gray-500">
+                  Fits UK 6 – 11 · Unisex
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {availableSizes.map((sizeCode) => {
+                  const isSelected = selectedSize === sizeCode;
+                  return (
+                    <button
+                      key={sizeCode}
+                      type="button"
+                      onClick={() => setSelectedSize(sizeCode)}
+                      aria-pressed={isSelected}
+                      className={`h-11 px-5 rounded-lg font-mono font-bold text-xs tracking-wider uppercase border transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#041a20] text-white border-[#041a20] shadow-xs'
+                          : 'bg-white text-[#112340] border-[#d6d6d0] hover:border-[#068F8F] hover:text-[#068F8F]'
+                      }`}
+                    >
+                      {sizeCode}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {availableSizes.map((sizeCode) => {
-                const isSelected = selectedSize === sizeCode;
-                return (
-                  <button
-                    key={sizeCode}
-                    type="button"
-                    onClick={() => setSelectedSize(sizeCode)}
-                    aria-pressed={isSelected}
-                    className={`h-11 px-5 rounded-lg font-mono font-bold text-xs tracking-wider uppercase border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#041a20] text-white border-[#041a20] shadow-xs'
-                        : 'bg-white text-[#112340] border-[#d6d6d0] hover:border-[#068F8F] hover:text-[#068F8F]'
-                    }`}
-                  >
-                    {sizeCode}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
           {/* Quantity + Add To Bag Inline Bar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-1">
@@ -354,7 +274,7 @@ export default function ProductDetailSection() {
 
             <button
               type="button"
-              onClick={() => addItem(product, selectedSize, qty)}
+              onClick={() => addItem(product, selectedSize || 'One Size', qty)}
               className="flex-1 h-[52px] px-6 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase inline-flex items-center justify-center gap-2.5 transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer active:scale-[0.99]"
             >
               <ShoppingBag size={16} strokeWidth={2.2} />

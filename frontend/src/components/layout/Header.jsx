@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Search, ShoppingCart, Bookmark, User, X, ArrowUpRight, Home } from 'lucide-react';
 import { useSelector } from 'react-redux';
@@ -26,6 +26,8 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const mobileMenuRef = useRef(null);
   const [query, setQuery] = useState('');
   const [searchCategory, setSearchCategory] = useState('all');
 
@@ -41,7 +43,24 @@ export default function Header() {
   useEffect(() => {
     setMenuOpen(false);
     setSearchOpen(false);
+    setMobileActionsOpen(false);
   }, [pathname]);
+
+  // Close mobile user actions popover on outside click
+  useEffect(() => {
+    if (!mobileActionsOpen) return undefined;
+    const handleOutside = (event) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target)) {
+        setMobileActionsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [mobileActionsOpen]);
 
   // Lock body scroll and listen for Escape key when menu is open
   useEffect(() => {
@@ -54,6 +73,7 @@ export default function Header() {
       if (e.key === 'Escape') {
         setMenuOpen(false);
         setSearchOpen(false);
+        setMobileActionsOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -165,9 +185,10 @@ export default function Header() {
             </div>
           </div>
 
-          {/* Right Navigation: Fixed Floating Search & Trolley Cart Pill in #068F8F */}
+          {/* Right Navigation: Desktop Full Pill + Mobile User-Icon Dropdown */}
           <div className="flex items-center gap-2 sm:gap-3 z-10 flex-shrink-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border border-[#068F8F] bg-[#068F8F] hover:bg-[#057d7d] text-black shadow-[0_4px_18px_rgba(6,143,143,0.45)] hover:shadow-[0_0_25px_rgba(6,143,143,0.7)] transition-all duration-300">
+            {/* Desktop & Tablet Full Pill */}
+            <div className="hidden md:flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border border-[#068F8F] bg-[#068F8F] hover:bg-[#057d7d] text-black shadow-[0_4px_18px_rgba(6,143,143,0.45)] hover:shadow-[0_0_25px_rgba(6,143,143,0.7)] transition-all duration-300">
               <button
                 type="button"
                 className="p-1 hover:opacity-85 hover:scale-110 transition-all cursor-pointer text-black"
@@ -224,6 +245,99 @@ export default function Header() {
                   <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-black" />
                 )}
               </button>
+            </div>
+
+            {/* Phone View Only: Single User Icon Button that opens Search, Wishlist, Cart & Profile menu */}
+            <div ref={mobileMenuRef} className="relative flex md:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileActionsOpen((val) => !val)}
+                aria-label="Open account, search, wishlist and bag menu"
+                aria-expanded={mobileActionsOpen}
+                className="relative w-10 h-10 rounded-full border border-[#068F8F] bg-[#068F8F] hover:bg-[#057d7d] text-black shadow-[0_4px_18px_rgba(6,143,143,0.45)] flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+              >
+                <User size={18} strokeWidth={2.3} className="text-black" />
+                {isAuthenticated && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-black" />
+                )}
+              </button>
+
+              {mobileActionsOpen && (
+                <div className="absolute right-0 top-[calc(100%+10px)] w-56 rounded-2xl bg-[#031d24]/98 backdrop-blur-xl border border-[#068F8F]/40 shadow-2xl p-2 flex flex-col gap-1 text-white z-50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileActionsOpen(false);
+                      setSearchOpen((val) => !val);
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 flex items-center justify-between text-xs font-mono font-bold uppercase tracking-wider text-white transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Search size={15} className="text-[#7CC5BE]" />
+                      Search
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileActionsOpen(false);
+                      setWishlistDrawerOpen(true);
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 flex items-center justify-between text-xs font-mono font-bold uppercase tracking-wider text-white transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Bookmark
+                        size={15}
+                        className="text-[#7CC5BE]"
+                        fill={wishlistCount > 0 ? 'currentColor' : 'none'}
+                      />
+                      Wishlist
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#068F8F] text-black">
+                      {wishlistCount}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileActionsOpen(false);
+                      setDrawerOpen(true);
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 flex items-center justify-between text-xs font-mono font-bold uppercase tracking-wider text-white transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <ShoppingCart size={15} className="text-[#7CC5BE]" />
+                      My Bag
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#068F8F] text-black">
+                      {itemCount}
+                    </span>
+                  </button>
+
+                  <div className="h-px bg-white/10 my-0.5" aria-hidden="true" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileActionsOpen(false);
+                      navigate('/profile');
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#068F8F]/20 hover:bg-[#068F8F]/35 border border-[#068F8F]/35 flex items-center justify-between text-xs font-mono font-bold uppercase tracking-wider text-[#7CC5BE] transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <User size={15} />
+                      {isAuthenticated
+                        ? currentUser?.firstName || 'My Profile'
+                        : 'Profile / Sign In'}
+                    </span>
+                    {isAuthenticated && (
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </nav>

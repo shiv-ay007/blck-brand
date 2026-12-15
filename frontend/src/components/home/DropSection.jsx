@@ -95,6 +95,42 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
         </button>
       </div>
 
+      {/* Combo Text Info (Above Images Showcase) */}
+      <div className="mb-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs text-gray-500 font-sans truncate">
+            <span className="font-semibold text-[#068F8F]">{combo.collectionName}</span>
+            <span>•</span>
+            <span className="truncate">{combo.setSubtitle}</span>
+          </div>
+          <Link
+            to={combo.detailPath}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase tracking-wider text-[#068F8F] hover:text-[#04161d] shrink-0 no-underline"
+          >
+            <span>View</span>
+            <ArrowUpRight size={13} />
+          </Link>
+        </div>
+
+        <Link
+          to={combo.detailPath}
+          onClick={(e) => e.stopPropagation()}
+          className="no-underline"
+        >
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#112340] hover:text-[#068F8F] transition-colors font-serif mt-1 mb-1">
+            {combo.name}
+          </h3>
+        </Link>
+
+        <p className="text-xs text-gray-600 line-clamp-1 mb-0">
+          Includes:{' '}
+          <span className="font-medium text-gray-900">
+            {combo.socks.map((s) => s.name).join(' + ')}
+          </span>
+        </p>
+      </div>
+
       {/* Socks Showcase Container */}
       <div className="relative w-full rounded-2xl bg-gradient-to-b from-[#f8fafc] to-[#f1f5f9] border border-gray-100 p-3 pt-8 sm:p-3.5 sm:pt-8 flex items-center justify-center overflow-hidden mb-4">
         {isBundle ? (
@@ -147,89 +183,57 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
         </span>
       </div>
 
-      {/* Combo Info */}
-      <div className="flex-1 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 font-sans truncate">
-              <span className="font-semibold text-[#068F8F]">{combo.collectionName}</span>
-              <span>•</span>
-              <span className="truncate">{combo.setSubtitle}</span>
-            </div>
-            <Link
-              to={combo.detailPath}
-              className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase tracking-wider text-[#068F8F] hover:text-[#04161d] shrink-0 no-underline"
-            >
-              <span>View</span>
-              <ArrowUpRight size={13} />
-            </Link>
-          </div>
-
-          <Link to={combo.detailPath} className="no-underline">
-            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#112340] hover:text-[#068F8F] transition-colors font-serif mt-1 mb-1">
-              {combo.name}
-            </h3>
-          </Link>
-
-          <p className="text-xs text-gray-600 line-clamp-1 mb-4">
-            Includes:{' '}
-            <span className="font-medium text-gray-900">
-              {combo.socks.map((s) => s.name).join(' + ')}
+      {/* Pricing & Add All CTA */}
+      <div className="mt-auto pt-4 border-t border-gray-100">
+        <div className="flex items-baseline justify-between mb-3.5">
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl sm:text-3xl font-black text-[#0f172a] font-sans">
+              {formatINR(combo.price)}
             </span>
-          </p>
-        </div>
-
-        {/* Pricing & Add All CTA */}
-        <div className="pt-4 border-t border-gray-100">
-          <div className="flex items-baseline justify-between mb-3.5">
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-[#0f172a] font-sans">
-                {formatINR(combo.price)}
-              </span>
-              {combo.compareAt > combo.price && (
-                <span className="text-xs sm:text-sm text-gray-400 line-through font-sans">
-                  {formatINR(combo.compareAt)}
-                </span>
-              )}
-            </div>
-            {combo.savings > 0 && (
-              <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                Save {formatINR(combo.savings)}
+            {combo.compareAt > combo.price && (
+              <span className="text-xs sm:text-sm text-gray-400 line-through font-sans">
+                {formatINR(combo.compareAt)}
               </span>
             )}
           </div>
+          {combo.savings > 0 && (
+            <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+              Save {formatINR(combo.savings)}
+            </span>
+          )}
+        </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={(e) => onAdd(combo, e)}
-              className={`flex-1 py-3.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-98 cursor-pointer ${isAdded
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[#0f172a] hover:bg-[#068F8F] text-white hover:shadow-lg'
-                }`}
-            >
-              {isAdded ? (
-                <>
-                  <Check size={16} strokeWidth={2.5} />
-                  <span>Added to Bag!</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingCart size={15} strokeWidth={2.2} />
-                  <span>
-                    Add {pairCount} Pairs • {formatINR(combo.price)}
-                  </span>
-                </>
-              )}
-            </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => onAdd(combo, e)}
+            className={`flex-1 py-3.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-98 cursor-pointer ${isAdded
+                ? 'bg-emerald-600 text-white'
+                : 'bg-[#0f172a] hover:bg-[#068F8F] text-white hover:shadow-lg'
+              }`}
+          >
+            {isAdded ? (
+              <>
+                <Check size={16} strokeWidth={2.5} />
+                <span>Added to Bag!</span>
+              </>
+            ) : (
+              <>
+                <ShoppingCart size={15} strokeWidth={2.2} />
+                <span>
+                  Add {pairCount} Pairs • {formatINR(combo.price)}
+                </span>
+              </>
+            )}
+          </button>
 
-            <Link
-              to={combo.detailPath}
-              className="py-3.5 px-3.5 rounded-xl border border-gray-200 hover:border-[#04161d] text-[#112340] hover:bg-gray-50 font-mono text-[11px] font-bold uppercase tracking-wider transition-all no-underline shrink-0"
-            >
-              Details
-            </Link>
-          </div>
+          <Link
+            to={combo.detailPath}
+            onClick={(e) => e.stopPropagation()}
+            className="py-3.5 px-3.5 rounded-xl border border-gray-200 hover:border-[#04161d] text-[#112340] hover:bg-gray-50 font-mono text-[11px] font-bold uppercase tracking-wider transition-all no-underline shrink-0"
+          >
+            Details
+          </Link>
         </div>
       </div>
     </div>

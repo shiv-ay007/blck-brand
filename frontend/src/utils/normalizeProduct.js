@@ -25,6 +25,23 @@ export function normalizeProduct(p) {
 
   const price = Number(p.price ?? p.samplePrice ?? 0);
 
+  let parsedSizes = [];
+  if (Array.isArray(p.sizes)) {
+    parsedSizes = p.sizes.map((s) => String(s || '').trim()).filter(Boolean);
+  } else if (typeof p.sizes === 'string' && p.sizes.trim()) {
+    try {
+      const json = JSON.parse(p.sizes);
+      if (Array.isArray(json)) {
+        parsedSizes = json.map((s) => String(s || '').trim()).filter(Boolean);
+      }
+    } catch {
+      parsedSizes = p.sizes
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
   return {
     ...p,
     id,
@@ -40,7 +57,7 @@ export function normalizeProduct(p) {
     price,
     compareAt: Number(p.compareAt || 0),
     stock: Number(p.stock ?? 0),
-    sizes: Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['One Size'],
+    sizes: parsedSizes,
     category: p.category?.name || (typeof p.category === 'string' ? p.category : ''),
     categoryId: p.category?._id || p.collectionId || '',
     color: p.subName || p.color || p.category?.name || 'BLCK Edition',

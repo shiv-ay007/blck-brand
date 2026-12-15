@@ -28,17 +28,17 @@ function CoinSvg({ variant, gradId, mirror = false }) {
       <defs>
         {isFace ? (
           <radialGradient id={gradId} cx="34%" cy="28%" r="72%">
-            <stop offset="0%" stopColor="#2df5f5" />
-            <stop offset="28%" stopColor="#0cc2c2" />
-            <stop offset="62%" stopColor="#068F8F" />
-            <stop offset="86%" stopColor="#046b6b" />
-            <stop offset="100%" stopColor="#024545" />
+            <stop offset="0%" stopColor="#ffb36b" />
+            <stop offset="28%" stopColor="#ff7a29" />
+            <stop offset="62%" stopColor="#ea580c" />
+            <stop offset="86%" stopColor="#c2410c" />
+            <stop offset="100%" stopColor="#7c2d12" />
           </radialGradient>
         ) : (
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#057c7c" />
-            <stop offset="50%" stopColor="#024444" />
-            <stop offset="100%" stopColor="#012424" />
+            <stop offset="0%" stopColor="#ea580c" />
+            <stop offset="50%" stopColor="#9a3412" />
+            <stop offset="100%" stopColor="#431407" />
           </linearGradient>
         )}
       </defs>
@@ -57,13 +57,13 @@ function CoinSvg({ variant, gradId, mirror = false }) {
               cy="100"
               r="98.5"
               fill="none"
-              stroke="rgba(255,255,255,0.42)"
+              stroke="rgba(255,255,255,0.45)"
               strokeWidth="2"
             />
             <path
               d={CUTOUT_THREE_PATH}
               fill="none"
-              stroke="rgba(255,255,255,0.42)"
+              stroke="rgba(255,255,255,0.45)"
               strokeWidth="1.4"
               strokeLinejoin="miter"
             />
@@ -75,14 +75,14 @@ function CoinSvg({ variant, gradId, mirror = false }) {
               cy="100"
               r="99"
               fill="none"
-              stroke="#0dc4c4"
+              stroke="#ff9f5a"
               strokeOpacity="0.6"
               strokeWidth="1.5"
             />
             <path
               d={CUTOUT_THREE_PATH}
               fill="none"
-              stroke="#022e2e"
+              stroke="#5c1d09"
               strokeWidth="1.2"
               strokeLinejoin="miter"
             />
