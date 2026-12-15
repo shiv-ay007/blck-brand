@@ -1,112 +1,107 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Loader2 } from 'lucide-react';
+import SliderImport from 'react-slick';
+import 'slick-carousel/slick/slick.css';
+import 'slick-carousel/slick/slick-theme.css';
 import Hero3DCoin from './Hero3DCoin';
+import { useGetActiveBannersQuery } from '../../store/api/bannerApi.js';
 import './HeroSection.css';
 
-function getHeroVideoSrc() {
-  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches) {
-    return '/assets/blck-hero-mobile-teal.mp4';
-  }
-  return '/assets/blck-hero-desktop-teal.mp4';
-}
+const Slider = SliderImport.default || SliderImport;
 
-/**
- * Editorial hero with interactive 3D rotating coin in center.
- */
 export default function HeroSection() {
-  const [videoSrc, setVideoSrc] = useState(getHeroVideoSrc);
-  const videoRef = useRef(null);
+  const { data: bannersRes, isLoading } = useGetActiveBannersQuery();
+  const banners = bannersRes?.data || [];
 
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 760px)');
-    const updateVideoSrc = () => {
-      setVideoSrc(
-        mediaQuery.matches ? '/assets/blck-hero-mobile-teal.mp4' : '/assets/blck-hero-desktop-teal.mp4'
-      );
-    };
+  const sliderSettings = {
+    dots: banners.length > 1,
+    arrows: false,
+    infinite: banners.length > 1,
+    autoplay: banners.length > 1,
+    autoplaySpeed: 5000,
+    speed: 800,
+    slidesToShow: 1,
+    slidesToScroll: 1,
+    pauseOnHover: false,
+  };
 
-    updateVideoSrc();
-    mediaQuery.addEventListener('change', updateVideoSrc);
-    return () => mediaQuery.removeEventListener('change', updateVideoSrc);
-  }, []);
+  const renderBannerSlide = (banner) => {
+    const isVideo = banner.media?.resourceType === 'video';
+    const mediaUrl = banner.media?.url;
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return undefined;
+    return (
+      <div key={banner._id} className="relative w-full h-[100svh]">
+        {isVideo ? (
+          <video
+            className="minimal-hero__photo"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            controls={false}
+            disablePictureInPicture
+            disableRemotePlayback
+          >
+            <source src={mediaUrl} type="video/mp4" />
+          </video>
+        ) : (
+          <img
+            src={mediaUrl}
+            alt="BLCK Hero Banner"
+            className="minimal-hero__photo"
+          />
+        )}
 
-    // Enforce iOS Safari / WebKit inline muted autoplay attributes on the real DOM node
-    video.defaultMuted = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.setAttribute('muted', '');
-    video.setAttribute('playsinline', '');
-    video.setAttribute('webkit-playsinline', '');
+        <div className="minimal-hero__scrim" aria-hidden="true" />
 
-    const attemptPlay = () => {
-      if (!video) return;
-      video.muted = true;
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // Will resume automatically on first touch/interaction (e.g. iOS Low Power Mode)
-        });
-      }
-    };
+        {banner.bannerCoin && (
+          <div className="minimal-hero__interaction">
+              <Hero3DCoin />
+          </div>
+        )}
 
-    attemptPlay();
+        <div className="minimal-hero__bottom">
+          <Link className="minimal-hero__shop" to="/shop">
+            <span>SHOP NOW</span>
+            <ArrowUpRight size={15} strokeWidth={2.2} />
+          </Link>
+        </div>
+      </div>
+    );
+  };
 
-    const unlockOnGesture = () => {
-      attemptPlay();
-    };
+  if (isLoading) {
+    return (
+      <section className="minimal-hero flex items-center justify-center bg-[#041a20]" aria-label="BLCK hero section">
+        <Loader2 size={28} className="animate-spin text-[#7CC5BE]" />
+      </section>
+    );
+  }
 
-    const handleVisibility = () => {
-      if (!document.hidden && video.paused) {
-        attemptPlay();
-      }
-    };
-
-    video.addEventListener('loadedmetadata', attemptPlay);
-    video.addEventListener('canplay', attemptPlay);
-    window.addEventListener('touchstart', unlockOnGesture, { passive: true, once: true });
-    window.addEventListener('pointerdown', unlockOnGesture, { passive: true, once: true });
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    return () => {
-      video.removeEventListener('loadedmetadata', attemptPlay);
-      video.removeEventListener('canplay', attemptPlay);
-      window.removeEventListener('touchstart', unlockOnGesture);
-      window.removeEventListener('pointerdown', unlockOnGesture);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [videoSrc]);
+  if (!banners.length) {
+    return (
+      <section className="minimal-hero bg-[#041a20]" aria-label="BLCK hero section">
+        <div className="minimal-hero__scrim" aria-hidden="true" />
+        <div className="minimal-hero__bottom">
+          <Link to="/shop" className="minimal-hero__cta">
+            <span>SHOP NOW</span>
+            <ArrowUpRight size={15} strokeWidth={2.2} />
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className="minimal-hero" aria-label="BLCK hero section">
-      <video
-        ref={videoRef}
-        key={videoSrc}
-        className="minimal-hero__photo"
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        controls={false}
-        disablePictureInPicture
-        disableRemotePlayback
-      >
-        <source src={videoSrc} type="video/mp4" />
-      </video>
-      <div className="minimal-hero__fade" aria-hidden="true" />
-
-      <div className="minimal-hero__interaction">
-        <Hero3DCoin />
-      </div>
-
-      <Link className="minimal-hero__shop" to="/shop">
-        SHOP NOW <ArrowUpRight size={15} strokeWidth={1.8} />
-      </Link>
+    <section className="minimal-hero overflow-hidden" aria-label="BLCK hero section">
+      {banners.length === 1 ? (
+        renderBannerSlide(banners[0])
+      ) : (
+        <Slider {...sliderSettings} className="w-full h-full">
+          {banners.map(renderBannerSlide)}
+        </Slider>
+      )}
     </section>
   );
 }

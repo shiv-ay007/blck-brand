@@ -38,6 +38,8 @@ import {
   useVerifyRazorpayPaymentMutation,
 } from '../../store/api/orderApi.js';
 
+const SHIPPING_CHARGE = 80;
+
 const initialForm = {
   firstName: '',
   lastName: '',
@@ -75,6 +77,7 @@ export default function CheckoutFormSection() {
     finalTotal,
     clearCart,
   } = useCart();
+  const payableTotal = finalTotal + SHIPPING_CHARGE;
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -339,7 +342,7 @@ export default function CheckoutFormSection() {
       id: savedOrder.orderNumber,
       orderId: savedOrder._id,
       name: savedOrder.customerSnapshot?.firstName || currentUser.firstName,
-      subtotal: savedOrder.pricing?.total ?? finalTotal,
+      subtotal: savedOrder.pricing?.total ?? payableTotal,
       originalSubtotal: savedOrder.pricing?.subtotal ?? subtotal,
       discountCode: savedOrder.pricing?.discountCode || null,
       discountAmount: savedOrder.pricing?.discountAmount || 0,
@@ -991,7 +994,7 @@ export default function CheckoutFormSection() {
                 {isPaying && <Loader2 size={16} className="animate-spin" />}
                 {isPaying
                   ? 'PROCESSING PAYMENT...'
-                  : `PAY NOW VIA RAZORPAY — ${formatINR(finalTotal)}`}
+                  : `PAY NOW VIA RAZORPAY — ${formatINR(payableTotal)}`}
               </span>
               <ArrowRight size={18} className="text-white" />
             </button>
@@ -1114,7 +1117,7 @@ export default function CheckoutFormSection() {
               )}
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">SHIPPING</span>
-                <span className="font-bold text-[#068F8F]">FREE PAN-INDIA</span>
+                <span className="font-bold text-[#068F8F]">{formatINR(SHIPPING_CHARGE)}</span>
               </div>
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">PARCEL WEIGHT</span>
@@ -1131,7 +1134,7 @@ export default function CheckoutFormSection() {
                 ORDER TOTAL
               </span>
               <strong className="font-sans text-xl font-black text-[#112340]">
-                {formatINR(finalTotal)}
+                {formatINR(payableTotal)}
               </strong>
             </div>
 
