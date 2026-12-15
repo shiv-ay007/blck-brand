@@ -221,9 +221,6 @@ export default function ProductDetailSection() {
                     {selectedSize}
                   </span>
                 </span>
-                <span className="text-[11px] text-gray-500">
-                  Fits UK 6 – 11 · Unisex
-                </span>
               </div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 {availableSizes.map((sizeCode) => {
