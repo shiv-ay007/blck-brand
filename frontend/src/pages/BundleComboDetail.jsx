@@ -16,6 +16,8 @@ import { formatINR } from '../utils/currency.js';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import PincodeChecker from '../components/product/PincodeChecker.jsx';
+import SeoHead from '../components/seo/SeoHead.jsx';
+import { buildBreadcrumbSchema, buildProductSchema } from '../utils/seoConfig.js';
 
 export default function BundleComboDetail() {
   const { id } = useParams();
@@ -47,6 +49,12 @@ export default function BundleComboDetail() {
   if (isError || !bundle || !bundle.isActive || bundle.isDeleted) {
     return (
       <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[110px] pb-[120px] min-h-[65vh] flex flex-col items-center justify-center text-center">
+        <SeoHead
+          title="Bundle Combo Not Found | BLCK Official"
+          description="This BLCK socks bundle combo could not be found."
+          canonicalPath={`/bundle-combo/${id}`}
+          robots="noindex, nofollow"
+        />
         <h1 className="font-serif text-[clamp(38px,6vw,72px)] text-[#112340] tracking-tight mb-6">
           BUNDLE COMBO NOT FOUND.
         </h1>
@@ -81,6 +89,33 @@ export default function BundleComboDetail() {
 
   return (
     <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[102px] sm:pt-[118px] pb-20">
+      <SeoHead
+        title={`${bundle.name} — ${includedProducts.length}-Pair Socks Bundle | BLCK India`}
+        description={`Shop ${bundle.name} (${includedProducts.length}-pair socks bundle) online in India at ₹${price} from BLCK Official.`.slice(0, 160)}
+        canonicalPath={`/bundle-combo/${id}`}
+        ogType="product"
+        ogImage={bundleCartPayload.image}
+        schemas={[
+          buildProductSchema({
+            name: bundle.name,
+            description:
+              bundle.description ||
+              `${bundle.name} collector streetwear socks bundle by BLCK Official.`,
+            image: bundleCartPayload.image,
+            images: includedProducts.map((item) => item.image),
+            url: `/bundle-combo/${id}`,
+            sku: `BUNDLE-${String(bundle._id).slice(-6).toUpperCase()}`,
+            price,
+            stock: bundle.stock ?? 10,
+            category: 'Socks Bundle Pack',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', url: '/' },
+            { name: 'Shop', url: '/shop' },
+            { name: bundle.name, url: `/bundle-combo/${id}` },
+          ]),
+        ]}
+      />
       {/* Breadcrumbs */}
       <div className="flex items-center gap-3 font-mono font-bold text-[11px] tracking-[0.1em] text-gray-500 pb-6 border-b border-[#deded8] flex-wrap">
         <Link

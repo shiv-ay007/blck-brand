@@ -108,8 +108,9 @@ export default function DailyBlogsSection() {
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-900 select-none">
                       <img
                         src={blog.image}
-                        alt={blog.title}
+                        alt={`${blog.title} — BLCK Official Journal`}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-1000 ease-out"
                       />
 

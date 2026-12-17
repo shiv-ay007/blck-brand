@@ -214,8 +214,9 @@ export default function CollectionsSection() {
                             >
                               <img
                                 src={p.image}
-                                alt={p.name}
+                                alt={`${p.name} — ${col.name || 'BLCK'} Streetwear Socks`}
                                 loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-contain object-center scale-[1.07] group-hover:scale-[1.13] transition-transform duration-500 ease-out"
                               />
                             </Link>

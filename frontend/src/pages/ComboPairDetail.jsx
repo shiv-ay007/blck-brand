@@ -16,6 +16,8 @@ import { formatINR } from '../utils/currency.js';
 import { useCart } from '../context/CartContext.jsx';
 import { useWishlist } from '../context/WishlistContext.jsx';
 import PincodeChecker from '../components/product/PincodeChecker.jsx';
+import SeoHead from '../components/seo/SeoHead.jsx';
+import { buildBreadcrumbSchema, buildProductSchema } from '../utils/seoConfig.js';
 
 export default function ComboPairDetail() {
   const { id } = useParams();
@@ -47,6 +49,12 @@ export default function ComboPairDetail() {
   if (isError || !combo || !combo.isActive || combo.isDeleted) {
     return (
       <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[110px] pb-[120px] min-h-[65vh] flex flex-col items-center justify-center text-center">
+        <SeoHead
+          title="3-Pair Combo Not Found | BLCK Official"
+          description="This BLCK 3-pair socks combo could not be found."
+          canonicalPath={`/combo-pair/${id}`}
+          robots="noindex, nofollow"
+        />
         <h1 className="font-serif text-[clamp(38px,6vw,72px)] text-[#112340] tracking-tight mb-6">
           3-PAIR COMBO NOT FOUND.
         </h1>
@@ -81,6 +89,33 @@ export default function ComboPairDetail() {
 
   return (
     <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[102px] sm:pt-[118px] pb-20">
+      <SeoHead
+        title={`${combo.name} — 3-Pair Streetwear Socks Combo | BLCK India`}
+        description={`Shop ${combo.name} 3-pair socks combo by BLCK at ₹${price} across India and Delhi. Includes curated everyday comfortable streetwear socks.`.slice(0, 160)}
+        canonicalPath={`/combo-pair/${id}`}
+        ogType="product"
+        ogImage={comboCartPayload.image}
+        schemas={[
+          buildProductSchema({
+            name: combo.name,
+            description:
+              combo.description ||
+              `${combo.name} 3-pair streetwear socks combo by BLCK Official in India.`,
+            image: comboCartPayload.image,
+            images: includedProducts.map((item) => item.image),
+            url: `/combo-pair/${id}`,
+            sku: `COMBO-${String(combo._id).slice(-6).toUpperCase()}`,
+            price,
+            stock: combo.stock ?? 10,
+            category: '3-Pair Socks Combo',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', url: '/' },
+            { name: 'Shop', url: '/shop' },
+            { name: combo.name, url: `/combo-pair/${id}` },
+          ]),
+        ]}
+      />
       {/* Breadcrumbs */}
       <div className="flex items-center gap-3 font-mono font-bold text-[11px] tracking-[0.1em] text-gray-500 pb-6 border-b border-[#deded8] flex-wrap">
         <Link

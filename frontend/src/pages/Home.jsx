@@ -8,10 +8,25 @@ import CustomerReviewsSection from '../components/home/CustomerReviewsSection.js
 import DailyBlogsSection from '../components/home/DailyBlogsSection.jsx';
 import ProductCardsSection from '../components/common/ProductCardsSection.jsx';
 import CommunitySection from '../components/home/CommunitySection.jsx';
+import SeoHead from '../components/seo/SeoHead.jsx';
+import {
+  DEFAULT_SEO,
+  buildOrganizationSchema,
+  buildWebSiteSchema,
+} from '../utils/seoConfig.js';
 
 export default function Home() {
   return (
     <>
+      <SeoHead
+        title={DEFAULT_SEO.title}
+        description={DEFAULT_SEO.description}
+        canonicalPath="/"
+        schemas={[buildOrganizationSchema(), buildWebSiteSchema()]}
+      />
+      <h1 className="sr-only">
+        BLCK Official — Premium &amp; Comfortable Streetwear Socks in India
+      </h1>
       <HeroSection />
       <CollectionsSection />
       <DropSection />

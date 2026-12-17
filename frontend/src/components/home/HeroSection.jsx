@@ -49,7 +49,9 @@ export default function HeroSection() {
           ) : (
             <img
               src={mediaUrl}
-              alt="BLCK Hero Banner"
+              alt="BLCK Official — Premium & Comfortable Streetwear Socks in India"
+              fetchPriority="high"
+              decoding="async"
               className="minimal-hero__photo"
             />
           )}

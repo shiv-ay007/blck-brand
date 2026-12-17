@@ -37,6 +37,7 @@ import {
 } from '../store/api/customerApi.js';
 import { isValidIndianPincode, lookupIndianPincode } from '../utils/pincodeLookup.js';
 import { formatINR } from '../utils/currency.js';
+import SeoHead from '../components/seo/SeoHead.jsx';
 
 export default function Profile() {
   const dispatch = useDispatch();
@@ -221,6 +222,12 @@ export default function Profile() {
   if (!isAuthenticated || !currentUser) {
     return (
       <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[110px] sm:pt-[124px] pb-24 min-h-[75vh]">
+        <SeoHead
+          title="Member Account Sign In | BLCK Official"
+          description="Sign in to view your BLCK orders and saved delivery addresses."
+          canonicalPath="/profile"
+          robots="noindex, nofollow"
+        />
         <div className="max-w-lg mx-auto">
           <div className="mb-8 text-center">
             <span className="inline-block font-mono text-[11px] font-bold tracking-[0.16em] uppercase text-[#068F8F] mb-2">
@@ -376,6 +383,12 @@ export default function Profile() {
 
   return (
     <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[110px] sm:pt-[124px] pb-24 min-h-[75vh]">
+      <SeoHead
+        title="My Account & Orders | BLCK Official"
+        description="Manage your BLCK orders, shipment tracking, and saved addresses."
+        canonicalPath="/profile"
+        robots="noindex, nofollow"
+      />
       {/* Page Header */}
       <div className="pb-6 sm:pb-8 border-b border-[#deded8] mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>

@@ -7,5 +7,16 @@ export default defineConfig({
     tailwindcss(),
     react(),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-state': ['@reduxjs/toolkit', 'react-redux'],
+          'vendor-ui': ['lucide-react', 'react-hot-toast', 'react-slick', 'slick-carousel'],
+        },
+      },
+    },
+  },
   server: { port: 5173 },
 });

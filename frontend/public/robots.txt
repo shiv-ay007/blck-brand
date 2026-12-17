@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Private user, transactional & utility routes
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-confirmed
+Disallow: /profile
+Disallow: /404
+
+Sitemap: https://blckofficial.com/sitemap.xml

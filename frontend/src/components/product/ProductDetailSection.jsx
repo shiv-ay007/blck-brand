@@ -17,6 +17,8 @@ import { useCart } from '../../context/CartContext.jsx';
 import { useWishlist } from '../../context/WishlistContext.jsx';
 import ProductCard from '../common/ProductCard.jsx';
 import PincodeChecker from './PincodeChecker.jsx';
+import SeoHead from '../seo/SeoHead.jsx';
+import { buildBreadcrumbSchema, buildProductSchema } from '../../utils/seoConfig.js';
 
 export default function ProductDetailSection() {
   // const { slug } = useParams();
@@ -65,6 +67,12 @@ export default function ProductDetailSection() {
   if (isError || !product) {
     return (
       <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[110px] pb-[120px] min-h-[65vh] flex flex-col items-center justify-center text-center">
+        <SeoHead
+          title="Product Not Found | BLCK Official"
+          description="This BLCK socks product could not be found."
+          canonicalPath={`/product/${id}`}
+          robots="noindex, nofollow"
+        />
         <h1 className="font-serif text-[clamp(44px,7vw,84px)] text-[#112340] tracking-tight mb-6">
           PRODUCT NOT FOUND.
         </h1>
@@ -84,10 +92,22 @@ export default function ProductDetailSection() {
     product.gallery && product.gallery.length
       ? product.gallery.map((src, i) =>
           typeof src === 'string'
-            ? { src, alt: `${product.name} view ${i + 1}`, isCover: false, imgClass: '' }
+            ? {
+                src,
+                alt: `${product.name} — BLCK Streetwear Socks in India view ${i + 1}`,
+                isCover: false,
+                imgClass: '',
+              }
             : src
         )
-      : [{ src: product.image, alt: `${product.name} front view`, isCover: false, imgClass: '' }];
+      : [
+          {
+            src: product.image,
+            alt: `${product.name} — BLCK Streetwear Socks in India front view`,
+            isCover: false,
+            imgClass: '',
+          },
+        ];
 
   const currentMedia = galleryImages[activeIndex] || galleryImages[0];
 
@@ -95,8 +115,48 @@ export default function ProductDetailSection() {
   const relatedProducts = allCategoryProducts.filter((item) => item.id !== product.id);
   const collectionInfo = product.category ? { name: product.category } : null;
 
+  const isGreenMonster310 = /310|green\s*monster/i.test(`${product.name} ${product.subName || ''}`);
+  const stockLabel = Number(product.stock ?? 0) > 0 ? 'In stock' : 'Out of stock';
+  const seoTitle = isGreenMonster310
+    ? `${product.name} — BLCK Green Monster 310 Socks in India | ₹${product.price}`
+    : `${product.name} | Premium Streetwear Socks in India — BLCK`;
+  const cleanSummary = String(product.description || product.subName || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const seoDescription = isGreenMonster310
+    ? `Buy ${product.name} from BLCK's exclusive Green Monster 310 streetwear socks collection in India for ₹${product.price} (${stockLabel}). ${cleanSummary ? `${cleanSummary} ` : ''}Pan-India shipping across Delhi and Metro cities.`
+    : `Buy ${product.name} (${product.category || 'BLCK Socks'}) online in India at ₹${product.price} (${stockLabel}). ${cleanSummary ? `${cleanSummary} ` : ''}Comfortable streetwear socks with pan-India delivery.`;
+
   return (
     <section className="w-[min(100%-32px,1380px)] sm:w-[min(100%-92px,1380px)] mx-auto pt-[102px] sm:pt-[118px] pb-16">
+      <SeoHead
+        title={seoTitle}
+        description={seoDescription.slice(0, 160)}
+        canonicalPath={`/product/${id}`}
+        ogType="product"
+        ogImage={product.image}
+        schemas={[
+          buildProductSchema({
+            name: product.name,
+            description: cleanSummary || seoDescription,
+            image: product.image,
+            images: product.gallery,
+            url: `/product/${id}`,
+            sku: product.skuCode || product.productCode,
+            price: product.price,
+            stock: product.stock,
+            category: product.category || 'Streetwear Socks',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', url: '/' },
+            { name: 'Shop', url: '/shop' },
+            ...(product.category
+              ? [{ name: product.category, url: `/shop?cat=${product.categoryId}` }]
+              : []),
+            { name: product.name, url: `/product/${id}` },
+          ]),
+        ]}
+      />
       {/* Minimal Breadcrumbs */}
       <div className="flex items-center gap-3 font-mono font-bold text-[11px] tracking-[0.1em] text-gray-500 pb-6 border-b border-[#deded8] flex-wrap">
         <Link

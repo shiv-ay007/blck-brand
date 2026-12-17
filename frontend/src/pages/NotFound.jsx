@@ -1,9 +1,16 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import SeoHead from '../components/seo/SeoHead.jsx';
 
 export default function NotFound() {
   return (
     <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto pt-[72px] sm:pt-[86px] pb-[120px] min-h-[65vh]">
+      <SeoHead
+        title="Page Not Found (404) | BLCK Official"
+        description="The page you requested on BLCK Official could not be found."
+        canonicalPath="/404"
+        robots="noindex, nofollow"
+      />
       <span className="inline-block font-serif text-[11px] font-bold tracking-[0.16em] uppercase text-[#112340]">
         404 / NOTHING HERE
       </span>

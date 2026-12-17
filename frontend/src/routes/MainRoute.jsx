@@ -15,6 +15,7 @@ import Contact from '../pages/Contact.jsx';
 import Policies from '../pages/Policies.jsx';
 import Profile from '../pages/Profile.jsx';
 import NotFound from '../pages/NotFound.jsx';
+import SeoCollectionLanding from '../pages/SeoCollectionLanding.jsx';
 
 export default function MainRoute() {
   return (
@@ -22,6 +23,10 @@ export default function MainRoute() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="/collections" element={<Collections />} />
+        <Route path="/collections/socks-india" element={<SeoCollectionLanding pageKey="socks-india" />} />
+        <Route path="/collections/socks-delhi" element={<SeoCollectionLanding pageKey="socks-delhi" />} />
+        <Route path="/collections/comfortable-socks" element={<SeoCollectionLanding pageKey="comfortable-socks" />} />
+        <Route path="/collections/men-socks" element={<SeoCollectionLanding pageKey="men-socks" />} />
         <Route path="/shop" element={<Shop />} />
         {/* <Route path="/product/:slug" element={<Product />} /> */}
         <Route path="/product/:id" element={<Product />} />

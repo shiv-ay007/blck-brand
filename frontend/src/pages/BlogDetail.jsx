@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Calendar, Clock, Loader2, Tag, User } from 'lucide-react';
 import { useGetBlogByIdQuery } from '../store/api/catalogApi.js';
+import SeoHead from '../components/seo/SeoHead.jsx';
+import { buildArticleSchema, buildBreadcrumbSchema } from '../utils/seoConfig.js';
 
 export default function BlogDetail() {
   const { id } = useParams();
@@ -21,6 +23,12 @@ export default function BlogDetail() {
   if (isError || !blog || !blog.isActive || blog.isDeleted) {
     return (
       <div className="w-[min(100%-32px,1100px)] mx-auto pt-[120px] pb-[120px] min-h-[65vh] flex flex-col items-center justify-center text-center">
+        <SeoHead
+          title="Article Not Found | BLCK Official"
+          description="This BLCK journal article could not be found."
+          canonicalPath={`/blog/${id}`}
+          robots="noindex, nofollow"
+        />
         <h1 className="font-serif text-[clamp(36px,6vw,68px)] text-[#112340] tracking-tight mb-6">
           ARTICLE NOT FOUND.
         </h1>
@@ -45,6 +53,29 @@ export default function BlogDetail() {
 
   return (
     <article className="w-[min(100%-32px,960px)] mx-auto pt-[108px] sm:pt-[124px] pb-24">
+      <SeoHead
+        title={`${blog.title} | BLCK Journal India`}
+        description={(blog.excerpt || blog.description || blog.title).replace(/\s+/g, ' ').trim().slice(0, 160)}
+        canonicalPath={`/blog/${id}`}
+        ogType="article"
+        ogImage={blog.coverImage?.url}
+        schemas={[
+          buildArticleSchema({
+            title: blog.title,
+            description: (blog.excerpt || blog.description || blog.title).replace(/\s+/g, ' ').trim().slice(0, 200),
+            image: blog.coverImage?.url,
+            url: `/blog/${id}`,
+            author: blog.author,
+            datePublished: blog.publishedDate,
+            category: blog.category,
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', url: '/' },
+            { name: 'Blog', url: `/blog/${id}` },
+            { name: blog.title, url: `/blog/${id}` },
+          ]),
+        ]}
+      />
       {/* Breadcrumb */}
       <div className="flex items-center gap-3 font-mono font-bold text-[11px] tracking-[0.1em] text-gray-500 pb-6 border-b border-[#deded8] flex-wrap">
         <Link

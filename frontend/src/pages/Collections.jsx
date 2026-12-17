@@ -2,7 +2,9 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Flame, SlidersHorizontal, Sparkles, ShieldCheck, Check, ArrowDown } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard.jsx';
+import SeoHead from '../components/seo/SeoHead.jsx';
 import { products } from '../data/products.js';
+import { buildBreadcrumbSchema } from '../utils/seoConfig.js';
 
 const colorFilters = [
   { id: 'all', label: 'All Colors' },
@@ -49,6 +51,18 @@ export default function Collections() {
 
   return (
     <div className="pt-24 md:pt-28 pb-24 bg-[#f7f7f4] min-h-screen text-[#111]">
+      <SeoHead
+        title="BLCK Collections & Green Monster 310 Socks in India | BLCK Official"
+        description="Explore BLCK signature streetwear socks collections in India, featuring the Green Monster 310 capsule drop, Color Theory, Art of Socks, and Bamboo essentials."
+        canonicalPath="/collections"
+        ogImage="/assets/editorial-crop.webp"
+        schemas={[
+          buildBreadcrumbSchema([
+            { name: 'Home', url: '/' },
+            { name: 'Collections', url: '/collections' },
+          ]),
+        ]}
+      />
       {/* 1. HERO SECTION (Featured Drop 001 Highlight Banner) */}
       <section className="max-w-[1460px] w-[calc(100%-32px)] md:w-[calc(100%-80px)] mx-auto mb-14 md:mb-20">
         <div className="bg-[#031d25] rounded-2xl overflow-hidden text-white grid grid-cols-1 lg:grid-cols-12 shadow-2xl border border-white/10">
