@@ -211,17 +211,9 @@ export default function ProductDetailSection() {
 
           <div className="h-px bg-[#deded8] mb-5" />
 
-          {/* Dynamic Size Selector from Backend API (no hardcoded fallback) */}
+          {/* Dynamic Size Selector from Backend API (no duplicate upper size label) */}
           {availableSizes.length > 0 && (
             <div className="mb-6">
-              <div className="flex items-center justify-between text-xs font-mono mb-2.5">
-                <span className="font-bold uppercase tracking-wider text-[#112340]">
-                  SIZE:{' '}
-                  <span className="text-gray-600 font-normal">
-                    {selectedSize}
-                  </span>
-                </span>
-              </div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 {availableSizes.map((sizeCode) => {
                   const isSelected = selectedSize === sizeCode;
@@ -272,7 +264,7 @@ export default function ProductDetailSection() {
             <button
               type="button"
               onClick={() => addItem(product, selectedSize || 'One Size', qty)}
-              className="flex-1 h-[52px] px-6 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase inline-flex items-center justify-center gap-2.5 transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer active:scale-[0.99]"
+              className="w-full sm:w-auto sm:flex-1 min-h-[52px] h-[52px] shrink-0 px-6 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase inline-flex items-center justify-center gap-2.5 transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer active:scale-[0.99]"
             >
               <ShoppingBag size={16} strokeWidth={2.2} />
               <span>ADD TO BAG — {formatINR(qty * product.price)}</span>
@@ -309,7 +301,7 @@ export default function ProductDetailSection() {
               className="w-full py-1 flex items-center justify-between text-left cursor-pointer group bg-transparent border-0"
             >
               <span className="font-sans font-extrabold text-sm sm:text-[15px] tracking-[0.04em] uppercase text-[#111] group-hover:text-[#068F8F] transition-colors">
-                FIT &amp; FABRIC COMBED COTTON
+                {product.fitFabricTitle || 'FIT & FABRIC COMBED COTTON'}
               </span>
               <span
                 className={`w-7 h-7 flex items-center justify-center text-[#111] group-hover:text-[#068F8F] transition-transform duration-300 ${
@@ -327,8 +319,8 @@ export default function ProductDetailSection() {
             >
               <div className="overflow-hidden">
                 <ul className="text-xs sm:text-[13px] text-[#555] leading-[1.9] pt-3 pb-1 pl-5 list-disc space-y-1.5 m-0">
-                  {(product.details?.length
-                    ? product.details
+                  {(product.fabricDetails?.length
+                    ? product.fabricDetails
                     : [
                         'Combed cotton blend with breathable arch support',
                         'Seamless toe closure for all-day comfort',

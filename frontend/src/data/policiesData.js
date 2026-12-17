@@ -84,27 +84,27 @@ export const policiesData = [
   },
   {
     slug: 'returns',
-    aliases: ['exchange', 'exchange-policy'],
-    navLabel: 'Exchange Policy',
-    title: 'Exchange Policy',
-    eyebrow: 'RETURNS & EXCHANGES',
+    aliases: ['return', 'return-policy', 'exchange', 'exchange-policy'],
+    navLabel: 'Return Policy',
+    title: 'Return Policy',
+    eyebrow: 'RETURN POLICY',
     updatedLabel: 'Last Updated: 14 November 2026',
     intro:
-      'At BLCK, we want you to have a smooth shopping experience. This Exchange Policy explains how customers can request exchanges for purchases made through www.blckofficial.com.',
+      'At BLCK, we want you to have a smooth shopping experience. This Return Policy explains how customers can request returns for purchases made through www.blckofficial.com.',
     sections: [
       {
         number: '01',
-        heading: 'Exchange Window',
+        heading: 'Return Window',
         paragraphs: [
-          'Customers may request an exchange within 7 days from the date of delivery.',
-          'Please contact our customer support team within this period to initiate an exchange request.',
+          'Customers may request a return within 7 days from the date of delivery.',
+          'Please contact our customer support team within this period to initiate a return request.',
         ],
       },
       {
         number: '02',
-        heading: 'Eligibility for Exchanges',
+        heading: 'Eligibility for Returns',
         paragraphs: [
-          'For change-of-mind exchanges, products must be:',
+          'For change-of-mind returns, products must be:',
           'This restriction does not affect remedies available under applicable law for defective, damaged, incorrect or misrepresented products.',
         ],
         bullets: [
@@ -115,7 +115,7 @@ export const policiesData = [
         ],
         callout: {
           label: 'Hygiene Notice',
-          text: 'Due to the hygienic nature of socks, worn, used or washed products are not eligible for change-of-mind exchanges.',
+          text: 'Due to the hygienic nature of socks, worn, used or washed products are not eligible for change-of-mind returns.',
         },
       },
       {
@@ -124,17 +124,17 @@ export const policiesData = [
         paragraphs: [
           'If you receive a damaged, defective or incorrect product, please contact us within 7 days of delivery.',
           'Share your order number and clear photographs or videos showing the issue, where possible.',
-          'Our team will review the complaint and provide an appropriate resolution, which may include a replacement, exchange or refund, as applicable.',
+          'Our team will review the complaint and provide an appropriate resolution, which may include a replacement or refund, as applicable.',
         ],
       },
       {
         number: '04',
-        heading: 'How to Request an Exchange',
-        paragraphs: ['To request an exchange, please follow these steps:'],
+        heading: 'How to Request a Return',
+        paragraphs: ['To request a return, please follow these steps:'],
         bullets: [
           'Contact Customer Support: Reach out to our team within 7 days of delivery via email or WhatsApp.',
-          'Provide Order Details: Share your order number and explain the reason for the exchange.',
-          'Receive Instructions: Our team will review your request and share the return/exchange instructions.',
+          'Provide Order Details: Share your order number and explain the reason for the return.',
+          'Receive Instructions: Our team will review your request and share the return instructions.',
           'Pack Securely: Pack the eligible product securely in its original packaging with all tags attached.',
           'Return Product: Return the product as specifically instructed by our team.',
         ],
@@ -145,17 +145,17 @@ export const policiesData = [
       },
       {
         number: '05',
-        heading: 'Exchange Shipping Charges',
+        heading: 'Return Shipping Charges',
         paragraphs: [
-          'BLCK provides free shipping for approved exchanges.',
-          'Customers will not be charged an exchange shipping fee for exchanges approved under this policy.',
+          'BLCK provides free shipping for approved returns.',
+          'Customers will not be charged a return shipping fee for returns approved under this policy.',
         ],
       },
       {
         number: '06',
         heading: 'Product Availability',
         paragraphs: [
-          'Exchanges are subject to product availability.',
+          'Replacements are subject to product availability.',
           'If the requested replacement product is unavailable, our customer support team will discuss an appropriate alternative resolution with you, subject to applicable law.',
         ],
       },
@@ -163,14 +163,14 @@ export const policiesData = [
         number: '07',
         heading: 'Inspection and Approval',
         paragraphs: [
-          'All returned products are subject to inspection to confirm that they meet the applicable exchange conditions.',
-          'If a product does not meet the change-of-mind exchange conditions, we will inform the customer of the reason for rejection. This does not affect statutory remedies for defective, damaged, incorrect or misrepresented products.',
+          'All returned products are subject to inspection to confirm that they meet the applicable return conditions.',
+          'If a product does not meet the change-of-mind return conditions, we will inform the customer of the reason for rejection. This does not affect statutory remedies for defective, damaged, incorrect or misrepresented products.',
         ],
       },
       {
         number: '08',
         heading: 'Contact Us',
-        paragraphs: ['For exchange-related assistance:'],
+        paragraphs: ['For return-related assistance:'],
         details: [
           { label: 'Email', value: 'Contact@blckofficial.com', href: 'mailto:Contact@blckofficial.com' },
           { label: 'WhatsApp Support', value: '+91 9899733351', href: 'https://wa.me/919899733351' },
@@ -184,7 +184,7 @@ export const policiesData = [
         number: '09',
         heading: 'Grievance Redressal',
         paragraphs: [
-          'If you have a complaint regarding an exchange request, you may contact our Grievance Officer:',
+          'If you have a complaint regarding a return request, you may contact our Grievance Officer:',
           'We will handle grievances in accordance with applicable Indian laws and regulations.',
         ],
         details: [

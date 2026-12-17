@@ -9,6 +9,16 @@
   background: #040d12;
   color: white;
 }
+.minimal-hero__slide {
+  height: 100svh;
+  min-height: 670px;
+}
+.minimal-hero__stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .minimal-hero__photo {
   position: absolute;
   inset: 0;
@@ -178,6 +188,31 @@
   .minimal-hero {
     min-height: 100svh;
     height: 100svh;
+    background: radial-gradient(
+      ellipse 120% 58% at 50% 50%,
+      #098a8a 0%,
+      #056063 42%,
+      #03343a 74%,
+      #02181c 100%
+    );
+  }
+
+  .minimal-hero__slide {
+    height: 100svh;
+    min-height: 100svh;
+  }
+
+  /* Fit full 16:9 BLCK video across phone width without left/right cropping */
+  .minimal-hero__stage {
+    top: 50%;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    overflow: visible;
   }
 
   .minimal-hero__photo {
@@ -185,11 +220,29 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center;
+    object-position: center center;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 18%,
+      black 82%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 18%,
+      black 82%,
+      transparent 100%
+    );
   }
 
-  .minimal-hero__interaction { top: 49%; }
-  .minimal-hero__coin { width: 100px; }
+  .minimal-hero__interaction {
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+  }
+  .minimal-hero__coin { width: 46px; }
   .minimal-hero__interaction.is-expanded .minimal-hero__coin {
     transform: translate(-50%, calc(-50% - 83px)) rotate(345deg) scale(.84);
   }

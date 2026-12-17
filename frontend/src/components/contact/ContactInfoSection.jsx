@@ -1,52 +1,83 @@
-import { ArrowUpRight, CheckCircle2, Mail, MapPin, MessageCircle, Send, User, MessageSquare, Sparkles } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Mail, MapPin, MessageCircle, Send, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { useSubmitEnquiryMutation } from '../../store/api/contactApi.js';
 
 export default function ContactInfoSection() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedEnquiry, setSubmittedEnquiry] = useState(null);
+  const [submitEnquiry, { isLoading: submitting }] = useSubmitEnquiryMutation();
+
+  const submitted = Boolean(submittedEnquiry);
 
   const update = (event) => setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitting(true);
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      subject: form.subject.trim(),
+      message: form.message.trim(),
+    };
 
-    // Simulate instant form submission
-    setTimeout(() => {
-      setSubmitting(false);
-      setSubmitted(true);
-      toast.success('Message submitted successfully! We will get back to you within 24 hours.', {
-        duration: 4000,
-        icon: '⚡',
-      });
-    }, 600);
+    if (!payload.name || !payload.email || !payload.subject || !payload.message) {
+      toast.error('Please fill all required fields.');
+      return;
+    }
+
+    try {
+      const res = await submitEnquiry(payload).unwrap();
+      setSubmittedEnquiry(res.data || payload);
+      toast.success(
+        res.message || 'Message submitted successfully! We will get back to you within 24 hours.',
+        { duration: 4000, icon: '⚡' }
+      );
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to send message. Please try again.');
+    }
   };
 
   const handleReset = () => {
     setForm({ name: '', email: '', subject: '', message: '' });
-    setSubmitted(false);
+    setSubmittedEnquiry(null);
   };
 
   return (
-    <section className="relative w-full py-12 sm:py-16 md:py-20 bg-[#fafafa] font-sans text-[#111827]">
-      <div className="w-full max-w-[1460px] mx-auto px-4 sm:px-6 md:px-8">
-        
-        {/* Page Head */}
-        <div className="mb-10 sm:mb-14">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#068F8F] mb-3">
-            <span className="w-5 h-[2px] bg-[#068F8F]" />
-            Say What's Up
-          </div>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-[#112340] font-serif">
-            LET'S <span className="text-[#068F8F]">TALK.</span>
-          </h1>
-          <p className="mt-3 text-sm sm:text-base text-gray-500 max-w-xl font-sans leading-relaxed">
-            Questions about a capsule drop, sizing, custom corporate orders or brand collaborations? Reach out directly.
-          </p>
-        </div>
+    <section className="relative w-full bg-[#fafafa] font-sans text-[#111827]">
+      {/* Editorial Contact Hero Banner matching Shop & About Heroes */}
+      <div className="relative w-full min-h-[290px] sm:min-h-[330px] lg:min-h-[370px] flex items-end bg-[#041a20] text-white overflow-hidden">
+        <img
+          src="/assets/contact-hero-banner.jpg"
+          alt="BLCK Streetwear Contact Studio"
+          className="absolute inset-0 w-full h-full object-cover object-[center_48%]"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-[#041a20]/90 via-[#041a20]/35 to-transparent pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-[#041a20]/70 via-transparent to-[#041a20]/45 pointer-events-none"
+          aria-hidden="true"
+        />
 
+        <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto relative z-10 pt-24 sm:pt-28 pb-8 sm:pb-10">
+          <div className="max-w-xl">
+            <span className="inline-block font-mono text-[10px] sm:text-[11px] font-bold tracking-[0.18em] uppercase text-[#7CC5BE] mb-2.5">
+              SAY WHAT'S UP / DIRECT DISPATCH
+            </span>
+            <h1 className="font-serif text-[clamp(44px,7vw,90px)] leading-[0.88] tracking-[-0.02em] text-white m-0">
+              LET'S<br />
+              <em className="text-[#7CC5BE] italic font-medium">TALK.</em>
+            </h1>
+            <p className="max-w-[400px] text-xs sm:text-sm leading-[1.7] text-white/80 mt-4 mb-0">
+              Questions about a capsule drop, sizing, custom corporate orders or brand collaborations? Reach out directly.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="w-full max-w-[1460px] mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16 md:py-20">
         {/* 2-Column Responsive Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
           
@@ -146,7 +177,7 @@ export default function ContactInfoSection() {
                   <CheckCircle2 size={32} />
                 </div>
                 <span className="text-xs font-bold uppercase tracking-widest text-emerald-600 mb-1">
-                  Submission Confirmed
+                  Submission Confirmed{submittedEnquiry?.enquiryCode ? ` · ${submittedEnquiry.enquiryCode}` : ''}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-[#112340] font-serif tracking-tight">
                   Thank You, {form.name || 'Friend'}!

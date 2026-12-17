@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  Check,
   Layers,
   Loader2,
   Minus,
@@ -154,7 +153,7 @@ export default function BundleComboDetail() {
           </h1>
 
           {/* Pricing */}
-          <div className="flex items-center gap-3 flex-wrap mb-2">
+          <div className="flex items-center gap-3 flex-wrap mb-5">
             <span className="text-2xl sm:text-3xl font-extrabold text-[#112340] font-sans">
               {formatINR(price)}
             </span>
@@ -169,10 +168,6 @@ export default function BundleComboDetail() {
               </span>
             )}
           </div>
-
-          <p className="text-xs text-gray-500 font-sans mb-5">
-            {includedProducts.length} Pairs Included · Free Size (UK 6–11) · Inclusive of all taxes.
-          </p>
 
           {bundle.description && (
             <p className="text-[#555] leading-relaxed text-sm sm:text-[15px] mb-6">
@@ -246,7 +241,7 @@ export default function BundleComboDetail() {
             <button
               type="button"
               onClick={() => addItem(bundleCartPayload, 'One Size', qty)}
-              className="flex-1 h-[52px] px-6 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase inline-flex items-center justify-center gap-2.5 transition-all shadow-sm hover:shadow-md cursor-pointer"
+              className="w-full sm:w-auto sm:flex-1 min-h-[52px] h-[52px] shrink-0 px-6 rounded-xl bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-xs sm:text-sm font-bold tracking-[0.08em] uppercase inline-flex items-center justify-center gap-2.5 transition-all shadow-sm hover:shadow-md cursor-pointer"
             >
               <ShoppingBag size={16} strokeWidth={2.2} />
               <span>ADD BUNDLE TO BAG — {formatINR(qty * price)}</span>
@@ -269,11 +264,6 @@ export default function BundleComboDetail() {
                 fill={isWishlisted(bundle._id) ? 'currentColor' : 'none'}
               />
             </button>
-          </div>
-
-          <div className="mt-4 flex items-center gap-2 text-xs font-mono text-emerald-700">
-            <Check size={14} />
-            <span>Full collector bundle packed in BLCK box</span>
           </div>
 
           <PincodeChecker />

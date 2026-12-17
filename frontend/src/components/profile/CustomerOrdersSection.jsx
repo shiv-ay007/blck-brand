@@ -481,6 +481,12 @@ export default function CustomerOrdersSection({ mode = 'active' }) {
                             <span>-{formatINR(order.pricing.discountAmount)}</span>
                           </div>
                         )}
+                        {Number(order.pricing?.shippingFee || 0) > 0 && (
+                          <div className="flex justify-between text-[#112340]">
+                            <span>Shipping:</span>
+                            <span>{formatINR(order.pricing.shippingFee)}</span>
+                          </div>
+                        )}
                         <div className="flex justify-between">
                           <span>Razorpay Ref:</span>
                           <span className="text-[#112340] font-semibold">

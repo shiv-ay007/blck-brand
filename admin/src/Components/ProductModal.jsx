@@ -19,6 +19,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
   const [galleryUrlInput, setGalleryUrlInput] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [sizeInput, setSizeInput] = useState('');
+  const [fabricInput, setFabricInput] = useState('');
 
   // mainImageFile: File object (new upload) | null
   // mainImagePreview: string (data URL or existing URL)
@@ -37,6 +38,8 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     compareAt: 999,
     stock: 25,
     sizes: ['One Size'],
+    fitFabricTitle: 'FIT & FABRIC COMBED COTTON',
+    fabricDetails: [],
     isActive: true,
   });
 
@@ -58,6 +61,8 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         compareAt: product.compareAt || 0,
         stock: product.stock || 0,
         sizes: Array.isArray(product.sizes) ? product.sizes : ['One Size'],
+        fitFabricTitle: product.fitFabricTitle || 'FIT & FABRIC COMBED COTTON',
+        fabricDetails: Array.isArray(product.fabricDetails) ? product.fabricDetails : [],
         isActive: product.isActive ?? true,
       });
       // Existing image
@@ -92,6 +97,8 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         compareAt: 999,
         stock: 25,
         sizes: ['One Size'],
+        fitFabricTitle: 'FIT & FABRIC COMBED COTTON',
+        fabricDetails: [],
         isActive: true,
       });
       setMainImageFile(null);
@@ -100,6 +107,7 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
       setGalleryItems([]);
     }
     setSizeInput('');
+    setFabricInput('');
     setGalleryUrlInput('');
   }, [product, isOpen]);
 
@@ -162,6 +170,26 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     setFormData((prev) => ({ ...prev, sizes: prev.sizes.filter((_, i) => i !== idx) }));
   };
 
+  // ── Fit & Fabric Bullet Handlers ─────────────────────────────────
+  const handleAddFabricDetail = () => {
+    const val = fabricInput.trim();
+    if (!val) return;
+    setFormData((prev) => ({
+      ...prev,
+      fabricDetails: prev.fabricDetails.includes(val)
+        ? prev.fabricDetails
+        : [...prev.fabricDetails, val],
+    }));
+    setFabricInput('');
+  };
+
+  const removeFabricDetail = (idx) => {
+    setFormData((prev) => ({
+      ...prev,
+      fabricDetails: prev.fabricDetails.filter((_, i) => i !== idx),
+    }));
+  };
+
   // ── Submit ───────────────────────────────────────────────────────
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -176,6 +204,12 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
       if (!finalSizes.includes(sz)) finalSizes.push(sz);
     });
 
+    const finalFabricDetails = [...formData.fabricDetails];
+    const pendingFabric = fabricInput.trim();
+    if (pendingFabric && !finalFabricDetails.includes(pendingFabric)) {
+      finalFabricDetails.push(pendingFabric);
+    }
+
     const fd = new FormData();
     fd.append('name', formData.name.trim());
     fd.append('subName', formData.subName.trim());
@@ -185,6 +219,11 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     fd.append('compareAt', String(formData.compareAt || 0));
     fd.append('stock', String(formData.stock));
     fd.append('sizes', JSON.stringify(finalSizes));
+    fd.append(
+      'fitFabricTitle',
+      formData.fitFabricTitle.trim() || 'FIT & FABRIC COMBED COTTON'
+    );
+    fd.append('fabricDetails', JSON.stringify(finalFabricDetails));
     fd.append('isActive', String(formData.isActive));
 
     // Main image
@@ -372,6 +411,73 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
                 placeholder={formData.sizes.length === 0 ? 'e.g. S, M, L... Enter dabao' : ''}
                 className="flex-1 min-w-[120px] outline-none text-sm bg-transparent px-1 py-0.5"
               />
+            </div>
+          </div>
+
+          {/* Fit & Fabric Details (Array) */}
+          <div className="p-4 bg-[#fbfbfa] border border-[#deded8] rounded-2xl space-y-3">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
+                Fit &amp; Fabric Heading
+              </label>
+              <input
+                type="text"
+                value={formData.fitFabricTitle}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, fitFabricTitle: e.target.value }))
+                }
+                placeholder="e.g. FIT & FABRIC COMBED COTTON"
+                className="w-full px-3.5 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white font-mono uppercase"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
+                Fabric &amp; Fit Points ({formData.fabricDetails.length})
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={fabricInput}
+                  onChange={(e) => setFabricInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddFabricDetail();
+                    }
+                  }}
+                  placeholder="e.g. Combed cotton blend with breathable arch support"
+                  className="flex-1 px-3.5 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddFabricDetail}
+                  className="px-4 py-2 text-xs font-bold font-mono uppercase bg-neutral-900 text-white rounded-xl hover:bg-black transition-colors shrink-0"
+                >
+                  Add
+                </button>
+              </div>
+
+              {formData.fabricDetails.length > 0 && (
+                <ul className="mt-2.5 space-y-1.5">
+                  {formData.fabricDetails.map((point, idx) => (
+                    <li
+                      key={`${point}-${idx}`}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#deded8] text-xs text-neutral-800"
+                    >
+                      <span className="flex-1 min-w-0 break-words">• {point}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeFabricDetail(idx)}
+                        className="text-neutral-400 hover:text-rose-600 p-0.5 shrink-0 cursor-pointer"
+                        aria-label="Remove fabric point"
+                      >
+                        <X size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 

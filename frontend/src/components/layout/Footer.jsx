@@ -65,7 +65,7 @@ export default function Footer() {
           </p>
           <div className="flex flex-col gap-2.5">
             <NavLink to="/policies/shipping" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Shipping Policy</NavLink>
-            <NavLink to="/policies/returns" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Exchange Policy</NavLink>
+            <NavLink to="/policies/returns" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Return Policy</NavLink>
             <NavLink to="/policies/privacy" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Privacy Policy</NavLink>
             <NavLink to="/policies/terms" className="flex items-center gap-1.5 text-white/75 hover:text-[#7CC5BE] text-[13px] leading-[1.8] transition-colors no-underline">Terms &amp; Conditions</NavLink>
           </div>

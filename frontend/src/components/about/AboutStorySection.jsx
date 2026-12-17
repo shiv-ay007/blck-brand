@@ -9,9 +9,9 @@ export default function AboutStorySection() {
       {/* Editorial About Hero Banner matching Shop Hero */}
       <div className="relative w-full min-h-[290px] sm:min-h-[330px] lg:min-h-[370px] flex items-end bg-[#041a20] text-white overflow-hidden">
         <img
-          src="/assets/about-hero-banner.webp"
+          src="/assets/about-hero-banner.jpg"
           alt="BLCK Streetwear Story"
-          className="absolute inset-0 w-full h-full object-cover object-[center_72%]"
+          className="absolute inset-0 w-full h-full object-cover object-[center_45%]"
         />
         <div
           className="absolute inset-0 bg-gradient-to-r from-[#041a20]/90 via-[#041a20]/35 to-transparent pointer-events-none"

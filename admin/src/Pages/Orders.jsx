@@ -669,6 +669,14 @@ export default function Orders() {
                       <span>-₹{activeSelectedOrder.pricing.discountAmount}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-xs font-mono text-neutral-600">
+                    <span>Shipping Charge</span>
+                    <span className="text-black font-semibold">
+                      {Number(activeSelectedOrder.pricing?.shippingFee || 0) > 0
+                        ? `₹${activeSelectedOrder.pricing.shippingFee}`
+                        : 'Free'}
+                    </span>
+                  </div>
                   <div className="flex justify-between text-sm font-mono font-black text-black pt-2 border-t border-neutral-200">
                     <span>Total Paid</span>
                     <span>

@@ -25,22 +25,30 @@ export function normalizeProduct(p) {
 
   const price = Number(p.price ?? p.samplePrice ?? 0);
 
-  let parsedSizes = [];
-  if (Array.isArray(p.sizes)) {
-    parsedSizes = p.sizes.map((s) => String(s || '').trim()).filter(Boolean);
-  } else if (typeof p.sizes === 'string' && p.sizes.trim()) {
-    try {
-      const json = JSON.parse(p.sizes);
-      if (Array.isArray(json)) {
-        parsedSizes = json.map((s) => String(s || '').trim()).filter(Boolean);
-      }
-    } catch {
-      parsedSizes = p.sizes
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+  const parseStringList = (raw) => {
+    if (Array.isArray(raw)) {
+      return raw.map((s) => String(s || '').trim()).filter(Boolean);
     }
-  }
+    if (typeof raw === 'string' && raw.trim()) {
+      try {
+        const json = JSON.parse(raw);
+        if (Array.isArray(json)) {
+          return json.map((s) => String(s || '').trim()).filter(Boolean);
+        }
+      } catch {
+        return raw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+    }
+    return [];
+  };
+
+  const parsedSizes = parseStringList(p.sizes);
+  const parsedFabricDetails = parseStringList(
+    Array.isArray(p.fabricDetails) && p.fabricDetails.length ? p.fabricDetails : p.details
+  );
 
   return {
     ...p,
@@ -58,6 +66,8 @@ export function normalizeProduct(p) {
     compareAt: Number(p.compareAt || 0),
     stock: Number(p.stock ?? 0),
     sizes: parsedSizes,
+    fitFabricTitle: p.fitFabricTitle?.trim() || 'FIT & FABRIC COMBED COTTON',
+    fabricDetails: parsedFabricDetails,
     category: p.category?.name || (typeof p.category === 'string' ? p.category : ''),
     categoryId: p.category?._id || p.collectionId || '',
     color: p.subName || p.color || p.category?.name || 'BLCK Edition',

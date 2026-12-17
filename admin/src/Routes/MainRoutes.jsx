@@ -1,6 +1,13 @@
+import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { selectIsAuthenticated } from '../store/authSlice.js';
+import { useDispatch, useSelector } from 'react-redux';
+import { Loader2 } from 'lucide-react';
+import {
+  logoutSuccess,
+  selectToken,
+  setAuthUser,
+} from '../store/authSlice.js';
+import { useGetMeQuery } from '../store/api/authApi.js';
 import AdminLayout from '../Layoute/AdminLayout.jsx';
 import Login from '../Pages/Login.jsx';
 import Dashboard from '../Pages/Dashboard.jsx';
@@ -26,14 +33,70 @@ import Returns from '../Pages/Returns.jsx';
 import Reports from '../Pages/Reports.jsx';
 
 function ProtectedRoute({ children }) {
-  const isAuthenticated = useSelector(selectIsAuthenticated);
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  const dispatch = useDispatch();
+  const token = useSelector(selectToken);
+  const { data: meRes, isLoading, isError, error } = useGetMeQuery(undefined, {
+    skip: !token,
+  });
+
+  useEffect(() => {
+    if (meRes?.data) {
+      dispatch(setAuthUser(meRes.data));
+    }
+  }, [meRes, dispatch]);
+
+  useEffect(() => {
+    if (isError && error?.status === 401) {
+      dispatch(logoutSuccess());
+    }
+  }, [isError, error, dispatch]);
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#040d12] flex flex-col items-center justify-center gap-3 text-white font-mono text-xs uppercase tracking-widest">
+        <Loader2 size={24} className="animate-spin text-[#028f99]" />
+        <span>Verifying Admin Session...</span>
+      </div>
+    );
+  }
+
+  if (isError && error?.status === 401) {
+    return <Navigate to="/login" replace />;
+  }
+
   return children;
 }
 
 function PublicRoute({ children }) {
-  const isAuthenticated = useSelector(selectIsAuthenticated);
-  if (isAuthenticated) return <Navigate to="/" replace />;
+  const dispatch = useDispatch();
+  const token = useSelector(selectToken);
+  const { isLoading, isSuccess, isError, error } = useGetMeQuery(undefined, {
+    skip: !token,
+  });
+
+  useEffect(() => {
+    if (isError && error?.status === 401) {
+      dispatch(logoutSuccess());
+    }
+  }, [isError, error, dispatch]);
+
+  if (token && isLoading) {
+    return (
+      <div className="min-h-screen bg-[#040d12] flex flex-col items-center justify-center gap-3 text-white font-mono text-xs uppercase tracking-widest">
+        <Loader2 size={24} className="animate-spin text-[#028f99]" />
+        <span>Checking Session...</span>
+      </div>
+    );
+  }
+
+  if (token && (isSuccess || (isError && error?.status !== 401))) {
+    return <Navigate to="/" replace />;
+  }
+
   return children;
 }
 

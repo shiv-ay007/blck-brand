@@ -111,7 +111,7 @@ export default function PoliciesContentSection() {
               CUSTOMER CARE
             </span>
             <p className="text-xs text-white/75 leading-relaxed m-0 mb-4">
-              Mon – Sat · 9am to 6pm IST. Need quick help with shipping or an exchange?
+              Mon – Sat · 9am to 6pm IST. Need quick help with shipping or a return?
             </p>
             <div className="flex flex-col gap-2.5 text-xs font-mono">
               <a

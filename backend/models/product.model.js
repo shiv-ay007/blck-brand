@@ -51,6 +51,17 @@ const productSchema = new mongoose.Schema(
       default: ["One Size"],
     },
 
+    fitFabricTitle: {
+      type: String,
+      trim: true,
+      default: "FIT & FABRIC COMBED COTTON",
+    },
+
+    fabricDetails: {
+      type: [String],
+      default: [],
+    },
+
     image: {
       url: { type: String, default: "" },
       publicId: { type: String, default: "" },

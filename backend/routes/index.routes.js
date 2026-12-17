@@ -11,6 +11,7 @@ import customerRoutes from "./customer.routes.js";
 import discountRoutes from "./discount.routes.js";
 import orderRoutes from "./order.routes.js";
 import dashboardRoutes from "./dashboard.routes.js";
+import enquiryRoutes from "./enquiry.routes.js";
 
 const router = express.Router();
 
@@ -34,5 +35,6 @@ router.use("/customers", customerRoutes);
 router.use("/discounts", discountRoutes);
 router.use("/orders", orderRoutes);
 router.use("/dashboard", dashboardRoutes);
+router.use("/enquiries", enquiryRoutes);
 
 export default router;

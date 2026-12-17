@@ -33,7 +33,7 @@ const adminSlice = createSlice({
     orders: loadFromStorage('blck_admin_orders', initialOrders),
     customers: loadFromStorage('blck_admin_customers', initialCustomers),
     payments: loadFromStorage('blck_admin_payments', initialPayments),
-    enquiries: loadFromStorage('blck_admin_enquiries', initialEnquiries),
+    enquiries: [],
     settings: loadFromStorage('blck_admin_settings', initialSettings),
     discounts: loadFromStorage('blck_admin_discounts', initialDiscounts),
     shipments: loadFromStorage('blck_admin_shipments', initialShipments),

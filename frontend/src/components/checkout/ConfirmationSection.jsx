@@ -50,6 +50,11 @@ export default function ConfirmationSection() {
               <div className="flex flex-col gap-1.5 font-mono text-[10px] tracking-[0.08em] text-gray-400 uppercase">
                 <span>TOTAL PAID</span>
                 <strong className="text-xs text-[#068F8F] font-bold">{formatINR(order.subtotal)}</strong>
+                {order.shippingFee > 0 && (
+                  <span className="text-[10px] text-gray-500 font-semibold">
+                    Incl. Shipping {formatINR(order.shippingFee)}
+                  </span>
+                )}
                 {order.discountAmount > 0 && (
                   <span className="text-[10px] text-emerald-600 font-bold">
                     {order.discountCode}: -{formatINR(order.discountAmount)}

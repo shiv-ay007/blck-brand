@@ -30,36 +30,38 @@ export default function HeroSection() {
     const mediaUrl = banner.media?.url;
 
     return (
-      <div key={banner._id} className="relative w-full h-[100svh]">
-        {isVideo ? (
-          <video
-            className="minimal-hero__photo"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            controls={false}
-            disablePictureInPicture
-            disableRemotePlayback
-          >
-            <source src={mediaUrl} type="video/mp4" />
-          </video>
-        ) : (
-          <img
-            src={mediaUrl}
-            alt="BLCK Hero Banner"
-            className="minimal-hero__photo"
-          />
-        )}
+      <div key={banner._id} className="relative w-full minimal-hero__slide">
+        <div className="minimal-hero__stage">
+          {isVideo ? (
+            <video
+              className="minimal-hero__photo"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              controls={false}
+              disablePictureInPicture
+              disableRemotePlayback
+            >
+              <source src={mediaUrl} type="video/mp4" />
+            </video>
+          ) : (
+            <img
+              src={mediaUrl}
+              alt="BLCK Hero Banner"
+              className="minimal-hero__photo"
+            />
+          )}
+
+          {banner.bannerCoin && (
+            <div className="minimal-hero__interaction">
+              <Hero3DCoin />
+            </div>
+          )}
+        </div>
 
         <div className="minimal-hero__scrim" aria-hidden="true" />
-
-        {banner.bannerCoin && (
-          <div className="minimal-hero__interaction">
-              <Hero3DCoin />
-          </div>
-        )}
 
         <div className="minimal-hero__bottom">
           <Link className="minimal-hero__shop" to="/shop">

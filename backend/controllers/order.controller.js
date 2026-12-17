@@ -19,6 +19,8 @@ import {
 
 const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const SHIPPING_CHARGE_INR = 80;
+
 // Weight policy: Individual product = 100g, 3-Pair Combo = 200g, Bundle Combo = 500g
 const WEIGHT_BY_TYPE = {
   product: 100,
@@ -148,8 +150,8 @@ export const createCheckoutSession = async (req, res) => {
       appliedCode = discountResult.code;
     }
 
-    const shippingFee = 0; // Free shipping for now
-    const total = Math.max(1, subtotal - discountAmount + shippingFee);
+    const shippingFee = SHIPPING_CHARGE_INR;
+    const total = Math.max(1, subtotal - discountAmount) + shippingFee;
     const amountPaise = Math.round(total * 100);
 
     const receipt = `rcpt_${customer.customerId || customer._id}_${Date.now().toString().slice(-6)}`;
@@ -269,8 +271,8 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       discountDoc = discountResult.discount;
     }
 
-    const shippingFee = 0;
-    const total = Math.max(1, subtotal - discountAmount + shippingFee);
+    const shippingFee = SHIPPING_CHARGE_INR;
+    const total = Math.max(1, subtotal - discountAmount) + shippingFee;
 
     // Create Paid Order (NOT shipped to Delhivery automatically — Admin handles shipping)
     const order = await Order.create({

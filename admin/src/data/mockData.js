@@ -318,35 +318,7 @@ export const initialPayments = [
   },
 ];
 
-export const initialEnquiries = [
-  {
-    id: 'ENQ-301',
-    name: 'Siddharth Roy',
-    email: 'sid.roy@gmail.com',
-    subject: 'Bulk order inquiry for skate crew',
-    message: 'Hey, I run a local skate club in Bandra and we would love to order 30 pairs of the Teal Monster socks. Do you offer wholesale or team discounts?',
-    date: '2026-11-24 10:15',
-    status: 'New',
-  },
-  {
-    id: 'ENQ-302',
-    name: 'Meera Kapoor',
-    email: 'meera.k@gmail.com',
-    subject: 'Restock date for Tactical Utility Olive',
-    message: 'Hi BLCK team, only 3 pairs are left in the olive crew. Will you be restocking this before December?',
-    date: '2026-11-23 17:40',
-    status: 'In Progress',
-  },
-  {
-    id: 'ENQ-303',
-    name: 'Tanmay Joshi',
-    email: 'tanmay.j@gmail.com',
-    subject: 'International shipping query',
-    message: 'Do you deliver to Dubai / UAE? Looking to buy the entire 6 socks capsule collection.',
-    date: '2026-11-22 13:00',
-    status: 'Resolved',
-  },
-];
+export const initialEnquiries = [];
 
 export const initialSettings = {
   storeName: 'BLCK STREETWEAR',

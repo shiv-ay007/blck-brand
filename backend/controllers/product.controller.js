@@ -11,11 +11,45 @@ const parseBool = (val, fallback = true) => {
   return String(val).toLowerCase() === "true";
 };
 
+const parseStringArray = (val, fallback = []) => {
+  if (val === undefined || val === null) return fallback;
+  if (Array.isArray(val)) {
+    return val.map((item) => String(item || "").trim()).filter(Boolean);
+  }
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item || "").trim()).filter(Boolean);
+      }
+    } catch {
+      return trimmed
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+  }
+  return fallback;
+};
+
 // CREATE PRODUCT
 export const createProduct = async (req, res) => {
   try {
-    const { name, subName, skuCode, category, price, compareAt, stock, sizes, isActive } =
-      req.body;
+    const {
+      name,
+      subName,
+      skuCode,
+      category,
+      price,
+      compareAt,
+      stock,
+      sizes,
+      fitFabricTitle,
+      fabricDetails,
+      isActive,
+    } = req.body;
 
     if (!name?.trim()) {
       return res
@@ -85,6 +119,7 @@ export const createProduct = async (req, res) => {
 
     const parsedSizes =
       typeof sizes === "string" ? JSON.parse(sizes) : sizes || ["One Size"];
+    const parsedFabricDetails = parseStringArray(fabricDetails, []);
 
     const product = await Product.create({
       name: name.trim(),
@@ -95,6 +130,8 @@ export const createProduct = async (req, res) => {
       compareAt: Number(compareAt) || 0,
       stock: Number(stock) || 0,
       sizes: parsedSizes,
+      fitFabricTitle: fitFabricTitle?.trim() || "FIT & FABRIC COMBED COTTON",
+      fabricDetails: parsedFabricDetails,
       image: imageData,
       images: galleryImages,
       isActive: parseBool(isActive, true),
@@ -224,8 +261,19 @@ export const updateProduct = async (req, res) => {
         .json({ success: false, message: "Product not found" });
     }
 
-    const { name, subName, skuCode, category, price, compareAt, stock, sizes, isActive } =
-      req.body;
+    const {
+      name,
+      subName,
+      skuCode,
+      category,
+      price,
+      compareAt,
+      stock,
+      sizes,
+      fitFabricTitle,
+      fabricDetails,
+      isActive,
+    } = req.body;
 
     if (category !== undefined) {
       if (!mongoose.Types.ObjectId.isValid(category)) {
@@ -255,6 +303,12 @@ export const updateProduct = async (req, res) => {
     if (sizes !== undefined) {
       product.sizes =
         typeof sizes === "string" ? JSON.parse(sizes) : sizes;
+    }
+    if (fitFabricTitle !== undefined) {
+      product.fitFabricTitle = String(fitFabricTitle).trim() || "FIT & FABRIC COMBED COTTON";
+    }
+    if (fabricDetails !== undefined) {
+      product.fabricDetails = parseStringArray(fabricDetails, []);
     }
 
     // Handle new main image

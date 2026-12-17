@@ -344,6 +344,7 @@ export default function CheckoutFormSection() {
       name: savedOrder.customerSnapshot?.firstName || currentUser.firstName,
       subtotal: savedOrder.pricing?.total ?? payableTotal,
       originalSubtotal: savedOrder.pricing?.subtotal ?? subtotal,
+      shippingFee: savedOrder.pricing?.shippingFee ?? SHIPPING_CHARGE,
       discountCode: savedOrder.pricing?.discountCode || null,
       discountAmount: savedOrder.pricing?.discountAmount || 0,
       count: itemCount,
