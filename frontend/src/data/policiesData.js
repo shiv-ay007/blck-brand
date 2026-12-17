@@ -130,13 +130,14 @@ export const policiesData = [
       {
         number: '04',
         heading: 'How to Request a Return',
-        paragraphs: ['To request a return, please follow these steps:'],
+        paragraphs: [
+          'Sign in to your BLCK account and open Profile > Order History. Choose Request Return on an eligible delivered order within 7 days of delivery.',
+        ],
         bullets: [
-          'Contact Customer Support: Reach out to our team within 7 days of delivery via email or WhatsApp.',
-          'Provide Order Details: Share your order number and explain the reason for the return.',
-          'Receive Instructions: Our team will review your request and share the return instructions.',
-          'Pack Securely: Pack the eligible product securely in its original packaging with all tags attached.',
-          'Return Product: Return the product as specifically instructed by our team.',
+          'Select the item and quantity, then provide the reason for the return.',
+          'Our team will review the request. If approved, a free Delhivery return pickup will be scheduled and the return AWB will appear in your Profile.',
+          'Pack eligible, unused products securely in their original packaging with all tags attached.',
+          'After the returned items are received and inspected, an approved refund will be sent to the original payment method.',
         ],
         callout: {
           label: 'Important',

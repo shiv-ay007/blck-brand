@@ -62,12 +62,84 @@ export async function createRazorpayOrder({ amountPaise, receipt, notes = {} }) 
   };
 }
 
+export async function createRazorpayRefund({ paymentId, amountPaise, receipt, notes = {} }) {
+  const { keyId, keySecret, isDummyMode } = getRazorpayConfig();
+
+  if (isDummyMode) {
+    return {
+      isDummyMode: true,
+      refund: {
+        id: `rfnd_dummy_${crypto.randomBytes(8).toString("hex")}`,
+        payment_id: paymentId,
+        amount: amountPaise,
+        status: "processed",
+        receipt,
+      },
+    };
+  }
+
+  const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  let response;
+  try {
+    response = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Basic ${authHeader}`,
+        },
+        body: JSON.stringify({
+          amount: amountPaise,
+          receipt,
+          notes,
+        }),
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+  } catch (error) {
+    error.refundOutcomeUnknown = true;
+    throw error;
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch (error) {
+    error.refundOutcomeUnknown = response.ok;
+    throw error;
+  }
+  if (!response.ok || !payload?.id) {
+    const error = new Error(
+      payload?.error?.description || "Unable to initiate Razorpay refund"
+    );
+    error.refundOutcomeUnknown = response.ok || response.status >= 500;
+    throw error;
+  }
+
+  return { isDummyMode: false, refund: payload };
+}
+
 export function computeRazorpaySignature(razorpayOrderId, razorpayPaymentId) {
   const { keySecret } = getRazorpayConfig();
   return crypto
     .createHmac("sha256", keySecret)
     .update(`${razorpayOrderId}|${razorpayPaymentId}`)
     .digest("hex");
+}
+
+export function verifyRazorpayWebhookSignature({ rawBody, signature, webhookSecret }) {
+  if (!rawBody || !signature || !webhookSecret) return false;
+  const expected = crypto
+    .createHmac("sha256", webhookSecret)
+    .update(rawBody)
+    .digest("hex");
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const receivedBuf = Buffer.from(String(signature), "utf8");
+  return (
+    expectedBuf.length === receivedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, receivedBuf)
+  );
 }
 
 export function verifyRazorpaySignature({

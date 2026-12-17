@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import { fileURLToPath } from "url";
 import path from "path";
 import indexRoutes from "./routes/index.routes.js";
+import webhookRoutes from "./routes/webhook.routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,6 +37,7 @@ app.use(cors({
   credentials: true,
 }));
 
+app.use("/api/webhooks", express.raw({ type: "*/*", limit: "1mb" }), webhookRoutes);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

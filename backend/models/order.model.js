@@ -171,6 +171,10 @@ const orderSchema = new mongoose.Schema(
       default: "Confirmed",
       index: true,
     },
+    deliveredAt: {
+      type: Date,
+      default: null,
+    },
     delhivery: {
       isShipped: { type: Boolean, default: false },
       awb: { type: String, default: "", index: true },

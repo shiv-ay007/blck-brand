@@ -82,6 +82,8 @@ export default function Orders() {
   } = useGetAdminOrdersQuery({
     tab: activeTab,
     search: searchQuery.trim() || undefined,
+  }, {
+    pollingInterval: 30000,
   });
 
   const [shipOrderToDelhivery, { isLoading: isShipping }] =

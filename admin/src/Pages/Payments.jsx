@@ -1,21 +1,25 @@
 import { useState, useMemo } from 'react';
 import { Search, CheckCircle2, Clock, AlertOctagon } from 'lucide-react';
-import { useSelector } from 'react-redux';
-import { selectPayments } from '../store/adminSlice.js';
 import StatusBadge from '../Components/StatusBadge.jsx';
+import { useGetAdminPaymentsQuery } from '../store/api/paymentApi';
+
+const EMPTY_PAYMENTS = [];
 
 export default function Payments() {
-  const payments = useSelector(selectPayments);
+  const { data: paymentsRes, isLoading, isError, refetch } = useGetAdminPaymentsQuery(undefined, {
+    pollingInterval: 30000,
+  });
+  const payments = paymentsRes?.data || EMPTY_PAYMENTS;
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const filteredPayments = useMemo(() => {
     return payments.filter((pay) => {
       const matchSearch =
-        pay.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        pay.orderId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        pay.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        pay.reference.toLowerCase().includes(searchTerm.toLowerCase());
+        (pay.razorpayPaymentId || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (pay.orderNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (pay.customerSnapshot?.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (pay.razorpayOrderId || '').toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchStatus = statusFilter === 'All' || pay.status === statusFilter;
       return matchSearch && matchStatus;
@@ -23,15 +27,17 @@ export default function Payments() {
   }, [payments, searchTerm, statusFilter]);
 
   // Aggregate stats
-  const totalPaid = payments
-    .filter((p) => p.status === 'Paid')
-    .reduce((acc, curr) => acc + curr.amount, 0);
-
-  const pendingCod = payments
-    .filter((p) => p.status === 'Pending')
-    .reduce((acc, curr) => acc + curr.amount, 0);
-
-  const failedCount = payments.filter((p) => p.status === 'Failed').length;
+  const totalCollected = payments.reduce((sum, payment) => sum + Number(payment.amountPaise || 0), 0) / 100;
+  const totalRefunded = payments.reduce(
+    (sum, payment) => sum + (payment.refunds || [])
+      .filter((refund) => refund.status === 'Processed')
+      .reduce((refundSum, refund) => refundSum + Number(refund.amountPaise || 0), 0),
+    0
+  ) / 100;
+  const pendingRefunds = payments.reduce(
+    (sum, payment) => sum + (payment.refunds || []).filter((refund) => refund.status === 'Pending').length,
+    0
+  );
 
   return (
     <div className="space-y-8 font-sans">
@@ -58,51 +64,51 @@ export default function Payments() {
         <div className="bg-white border border-[#deded8] rounded-2xl p-6 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-wider">
-              Total Successful Paid
+              Total Collected
             </span>
             <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
               <CheckCircle2 size={18} />
             </div>
           </div>
           <div className="text-3xl font-heading font-extrabold text-neutral-900">
-            ₹{totalPaid.toLocaleString('en-IN')}
+            ₹{totalCollected.toLocaleString('en-IN')}
           </div>
           <div className="text-xs font-mono text-neutral-400 mt-1.5">
-            Settled via Razorpay & UPI
+            Captured payments recorded in the payment ledger
           </div>
         </div>
 
         <div className="bg-white border border-[#deded8] rounded-2xl p-6 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-wider">
-              Pending Collections (COD)
+              Refunds Processed
             </span>
             <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
               <Clock size={18} />
             </div>
           </div>
           <div className="text-3xl font-heading font-extrabold text-amber-600">
-            ₹{pendingCod.toLocaleString('en-IN')}
+            ₹{totalRefunded.toLocaleString('en-IN')}
           </div>
           <div className="text-xs font-mono text-neutral-400 mt-1.5">
-            To collect on delivery
+            Confirmed by Razorpay
           </div>
         </div>
 
         <div className="bg-white border border-[#deded8] rounded-2xl p-6 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-wider">
-              Failed Transactions
+              Refunds Awaiting Gateway
             </span>
             <div className="p-2 bg-rose-50 text-rose-600 rounded-xl">
               <AlertOctagon size={18} />
             </div>
           </div>
           <div className="text-3xl font-heading font-extrabold text-rose-600">
-            {failedCount}
+            {pendingRefunds}
           </div>
           <div className="text-xs font-mono text-neutral-400 mt-1.5">
-            Bank decline / timeout
+            Pending refund confirmations
           </div>
         </div>
       </div>
@@ -110,7 +116,7 @@ export default function Payments() {
       {/* Filter and Search Bar */}
       <div className="bg-white border border-[#deded8] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-          {['All', 'Paid', 'Pending', 'Failed'].map((st) => (
+          {['All', 'Paid', 'Partially Refunded', 'Refunded'].map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
@@ -137,6 +143,12 @@ export default function Payments() {
 
       {/* Payments Table */}
       <div className="bg-white border border-[#deded8] rounded-2xl shadow-xs overflow-hidden">
+        {isError && (
+          <div className="p-5 text-sm text-rose-700 flex items-center justify-between">
+            <span>Unable to load payment records.</span>
+            <button type="button" onClick={refetch} className="underline">Retry</button>
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-[#f7f7f4] text-neutral-500 font-mono text-xs uppercase tracking-wider border-b border-[#deded8]">
@@ -151,28 +163,40 @@ export default function Payments() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#deded8]/60">
-              {filteredPayments.length > 0 ? (
+              {isLoading ? (
+                <tr><td colSpan={7} className="py-12 text-center text-neutral-400 font-mono text-sm">Loading payment records...</td></tr>
+              ) : filteredPayments.length > 0 ? (
                 filteredPayments.map((pay) => (
-                  <tr key={pay.id} className="hover:bg-[#f7f7f4]/60 transition-colors">
+                  <tr key={pay._id} className="hover:bg-[#f7f7f4]/60 transition-colors">
                     <td className="py-4 px-5 font-mono font-bold text-neutral-900 text-sm">
-                      {pay.id}
-                      <div className="text-xs text-neutral-400 font-normal mt-0.5">{pay.date}</div>
+                      {pay.razorpayPaymentId}
+                      <div className="text-xs text-neutral-400 font-normal mt-0.5">
+                        {pay.paidAt ? new Date(pay.paidAt).toLocaleDateString('en-IN') : '—'}
+                      </div>
                     </td>
                     <td className="py-4 px-5 font-mono text-[#028f99] font-bold text-sm">
-                      {pay.orderId}
+                      {pay.orderNumber}
                     </td>
                     <td className="py-4 px-5 font-bold text-neutral-900 text-sm">
-                      {pay.customer}
+                      {pay.customerSnapshot?.name || '—'}
                     </td>
                     <td className="py-4 px-5">
                       <div className="font-semibold text-neutral-900 text-sm">{pay.gateway}</div>
                       <div className="text-xs text-neutral-500 font-mono">{pay.method}</div>
                     </td>
                     <td className="py-4 px-5 font-mono text-xs text-neutral-600 bg-[#f7f7f4] px-2.5 py-1 rounded-md">
-                      {pay.reference}
+                      {pay.razorpayOrderId}
                     </td>
                     <td className="py-4 px-5 font-mono font-bold text-neutral-900 text-sm">
-                      ₹{pay.amount.toLocaleString('en-IN')}
+                      ₹{(Number(pay.amountPaise || 0) / 100).toLocaleString('en-IN')}
+                      {pay.refunds?.length > 0 && (
+                        <div className="text-[10px] text-neutral-500 font-normal mt-1">
+                          Refunded ₹{(pay.refunds
+                            .filter((refund) => refund.status === 'Processed')
+                            .reduce((sum, refund) => sum + Number(refund.amountPaise || 0), 0) / 100)
+                            .toLocaleString('en-IN')}
+                        </div>
+                      )}
                     </td>
                     <td className="py-4 px-5 text-right">
                       <StatusBadge status={pay.status} />

@@ -16,6 +16,50 @@ export function getDelhiveryConfig() {
   return { token, baseUrl, pickupLocation, isDummyMode };
 }
 
+export async function checkDelhiveryServiceability(pincode) {
+  const { token, baseUrl, isDummyMode } = getDelhiveryConfig();
+  if (!/^[1-8]\d{5}$/.test(String(pincode || ""))) {
+    throw new Error("Enter a valid 6-digit PIN code");
+  }
+  if (isDummyMode) {
+    throw new Error("Delhivery serviceability is unavailable until a valid API token is configured");
+  }
+
+  const url = new URL(`${baseUrl}/c/api/pin-codes/json/`);
+  url.searchParams.set("filter_codes", pincode);
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/json",
+      Authorization: `Token ${token}`,
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    throw new Error(payload?.detail || payload?.error || "Delhivery serviceability check failed");
+  }
+
+  const records = Array.isArray(payload)
+    ? payload
+    : payload?.delivery_codes?.map((entry) => entry?.postal_code).filter(Boolean) ||
+      payload?.data ||
+      [];
+  const pin = records.find((entry) => String(entry?.pin || entry?.pincode || "") === pincode);
+  const prepaidFlag = pin?.pre_paid ?? pin?.prepaid ?? pin?.prepaid_delivery;
+  const serviceable = ["y", "yes", "true", "1"].includes(
+    String(prepaidFlag ?? "").toLowerCase()
+  );
+
+  return {
+    pincode,
+    serviceable,
+    district: pin?.district || pin?.city || "",
+    state: pin?.state || pin?.state_code || "",
+    prepaid: serviceable,
+    cod: ["y", "yes", "true", "1"].includes(String(pin?.cod ?? "").toLowerCase()),
+  };
+}
+
 function formatDelhiveryDateTime(dateInput) {
   const dt = dateInput ? new Date(dateInput) : new Date();
   if (Number.isNaN(dt.getTime())) return undefined;
@@ -106,6 +150,9 @@ export async function createDelhiveryShipment({
     shipping_mode: "Surface",
     address_type: order.shippingAddress.label === "Work" ? "office" : "home",
   };
+  if (process.env.DELHIVERY_CLIENT_NAME?.trim()) {
+    shipmentObj.client = process.env.DELHIVERY_CLIENT_NAME.trim();
+  }
 
   if (formattedOrderDate) {
     shipmentObj.order_date = formattedOrderDate;
@@ -173,6 +220,109 @@ export async function createDelhiveryShipment({
         timestamp: now,
       },
     ],
+    rawResponse: result,
+  };
+}
+
+export async function createDelhiveryReturnPickup({ returnRequest, order }) {
+  const { token, baseUrl, pickupLocation, isDummyMode } = getDelhiveryConfig();
+  if (isDummyMode) {
+    const awb = `DLR${Date.now().toString().slice(-8)}${Math.floor(100 + Math.random() * 899)}`;
+    const now = new Date();
+    return {
+      isDummyMode: true,
+      awb,
+      status: "Pickup Scheduled",
+      pickupLocation,
+      trackingHistory: [{
+        status: "Pickup Scheduled",
+        location: order.shippingAddress?.city || "",
+        remarks: "Simulated Delhivery reverse pickup created",
+        timestamp: now,
+      }],
+      rawResponse: { dummy: true, waybill: awb },
+    };
+  }
+
+  const returnAddress = {
+    name: (process.env.DELHIVERY_RETURN_NAME || "BLCK Returns").trim(),
+    add: (process.env.DELHIVERY_RETURN_ADDRESS || "").trim(),
+    pin: (process.env.DELHIVERY_RETURN_PIN || "").trim(),
+    city: (process.env.DELHIVERY_RETURN_CITY || "").trim(),
+    state: (process.env.DELHIVERY_RETURN_STATE || "").trim(),
+    phone: normalizePhone10(process.env.DELHIVERY_RETURN_PHONE || ""),
+  };
+  if (!returnAddress.add || !/^\d{6}$/.test(returnAddress.pin) || !returnAddress.city || !returnAddress.state || !returnAddress.phone) {
+    throw new Error("Configure DELHIVERY_RETURN_ADDRESS, DELHIVERY_RETURN_PIN, DELHIVERY_RETURN_CITY, DELHIVERY_RETURN_STATE and DELHIVERY_RETURN_PHONE before approving returns");
+  }
+
+  const customerAddress = order.shippingAddress;
+  const phone = normalizePhone10(order.customerSnapshot?.phone || "");
+  const items = returnRequest.items.map((item) => `${item.name} x${item.qty}`).join(", ");
+  const shipment = {
+    name: order.customerSnapshot?.name || "Customer",
+    add: [customerAddress.address, customerAddress.apartment].filter(Boolean).join(", "),
+    pin: String(customerAddress.pincode).replace(/\D/g, "").slice(0, 6),
+    city: customerAddress.city,
+    state: customerAddress.state,
+    country: customerAddress.country || "India",
+    phone,
+    order: `RETURN-${returnRequest.returnNumber}`,
+    payment_mode: "Pickup",
+    products_desc: items.slice(0, 200),
+    cod_amount: "0",
+    total_amount: String(returnRequest.amount),
+    return_name: returnAddress.name,
+    return_add: returnAddress.add,
+    return_pin: returnAddress.pin,
+    return_city: returnAddress.city,
+    return_state: returnAddress.state,
+    return_country: "India",
+    return_phone: returnAddress.phone,
+    quantity: String(returnRequest.items.reduce((sum, item) => sum + item.qty, 0)),
+    weight: String(Math.max(100, order.totalWeightGrams)),
+  };
+  if (process.env.DELHIVERY_CLIENT_NAME?.trim()) {
+    shipment.client = process.env.DELHIVERY_CLIENT_NAME.trim();
+  }
+  const requestUrl = process.env.DELHIVERY_RETURN_API_URL || `${baseUrl}/api/cmu/create.json`;
+  const body = new URLSearchParams({
+    format: "json",
+    data: JSON.stringify({
+      shipments: [shipment],
+      pickup_location: { name: pickupLocation },
+    }),
+  });
+  const response = await fetch(requestUrl, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: `Token ${token}`,
+    },
+    body: body.toString(),
+    signal: AbortSignal.timeout(15000),
+  });
+  const result = await response.json();
+  const pkg = result?.packages?.[0];
+  if (!response.ok || !result?.success || !pkg?.waybill) {
+    const reason = (Array.isArray(pkg?.remarks) ? pkg.remarks.join(" ") : pkg?.remarks) ||
+      result?.rmk || result?.error || "Delhivery reverse pickup creation failed";
+    throw new Error(reason);
+  }
+
+  const now = new Date();
+  return {
+    isDummyMode: false,
+    awb: pkg.waybill,
+    status: "Pickup Scheduled",
+    pickupLocation: customerAddress.city,
+    trackingHistory: [{
+      status: "Pickup Scheduled",
+      location: customerAddress.city,
+      remarks: "Delhivery reverse pickup created",
+      timestamp: now,
+    }],
     rawResponse: result,
   };
 }
@@ -308,5 +458,30 @@ export async function trackDelhiveryShipment({ awb, order }) {
     location: currentLocation,
     trackingHistory: scans.length ? scans : order.delhivery?.trackingHistory || [],
     lastTrackedAt: new Date(),
+  };
+}
+
+export function normalizeDelhiveryWebhookEvent(payload) {
+  const shipment = payload?.Shipment || payload?.shipment || payload;
+  const scans = shipment?.Scans || shipment?.scans || payload?.Scans || [];
+  const scan = scans[scans.length - 1]?.ScanDetail || scans[scans.length - 1] || {};
+  const status =
+    scan.Scan || scan.status || shipment?.Status?.Status || shipment?.status ||
+    payload?.status || payload?.Status || "";
+  const awb =
+    shipment?.AWB || shipment?.waybill || shipment?.awb ||
+    payload?.AWB || payload?.waybill || payload?.awb || "";
+  if (!awb || !status) return null;
+
+  const timestampValue =
+    scan.ScanDateTime || scan.timestamp || shipment?.Status?.StatusDateTime ||
+    payload?.timestamp || new Date();
+  const timestamp = new Date(timestampValue);
+  return {
+    awb: String(awb),
+    status: String(status),
+    location: String(scan.ScannedLocation || scan.location || shipment?.Status?.StatusLocation || ""),
+    remarks: String(scan.Instructions || scan.remarks || payload?.remarks || ""),
+    timestamp: Number.isNaN(timestamp.getTime()) ? new Date() : timestamp,
   };
 }

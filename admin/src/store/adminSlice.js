@@ -2,12 +2,9 @@ import { createSlice } from '@reduxjs/toolkit';
 import {
   initialOrders,
   initialCustomers,
-  initialPayments,
-  initialEnquiries,
   initialSettings,
   initialDiscounts,
   initialShipments,
-  initialReturns,
 } from '../data/mockData.js';
 
 const loadFromStorage = (key, fallback) => {
@@ -32,12 +29,10 @@ const adminSlice = createSlice({
   initialState: {
     orders: loadFromStorage('blck_admin_orders', initialOrders),
     customers: loadFromStorage('blck_admin_customers', initialCustomers),
-    payments: loadFromStorage('blck_admin_payments', initialPayments),
     enquiries: [],
     settings: loadFromStorage('blck_admin_settings', initialSettings),
     discounts: loadFromStorage('blck_admin_discounts', initialDiscounts),
     shipments: loadFromStorage('blck_admin_shipments', initialShipments),
-    returns: loadFromStorage('blck_admin_returns', initialReturns),
   },
   reducers: {
     updateOrderStatus(state, { payload: { orderId, status } }) {
@@ -82,12 +77,6 @@ const adminSlice = createSlice({
       state.shipments = state.shipments.map((s) => ({ ...s, lastSync: 'Just now' }));
       saveToStorage('blck_admin_shipments', state.shipments);
     },
-    updateReturnStatus(state, { payload: { returnId, status } }) {
-      state.returns = state.returns.map((r) =>
-        r.id === returnId ? { ...r, status } : r
-      );
-      saveToStorage('blck_admin_returns', state.returns);
-    },
   },
 });
 
@@ -99,16 +88,13 @@ export const {
   deleteDiscount,
   createShippingLabel,
   syncCourierTracking,
-  updateReturnStatus,
 } = adminSlice.actions;
 
 export default adminSlice.reducer;
 
 export const selectOrders = (state) => state.admin.orders;
 export const selectCustomers = (state) => state.admin.customers;
-export const selectPayments = (state) => state.admin.payments;
 export const selectEnquiries = (state) => state.admin.enquiries;
 export const selectSettings = (state) => state.admin.settings;
 export const selectDiscounts = (state) => state.admin.discounts;
 export const selectShipments = (state) => state.admin.shipments;
-export const selectReturns = (state) => state.admin.returns;

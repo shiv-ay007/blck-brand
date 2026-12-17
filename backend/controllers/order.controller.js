@@ -16,6 +16,7 @@ import {
   getDelhiveryConfig,
   trackDelhiveryShipment,
 } from "../services/delhivery.service.js";
+import { ensurePaymentRecord } from "../services/payment-record.service.js";
 
 const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -27,6 +28,41 @@ const WEIGHT_BY_TYPE = {
   comboPair: 200,
   bundleCombo: 500,
 };
+
+function mergeTrackingHistory(current = [], incoming = []) {
+  const history = [...current];
+  const known = new Set(history.map((event) =>
+    `${event.status}|${event.location}|${new Date(event.timestamp).getTime()}`
+  ));
+  for (const event of incoming) {
+    const timestamp = new Date(event.timestamp);
+    const key = `${event.status}|${event.location}|${timestamp.getTime()}`;
+    if (!known.has(key)) {
+      history.push(event);
+      known.add(key);
+    }
+  }
+  return history.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+}
+
+function applyTrackingToOrder(order, tracking) {
+  order.delhivery.status = tracking.status;
+  order.delhivery.location = tracking.location;
+  order.delhivery.trackingHistory = mergeTrackingHistory(
+    order.delhivery.trackingHistory,
+    tracking.trackingHistory
+  );
+  order.delhivery.lastTrackedAt = tracking.lastTrackedAt;
+  if (tracking.orderStatus && order.orderStatus !== "Cancelled") {
+    order.orderStatus = tracking.orderStatus;
+  }
+  if (order.orderStatus === "Delivered" && !order.deliveredAt) {
+    const deliveredEvent = [...order.delhivery.trackingHistory]
+      .reverse()
+      .find((event) => /delivered/i.test(event.status));
+    order.deliveredAt = deliveredEvent?.timestamp || new Date();
+  }
+}
 
 async function resolveAuthoritativeItems(rawItems) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
@@ -223,6 +259,7 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       "payment.razorpayPaymentId": razorpay_payment_id,
     });
     if (existingPaidOrder) {
+      await ensurePaymentRecord(existingPaidOrder);
       return res.status(200).json({
         success: true,
         message: "Order already confirmed",
@@ -328,6 +365,7 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
         ],
       },
     });
+    await ensurePaymentRecord(order);
 
     // Update customer metrics & coupon usage asynchronously cleanly
     const updates = [
@@ -423,13 +461,7 @@ export const trackMyOrder = async (req, res) => {
       order,
     });
 
-    order.delhivery.status = tracking.status;
-    order.delhivery.location = tracking.location;
-    order.delhivery.trackingHistory = tracking.trackingHistory;
-    order.delhivery.lastTrackedAt = tracking.lastTrackedAt;
-    if (tracking.orderStatus && order.orderStatus !== "Cancelled") {
-      order.orderStatus = tracking.orderStatus;
-    }
+    applyTrackingToOrder(order, tracking);
 
     await order.save();
 
@@ -639,13 +671,7 @@ export const trackAdminOrder = async (req, res) => {
       order,
     });
 
-    order.delhivery.status = tracking.status;
-    order.delhivery.location = tracking.location;
-    order.delhivery.trackingHistory = tracking.trackingHistory;
-    order.delhivery.lastTrackedAt = tracking.lastTrackedAt;
-    if (tracking.orderStatus && order.orderStatus !== "Cancelled") {
-      order.orderStatus = tracking.orderStatus;
-    }
+    applyTrackingToOrder(order, tracking);
 
     await order.save();
 
@@ -693,6 +719,7 @@ export const updateAdminOrderStatus = async (req, res) => {
     if (orderStatus === "Delivered") {
       order.delhivery.status = "Delivered";
       order.delhivery.lastTrackedAt = new Date();
+      order.deliveredAt = order.deliveredAt || new Date();
     }
     await order.save();
 

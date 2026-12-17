@@ -12,6 +12,9 @@ import discountRoutes from "./discount.routes.js";
 import orderRoutes from "./order.routes.js";
 import dashboardRoutes from "./dashboard.routes.js";
 import enquiryRoutes from "./enquiry.routes.js";
+import returnRoutes from "./return.routes.js";
+import paymentRoutes from "./payment.routes.js";
+import shippingRoutes from "./shipping.routes.js";
 
 const router = express.Router();
 
@@ -34,6 +37,9 @@ router.use("/bundle-combos", bundleComboRoutes);
 router.use("/customers", customerRoutes);
 router.use("/discounts", discountRoutes);
 router.use("/orders", orderRoutes);
+router.use("/returns", returnRoutes);
+router.use("/payments", paymentRoutes);
+router.use("/shipping", shippingRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/enquiries", enquiryRoutes);
 

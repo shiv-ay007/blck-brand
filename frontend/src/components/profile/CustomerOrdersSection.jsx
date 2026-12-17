@@ -10,6 +10,7 @@ import {
   Package,
   PackageCheck,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -18,6 +19,11 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useGetMyOrdersQuery, useTrackMyOrderMutation } from '../../store/api/orderApi.js';
+import {
+  useCreateReturnRequestMutation,
+  useGetMyReturnsQuery,
+  useTrackMyReturnMutation,
+} from '../../store/api/returnApi.js';
 import { formatINR } from '../../utils/currency.js';
 
 const DELIVERY_STEPS = ['Confirmed', 'Shipped', 'In Transit', 'Out for Delivery', 'Delivered'];
@@ -45,14 +51,23 @@ function getStatusPillClasses(status) {
 }
 
 export default function CustomerOrdersSection({ mode = 'active' }) {
-  const { data: ordersRes, isLoading, isError, refetch } = useGetMyOrdersQuery();
+  const { data: ordersRes, isLoading, isError, refetch } = useGetMyOrdersQuery(undefined, {
+    pollingInterval: 30000,
+  });
+  const { data: returnsRes } = useGetMyReturnsQuery(undefined, { pollingInterval: 30000 });
   const [trackMyOrder] = useTrackMyOrderMutation();
+  const [createReturnRequest, { isLoading: isSubmittingReturn }] = useCreateReturnRequestMutation();
+  const [trackMyReturn] = useTrackMyReturnMutation();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [trackingOrderId, setTrackingOrderId] = useState(null);
   const [expandedTimelineIds, setExpandedTimelineIds] = useState({});
+  const [returnFormOrderId, setReturnFormOrderId] = useState(null);
+  const [returnDraft, setReturnDraft] = useState({ itemKey: '', qty: 1, reason: '' });
+  const [trackingReturnId, setTrackingReturnId] = useState(null);
 
   const allOrders = ordersRes?.data || [];
+  const returnRequests = returnsRes?.data || [];
 
   const { activeOrders, pastOrders } = useMemo(() => {
     const active = [];
@@ -103,6 +118,39 @@ export default function CustomerOrdersSection({ mode = 'active' }) {
 
   const toggleTimeline = (orderId) => {
     setExpandedTimelineIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
+  };
+
+  const submitReturnRequest = async (order) => {
+    const [itemType, itemId, ...sizeParts] = returnDraft.itemKey.split('|');
+    const size = sizeParts.join('|');
+    if (!itemId || !returnDraft.reason.trim()) {
+      toast.error('Select an item and add a return reason');
+      return;
+    }
+    try {
+      const response = await createReturnRequest({
+        orderId: order._id,
+        items: [{ itemType, itemId, size, qty: Number(returnDraft.qty) }],
+        reason: returnDraft.reason.trim(),
+      }).unwrap();
+      toast.success(response.message || 'Return request submitted');
+      setReturnFormOrderId(null);
+      setReturnDraft({ itemKey: '', qty: 1, reason: '' });
+    } catch (error) {
+      toast.error(error?.data?.message || 'Could not submit return request');
+    }
+  };
+
+  const handleTrackReturn = async (returnId) => {
+    setTrackingReturnId(returnId);
+    try {
+      const response = await trackMyReturn(returnId).unwrap();
+      toast.success(response.message || 'Return tracking updated');
+    } catch (error) {
+      toast.error(error?.data?.message || 'Could not sync return tracking');
+    } finally {
+      setTrackingReturnId(null);
+    }
   };
 
   if (isLoading) {
@@ -196,6 +244,41 @@ export default function CustomerOrdersSection({ mode = 'active' }) {
             const isExpanded = Boolean(expandedTimelineIds[order._id]);
             const isSyncing = trackingOrderId === order._id;
             const scans = [...(order.delhivery?.trackingHistory || [])].reverse();
+            const orderReturns = returnRequests.filter((request) =>
+              String(request.order?._id || request.order) === String(order._id)
+            );
+            const activeReturnExists = orderReturns.some(
+              (request) => !['Rejected', 'Refunded'].includes(request.status)
+            );
+            const deliveredEvent = [...(order.delhivery?.trackingHistory || [])]
+              .reverse()
+              .find((event) => /delivered/i.test(event.status));
+            const deliveredAt = new Date(
+              order.deliveredAt || deliveredEvent?.timestamp || order.updatedAt || order.createdAt
+            );
+            const canRequestReturn =
+              order.orderStatus === 'Delivered' &&
+              !activeReturnExists &&
+              !Number.isNaN(deliveredAt.getTime()) &&
+              Date.now() - deliveredAt.getTime() <= 7 * 24 * 60 * 60 * 1000;
+            const remainingReturnQty = (item) => {
+              const returnedQty = orderReturns
+                .filter((request) => request.status !== 'Rejected')
+                .flatMap((request) => request.items || [])
+                .filter((returnedItem) =>
+                  returnedItem.itemId === item.itemId &&
+                  returnedItem.itemType === item.itemType &&
+                  (returnedItem.size || 'Free Size') === (item.size || 'Free Size')
+                )
+                .reduce((sum, returnedItem) => sum + Number(returnedItem.qty || 0), 0);
+              return Math.max(0, Number(item.qty || 0) - returnedQty);
+            };
+            const hasReturnableQty = (order.items || []).some(
+              (item) => remainingReturnQty(item) > 0
+            );
+            const selectedReturnItem = (order.items || []).find((item) =>
+              `${item.itemType}|${item.itemId}|${item.size || 'Free Size'}` === returnDraft.itemKey
+            );
 
             return (
               <article
@@ -416,6 +499,175 @@ export default function CustomerOrdersSection({ mode = 'active' }) {
                         ))}
                       </div>
                     </div>
+                  )}
+
+                  {order.orderStatus === 'Delivered' && ((canRequestReturn && hasReturnableQty) || orderReturns.length > 0) && (
+                    <section className="rounded-xl border border-[#deded8] bg-white p-4 sm:p-5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <span className="block text-[10px] font-mono font-bold uppercase tracking-widest text-[#068F8F]">
+                            RETURNS &amp; REFUNDS
+                          </span>
+                          <p className="text-xs text-gray-500 m-0 mt-1">
+                            Submit within 7 days of delivery. Refund begins after the returned items are received and inspected.
+                          </p>
+                        </div>
+                        {canRequestReturn && hasReturnableQty && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const firstReturnableItem = order.items.find(
+                                (item) => remainingReturnQty(item) > 0
+                              );
+                              setReturnFormOrderId(returnFormOrderId === order._id ? null : order._id);
+                              setReturnDraft({
+                                itemKey: firstReturnableItem
+                                  ? `${firstReturnableItem.itemType}|${firstReturnableItem.itemId}|${firstReturnableItem.size || 'Free Size'}`
+                                  : '',
+                                qty: 1,
+                                reason: '',
+                              });
+                            }}
+                            className="h-9 px-3 rounded-lg border border-[#068F8F]/40 text-[#041a20] hover:bg-[#7CC5BE]/15 font-mono text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <RotateCcw size={13} />
+                            Request Return
+                          </button>
+                        )}
+                      </div>
+
+                      {returnFormOrderId === order._id && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
+                            Item
+                            <select
+                              value={returnDraft.itemKey}
+                              onChange={(event) => {
+                                setReturnDraft((draft) => ({
+                                  ...draft,
+                                  itemKey: event.target.value,
+                                  qty: 1,
+                                }));
+                              }}
+                              className="mt-1 block w-full h-10 px-2 rounded-lg border border-[#deded8] bg-white text-xs font-sans normal-case"
+                            >
+                              {(order.items || []).filter((item) => remainingReturnQty(item) > 0).map((item) => {
+                                const itemKey = `${item.itemType}|${item.itemId}|${item.size || 'Free Size'}`;
+                                return (
+                                  <option key={itemKey} value={itemKey}>
+                                    {item.name} · {item.size || 'Free Size'}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </label>
+                          <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
+                            Quantity
+                            <select
+                              value={returnDraft.qty}
+                              onChange={(event) =>
+                                setReturnDraft((draft) => ({ ...draft, qty: Number(event.target.value) }))
+                              }
+                              className="mt-1 block w-full h-10 px-2 rounded-lg border border-[#deded8] bg-white text-xs font-sans normal-case"
+                            >
+                              {Array.from({ length: Math.max(1, selectedReturnItem ? remainingReturnQty(selectedReturnItem) : 1) }, (_, index) => index + 1).map((qty) => (
+                                <option key={qty} value={qty}>{qty}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
+                            Reason
+                            <input
+                              value={returnDraft.reason}
+                              onChange={(event) =>
+                                setReturnDraft((draft) => ({ ...draft, reason: event.target.value }))
+                              }
+                              maxLength={500}
+                              placeholder="Describe the issue"
+                              className="mt-1 block w-full h-10 px-3 rounded-lg border border-[#deded8] bg-white text-xs font-sans normal-case"
+                            />
+                          </label>
+                          <div className="sm:col-span-3 flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setReturnFormOrderId(null)}
+                              className="h-9 px-3 rounded-lg text-gray-500 font-mono text-[10px] font-bold uppercase cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => submitReturnRequest(order)}
+                              disabled={isSubmittingReturn}
+                              className="h-9 px-4 rounded-lg bg-[#041a20] hover:bg-[#068F8F] text-white font-mono text-[10px] font-bold uppercase cursor-pointer disabled:opacity-60"
+                            >
+                              {isSubmittingReturn ? 'Submitting...' : 'Submit Request'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {orderReturns.length > 0 && (
+                        <div className="space-y-2 border-t border-[#ecece6] pt-3">
+                          {orderReturns.map((request) => (
+                            <div
+                              key={request._id}
+                              className="rounded-lg bg-[#f7f7f4] px-3 py-2 space-y-2"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="text-xs">
+                                  <strong className="font-mono text-[#112340]">{request.returnNumber}</strong>
+                                  <span className="mx-2 text-gray-300">·</span>
+                                  <span className="font-semibold text-[#112340]">{request.status}</span>
+                                  {request.refund?.status !== 'Not Initiated' && (
+                                    <span className="ml-2 text-[#068F8F]">
+                                      Refund: {request.refund.status} · {formatINR(request.refund.amount)}
+                                    </span>
+                                  )}
+                                  {request.delhivery?.awb && (
+                                    <span className="ml-2 text-gray-500 font-mono">
+                                      Return AWB {request.delhivery.awb}
+                                    </span>
+                                  )}
+                                </div>
+                                {request.delhivery?.awb && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleTrackReturn(request._id)}
+                                    disabled={trackingReturnId === request._id}
+                                    className="h-8 px-3 rounded-lg border border-[#deded8] bg-white text-[#112340] font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                                  >
+                                    <RefreshCw size={11} className={trackingReturnId === request._id ? 'animate-spin' : ''} />
+                                    {trackingReturnId === request._id ? 'Syncing' : 'Track Return'}
+                                  </button>
+                                )}
+                              </div>
+                              {request.adminNote && (
+                                <p className="text-xs text-rose-700 m-0">{request.adminNote}</p>
+                              )}
+                              {request.refund?.failureReason && (
+                                <p className="text-xs text-rose-700 m-0">
+                                  Refund update: {request.refund.failureReason}
+                                </p>
+                              )}
+                              {(request.delhivery?.trackingHistory || []).length > 0 && (
+                                <div className="border-t border-[#deded8] pt-2 space-y-1">
+                                  {[...request.delhivery.trackingHistory].slice(-3).reverse().map((event, index) => (
+                                    <div key={`${event.status}-${event.timestamp}-${index}`} className="flex flex-wrap justify-between gap-1 text-[10px] text-gray-600">
+                                      <span>
+                                        <strong className="text-[#112340]">{event.status}</strong>
+                                        {event.location ? ` · ${event.location}` : ''}
+                                      </span>
+                                      <span>{new Date(event.timestamp).toLocaleString('en-IN')}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
                   )}
 
                   {/* Items & Shipping Address Split */}

@@ -35,6 +35,9 @@ export const orderApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Order'],
     }),
+    checkDeliveryServiceability: builder.mutation({
+      query: (pincode) => `/shipping/serviceability/${encodeURIComponent(pincode)}`,
+    }),
   }),
 });
 
@@ -44,4 +47,5 @@ export const {
   useVerifyRazorpayPaymentMutation,
   useGetMyOrdersQuery,
   useTrackMyOrderMutation,
+  useCheckDeliveryServiceabilityMutation,
 } = orderApi;

@@ -48,6 +48,8 @@ export const baseApi = createApi({
     'Customer',
     'Discount',
     'Enquiry',
+    'Payment',
+    'Return',
   ],
   endpoints: () => ({}),
 });
