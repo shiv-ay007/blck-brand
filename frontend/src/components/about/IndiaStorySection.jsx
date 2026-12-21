@@ -29,7 +29,7 @@ export default function IndiaStorySection() {
               Crafted in India.{' '}
               <em className="italic font-medium text-[#068F8F]">Worn Everywhere.</em>
             </h2>
-            <p className="text-sm sm:text-base text-gray-600 leading-relaxed m-0 max-w-lg">
+            <p className="text-sm sm:text-[16.5px] text-[#112340]/80 font-['Outfit',sans-serif] font-semibold leading-relaxed m-0 max-w-xl">
               BLCK started with one simple focus—turn everyday socks into durable, expressive streetwear crafted specifically for Indian weather and daily rotation.
             </p>
           </div>

@@ -96,7 +96,7 @@ export default function LookbookGallerySection() {
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-[#112340] font-serif">
             Explore Look Book
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-gray-500 font-sans tracking-wide">
+          <p className="mt-2.5 text-sm sm:text-base text-[#112340]/75 font-['Outfit',sans-serif] font-semibold tracking-wide">
             Streetwear in motion · Daily rotation
           </p>
         </div>

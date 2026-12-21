@@ -78,7 +78,7 @@ export default function SeoCollectionLanding({ pageKey }) {
           <h1 className="font-serif text-[clamp(34px,5.5vw,72px)] leading-[0.94] tracking-[-0.02em] text-white m-0 max-w-4xl">
             {page.h1}
           </h1>
-          <p className="max-w-2xl text-xs sm:text-sm leading-[1.7] text-white/85 mt-4 mb-6">
+          <p className="max-w-2xl text-sm sm:text-base leading-[1.65] text-white/90 font-['Outfit',sans-serif] font-semibold mt-4 mb-6">
             {page.subtitle}
           </p>
 

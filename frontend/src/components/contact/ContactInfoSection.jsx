@@ -70,7 +70,7 @@ export default function ContactInfoSection() {
               LET'S<br />
               <em className="text-[#7CC5BE] italic font-medium">TALK.</em>
             </h1>
-            <p className="max-w-[400px] text-xs sm:text-sm leading-[1.7] text-white/80 mt-4 mb-0">
+            <p className="max-w-[440px] text-sm sm:text-base leading-[1.65] text-white/90 font-['Outfit',sans-serif] font-semibold mt-4 mb-0">
               Questions about a capsule drop, sizing, custom corporate orders or brand collaborations? Reach out directly.
             </p>
           </div>

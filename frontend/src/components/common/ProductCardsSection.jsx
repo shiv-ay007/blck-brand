@@ -119,7 +119,7 @@ export default function ProductCardsSection({
                 {products.length} PRODUCTS
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#04161d]/80 font-sans mt-1">
+            <p className="text-sm sm:text-base text-[#04161d]/95 font-['Outfit',sans-serif] font-semibold mt-1.5 tracking-[-0.005em]">
               Curated daily rotation with stay-up arch compression and premium combed cotton.
             </p>
           </div>

@@ -31,7 +31,7 @@ export default function AboutStorySection() {
               NOT HERE<br />
               <em className="text-[#7CC5BE] italic font-medium">TO FIT IN.</em>
             </h1>
-            <p className="max-w-[380px] text-xs sm:text-sm leading-[1.7] text-white/80 mt-4 mb-0">
+            <p className="max-w-[440px] text-sm sm:text-base leading-[1.65] text-white/90 font-['Outfit',sans-serif] font-semibold mt-4 mb-0">
               An attitude. A direction. A way to show up — built for those who move differently.
             </p>
           </div>

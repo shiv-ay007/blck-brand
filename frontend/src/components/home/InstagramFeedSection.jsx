@@ -45,8 +45,8 @@ export default function InstagramFeedSection() {
             Styled on the Streets.
           </h2>
 
-          <p className="mt-2 text-xs sm:text-sm text-gray-500 font-sans max-w-lg mx-auto leading-relaxed">
-            Tag <span className="font-semibold text-black">#BLCKOfficial</span> or <span className="font-semibold text-black">@b.l.c.k_apparel</span> on Instagram to get featured on our daily community spotlight.
+          <p className="mt-2.5 text-sm sm:text-base text-[#112340]/75 font-['Outfit',sans-serif] font-semibold max-w-xl mx-auto leading-relaxed">
+            Tag <span className="font-bold text-black">#BLCKOfficial</span> or <span className="font-bold text-black">@b.l.c.k_apparel</span> on Instagram to get featured on our daily community spotlight.
           </p>
 
           <a

@@ -153,7 +153,7 @@ export default function ShopCatalogSection() {
               ALL THE<br />
               <em className="text-[#7CC5BE] italic font-medium">GOOD STUFF.</em>
             </h1>
-            <p className="max-w-[360px] text-xs sm:text-sm leading-[1.7] text-white/80 mt-4 mb-0">
+            <p className="max-w-[440px] text-sm sm:text-base leading-[1.65] text-white/90 font-['Outfit',sans-serif] font-semibold mt-4 mb-0">
               Designed for those who move differently. Start with the first release.
             </p>
           </div>
@@ -319,8 +319,8 @@ export default function ShopCatalogSection() {
                         {section.items.length} {section.items.length === 1 ? 'PRODUCT' : 'PRODUCTS'}
                       </span>
                     </div>
-                    <p className="text-gray-500 text-xs sm:text-sm font-sans mt-1 mb-0">
-                      <span className="font-semibold text-[#112340]">{section.categoryName}</span> — {section.tagline}
+                    <p className="text-[#112340]/80 text-sm sm:text-[15px] font-['Outfit',sans-serif] font-semibold mt-1.5 mb-0">
+                      <span className="font-bold text-[#112340]">{section.categoryName}</span> — {section.tagline}
                     </p>
                   </div>
                 </div>

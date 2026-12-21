@@ -304,7 +304,7 @@ export default function DropSection() {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <p className="text-[#04161d]/85 text-xs sm:text-sm font-sans max-w-md m-0 leading-relaxed font-medium">
+            <p className="text-[#04161d] text-sm sm:text-base md:text-[17px] font-['Outfit',sans-serif] max-w-lg m-0 leading-relaxed font-semibold tracking-[-0.01em]">
               Curated 3-sock combos engineered for rotation.
             </p>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#04161d] text-white text-[11px] font-sans font-black uppercase tracking-wider shadow-xs self-start sm:self-auto whitespace-nowrap">
@@ -355,7 +355,7 @@ export default function DropSection() {
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <p className="text-[#04161d]/85 text-xs sm:text-sm font-sans max-w-md m-0 leading-relaxed font-medium">
+              <p className="text-[#04161d] text-sm sm:text-base md:text-[17px] font-['Outfit',sans-serif] max-w-lg m-0 leading-relaxed font-semibold tracking-[-0.01em]">
                 Collector bundles curated from our best-selling drops.
               </p>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#04161d] text-white text-[11px] font-sans font-black uppercase tracking-wider shadow-xs self-start sm:self-auto whitespace-nowrap">

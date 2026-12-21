@@ -82,7 +82,7 @@ export default function CollectionsSection() {
               COLLECTIONS
             </h2>
           </div>
-          <p className="text-[#04161d]/85 text-xs sm:text-sm font-sans max-w-md m-0 leading-relaxed font-medium">
+          <p className="text-[#04161d] text-sm sm:text-base md:text-[17px] font-['Outfit',sans-serif] max-w-lg m-0 leading-relaxed font-semibold tracking-[-0.01em]">
             Three signature series crafted with premium combed cotton, high-density jacquard graphics, and organic bamboo fiber.
           </p>
         </div>
@@ -129,7 +129,7 @@ export default function CollectionsSection() {
                           </span>
                         </div>
                         {col.description && (
-                          <p className="text-[#04161d]/80 text-xs font-sans mt-0.5 mb-0 font-medium">
+                          <p className="text-[#04161d]/95 text-sm sm:text-[15px] font-['Outfit',sans-serif] mt-1 mb-0 font-semibold tracking-[0.01em]">
                             {col.description}
                           </p>
                         )}
