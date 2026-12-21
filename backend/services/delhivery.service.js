@@ -72,6 +72,13 @@ function normalizePhone10(rawPhone = "") {
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
+function sanitizeDelhiveryText(str = "") {
+  return String(str || "")
+    .replace(/[&;%#\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function addDaysFormatted(days = 4) {
   const dt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   return dt.toLocaleDateString("en-IN", {
@@ -126,18 +133,20 @@ export async function createDelhiveryShipment({
   const formattedOrderDate = formatDelhiveryDateTime(order.createdAt);
 
   const shipmentObj = {
-    name: order.customerSnapshot?.name || "Customer",
-    add: [order.shippingAddress.address, order.shippingAddress.apartment]
-      .filter(Boolean)
-      .join(", "),
+    name: sanitizeDelhiveryText(order.customerSnapshot?.name || "Customer"),
+    add: sanitizeDelhiveryText(
+      [order.shippingAddress.address, order.shippingAddress.apartment]
+        .filter(Boolean)
+        .join(", ")
+    ),
     pin: cleanPin,
-    city: order.shippingAddress.city,
-    state: order.shippingAddress.state,
-    country: order.shippingAddress.country || "India",
+    city: sanitizeDelhiveryText(order.shippingAddress.city),
+    state: sanitizeDelhiveryText(order.shippingAddress.state),
+    country: sanitizeDelhiveryText(order.shippingAddress.country || "India"),
     phone: cleanPhone,
     order: order.orderNumber,
     payment_mode: "Prepaid",
-    products_desc: productsDesc.slice(0, 200),
+    products_desc: sanitizeDelhiveryText(productsDesc).slice(0, 200),
     cod_amount: "0",
     total_amount: String(order.pricing?.total || 0),
     seller_name: "BLCK",
@@ -193,10 +202,11 @@ export async function createDelhiveryShipment({
     const needsContextHint =
       String(rawMsg).includes("end_date") ||
       String(rawMsg).toLowerCase().includes("warehouse") ||
-      String(rawMsg).toLowerCase().includes("pickup");
+      String(rawMsg).toLowerCase().includes("pickup") ||
+      String(rawMsg).toLowerCase().includes("shipment list contains no data");
 
     const finalMessage = needsContextHint
-      ? `${rawMsg} [Pickup: "${chosenPickup}" · Endpoint: ${baseUrl} — Check exact DELHIVERY_PICKUP_LOCATION warehouse name, DELHIVERY_BASE_URL (use https://track.delhivery.com for live token vs https://staging-express.delhivery.com for staging), or Delhivery account contract/wallet status.]`
+      ? `${rawMsg} [Client: "${process.env.DELHIVERY_CLIENT_NAME || 'token-default'}" · Pickup: "${chosenPickup}" · Endpoint: ${baseUrl} — Check exact DELHIVERY_CLIENT_NAME, DELHIVERY_PICKUP_LOCATION warehouse name, DELHIVERY_BASE_URL, or Delhivery account contract/wallet status.]`
       : rawMsg;
 
     throw new Error(finalMessage);
