@@ -6,6 +6,8 @@ import ComboPair from "../models/comboPair.model.js";
 import BundleCombo from "../models/bundleCombo.model.js";
 import Gallery from "../models/gallery.model.js";
 import Blog from "../models/blog.model.js";
+import Order from "../models/order.model.js";
+import Payment from "../models/payment.model.js";
 
 // GET /api/dashboard (Single Admin Dashboard API)
 export const getDashboardStats = async (_req, res) => {
@@ -27,6 +29,8 @@ export const getDashboardStats = async (_req, res) => {
       activeGallery,
       totalBlogs,
       activeBlogs,
+      orderSummary,
+      paymentSummary,
       categoryDistribution,
       recentCustomers,
     ] = await Promise.all([
@@ -46,6 +50,25 @@ export const getDashboardStats = async (_req, res) => {
       Gallery.countDocuments({ isDeleted: false, isActive: true }),
       Blog.countDocuments({ isDeleted: false }),
       Blog.countDocuments({ isDeleted: false, isActive: true }),
+      Order.aggregate([
+        { $match: { "payment.status": "Paid" } },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            revenue: { $sum: { $ifNull: ["$pricing.total", 0] } },
+          },
+        },
+      ]),
+      Payment.aggregate([
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            paidAmountPaise: { $sum: "$amountPaise" },
+          },
+        },
+      ]),
       Product.aggregate([
         { $match: { isDeleted: false } },
         { $group: { _id: "$category", count: { $sum: 1 } } },
@@ -73,6 +96,9 @@ export const getDashboardStats = async (_req, res) => {
         .limit(5)
         .lean(),
     ]);
+
+    const orders = orderSummary[0] || {};
+    const payments = paymentSummary[0] || {};
 
     return res.status(200).json({
       success: true,
@@ -113,12 +139,12 @@ export const getDashboardStats = async (_req, res) => {
           active: activeBlogs,
         },
         orders: {
-          total: 0,
-          revenue: 0,
+          total: orders.total || 0,
+          revenue: orders.revenue || 0,
         },
         payments: {
-          total: 0,
-          paidAmount: 0,
+          total: payments.total || 0,
+          paidAmount: (payments.paidAmountPaise || 0) / 100,
         },
         charts: {
           categoryDistribution,

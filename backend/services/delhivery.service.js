@@ -187,6 +187,7 @@ export async function createDelhiveryShipment({
       Authorization: `Token ${token}`,
     },
     body: formBody.toString(),
+    signal: AbortSignal.timeout(15000),
   });
 
   const result = await response.json();

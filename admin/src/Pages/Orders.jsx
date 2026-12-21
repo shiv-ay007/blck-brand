@@ -722,7 +722,7 @@ export default function Orders() {
                       </div>
                     ) : (
                       <p className="text-sm font-bold text-amber-800 mt-1">
-                        Pending Dispatch — Customer paid, waiting for Admin to ship via Delhivery.
+                        Pending Dispatch — Shipment was not confirmed automatically. You can retry it here.
                       </p>
                     )}
                   </div>

@@ -20,7 +20,7 @@ import { ensurePaymentRecord } from "../services/payment-record.service.js";
 
 const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const SHIPPING_CHARGE_INR = 80;
+const SHIPPING_CHARGE_INR = 0;
 
 // Weight policy: Individual product = 100g, 3-Pair Combo = 200g, Bundle Combo = 500g
 const WEIGHT_BY_TYPE = {
@@ -62,6 +62,74 @@ function applyTrackingToOrder(order, tracking) {
       .find((event) => /delivered/i.test(event.status));
     order.deliveredAt = deliveredEvent?.timestamp || new Date();
   }
+}
+
+function applyShipmentToOrder(order, shipment) {
+  order.delhivery = {
+    isShipped: true,
+    awb: shipment.awb,
+    courierName: shipment.courierName,
+    status: shipment.status,
+    location: shipment.location,
+    pickupLocation: shipment.pickupLocation,
+    expectedDelivery: shipment.expectedDelivery,
+    shippedAt: shipment.shippedAt,
+    lastTrackedAt: new Date(),
+    isDummyMode: shipment.isDummyMode,
+    trackingHistory: [
+      ...(order.delhivery?.trackingHistory || []),
+      ...shipment.trackingHistory,
+    ],
+    rawResponse: shipment.rawResponse,
+  };
+  order.orderStatus = "Shipped";
+}
+
+async function createShipmentAfterPayment(order) {
+  if (order.orderStatus === "Cancelled") return true;
+  if (order.delhivery?.isShipped && order.delhivery?.awb) return true;
+
+  let shipment;
+  try {
+    shipment = await createDelhiveryShipment({ order });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error(
+      "Automatic Delhivery shipment creation failed for order %s: %s",
+      order.orderNumber,
+      reason
+    );
+
+    if (!order.delhivery) {
+      order.delhivery = { trackingHistory: [] };
+    }
+    order.delhivery.status = "Shipment Creation Failed";
+    order.delhivery.trackingHistory = [
+      ...(order.delhivery.trackingHistory || []),
+      {
+        status: "Shipment Creation Failed",
+        location: order.shippingAddress?.city || "",
+        remarks: "Automatic shipment creation failed. Admin can retry shipment creation.",
+        timestamp: new Date(),
+      },
+    ];
+
+    try {
+      await order.save();
+    } catch (saveError) {
+      console.error(
+        "Could not save automatic shipment failure status for order %s: %s",
+        order.orderNumber,
+        saveError instanceof Error ? saveError.message : String(saveError)
+      );
+    }
+
+    return false;
+  }
+
+  applyShipmentToOrder(order, shipment);
+  await order.save();
+  return true;
 }
 
 async function resolveAuthoritativeItems(rawItems) {
@@ -254,19 +322,6 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       });
     }
 
-    // Prevent duplicate order creation on double-submit
-    const existingPaidOrder = await Order.findOne({
-      "payment.razorpayPaymentId": razorpay_payment_id,
-    });
-    if (existingPaidOrder) {
-      await ensurePaymentRecord(existingPaidOrder);
-      return res.status(200).json({
-        success: true,
-        message: "Order already confirmed",
-        data: existingPaidOrder,
-      });
-    }
-
     // Verify signature (compute server-side signature only if dummy simulation passes valid test flag)
     let signatureToVerify = razorpay_signature;
     let dummyUsed = false;
@@ -285,6 +340,29 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Payment verification failed. No order was placed.",
+      });
+    }
+
+    // Prevent duplicate order creation on double-submit after verifying this customer's payment.
+    const existingPaidOrder = await Order.findOne({
+      "payment.razorpayPaymentId": razorpay_payment_id,
+    });
+    if (existingPaidOrder) {
+      if (String(existingPaidOrder.customer) !== String(customer._id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Payment verification failed. No order was placed.",
+        });
+      }
+
+      await ensurePaymentRecord(existingPaidOrder);
+      const shipmentCreated = await createShipmentAfterPayment(existingPaidOrder);
+      return res.status(200).json({
+        success: true,
+        message: shipmentCreated
+          ? "Order already confirmed"
+          : "Order already confirmed. Shipment creation failed and can be retried from admin.",
+        data: existingPaidOrder,
       });
     }
 
@@ -311,7 +389,7 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
     const shippingFee = SHIPPING_CHARGE_INR;
     const total = Math.max(1, subtotal - discountAmount) + shippingFee;
 
-    // Create Paid Order (NOT shipped to Delhivery automatically — Admin handles shipping)
+    // Persist the paid order before attempting Delhivery shipment creation.
     const order = await Order.create({
       customer: customer._id,
       customerSnapshot: {
@@ -366,6 +444,7 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       },
     });
     await ensurePaymentRecord(order);
+    const shipmentCreated = await createShipmentAfterPayment(order);
 
     // Update customer metrics & coupon usage asynchronously cleanly
     const updates = [
@@ -397,7 +476,9 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: "Payment verified and order confirmed!",
+      message: shipmentCreated
+        ? "Payment verified, order confirmed, and shipment created!"
+        : "Payment verified and order confirmed. Shipment creation failed and can be retried from admin.",
       data: order,
     });
   } catch (error) {
@@ -611,26 +692,7 @@ export const shipOrderToDelhivery = async (req, res) => {
       order.totalWeightGrams = Number(weightGrams);
     }
 
-    const combinedHistory = [
-      ...(order.delhivery?.trackingHistory || []),
-      ...shipment.trackingHistory,
-    ];
-
-    order.delhivery = {
-      isShipped: true,
-      awb: shipment.awb,
-      courierName: shipment.courierName,
-      status: shipment.status,
-      location: shipment.location,
-      pickupLocation: shipment.pickupLocation,
-      expectedDelivery: shipment.expectedDelivery,
-      shippedAt: shipment.shippedAt,
-      lastTrackedAt: new Date(),
-      isDummyMode: shipment.isDummyMode,
-      trackingHistory: combinedHistory,
-      rawResponse: shipment.rawResponse,
-    };
-    order.orderStatus = "Shipped";
+    applyShipmentToOrder(order, shipment);
 
     await order.save();
 

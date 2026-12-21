@@ -38,7 +38,7 @@ import {
   useVerifyRazorpayPaymentMutation,
 } from '../../store/api/orderApi.js';
 
-const SHIPPING_CHARGE = 80;
+const SHIPPING_CHARGE = 0;
 
 const initialForm = {
   firstName: '',
@@ -1118,7 +1118,9 @@ export default function CheckoutFormSection() {
               )}
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">SHIPPING</span>
-                <span className="font-bold text-[#068F8F]">{formatINR(SHIPPING_CHARGE)}</span>
+                <span className="font-bold text-[#068F8F]">
+                  {SHIPPING_CHARGE === 0 ? 'FREE' : formatINR(SHIPPING_CHARGE)}
+                </span>
               </div>
               <div className="flex items-center justify-between text-[#112340]">
                 <span className="text-gray-500 font-bold uppercase tracking-wider">PARCEL WEIGHT</span>

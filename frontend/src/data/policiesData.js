@@ -35,8 +35,7 @@ export const policiesData = [
         number: '03',
         heading: 'Shipping Charges',
         paragraphs: [
-          'Shipping charges (if any) will be displayed at checkout before completing the purchase.',
-          'We may offer free shipping on selected products or promotional campaigns.',
+          'Standard shipping is currently free on all orders. Any exceptional shipping charges, if applicable, will be displayed at checkout before completing the purchase.',
         ],
       },
       {
