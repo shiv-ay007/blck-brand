@@ -12,6 +12,7 @@ import SeoHead from '../components/seo/SeoHead.jsx';
 import {
   DEFAULT_SEO,
   buildOrganizationSchema,
+  buildSiteNavigationSchema,
   buildWebSiteSchema,
 } from '../utils/seoConfig.js';
 
@@ -22,10 +23,14 @@ export default function Home() {
         title={DEFAULT_SEO.title}
         description={DEFAULT_SEO.description}
         canonicalPath="/"
-        schemas={[buildOrganizationSchema(), buildWebSiteSchema()]}
+        schemas={[
+          buildOrganizationSchema(),
+          buildWebSiteSchema(),
+          buildSiteNavigationSchema(),
+        ]}
       />
       <h1 className="sr-only">
-        BLCK Official — Premium &amp; Comfortable Streetwear Socks in India
+        BLCK™ — Premium &amp; Comfortable Streetwear Socks in India
       </h1>
       <HeroSection />
       <CollectionsSection />

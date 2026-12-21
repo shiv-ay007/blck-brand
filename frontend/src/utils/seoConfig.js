@@ -9,9 +9,9 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}/assets/hero-editorial.webp`;
 export const BRAND_LOGO_URL = `${SITE_URL}/assets/blck-monogram.png`;
 
 export const DEFAULT_SEO = {
-  title: 'BLCK Official | Premium & Comfortable Socks in India',
+  title: 'BLCK™ | Premium Socks & Streetwear Essentials',
   description:
-    'Shop premium and comfortable socks in India with BLCK. Discover stylish streetwear socks, everyday essentials and the exclusive Green Monster 310 collection. Shop online across India.',
+    'Discover premium crew socks, bamboo socks and exclusive limited-edition collections. Made for everyday expression.',
   robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
 };
 
@@ -35,7 +35,7 @@ export function buildOrganizationSchema() {
     '@type': 'Organization',
     '@id': `${SITE_URL}/#organization`,
     name: BRAND_NAME,
-    alternateName: ['BLCK Official', 'BLCK Socks'],
+    alternateName: ['BLCK Official', 'BLCK™', 'BLCK Socks'],
     legalName: LEGAL_ENTITY,
     url: `${SITE_URL}/`,
     logo: {
@@ -87,6 +87,29 @@ export function buildWebSiteSchema() {
       },
       'query-input': 'required name=search_term_string',
     },
+  };
+}
+
+export function buildSiteNavigationSchema() {
+  const navItems = [
+    { name: 'Shop All Socks', url: '/shop', description: 'Browse all premium BLCK socks, combo packs and limited drops.' },
+    { name: 'Crew Socks Collection', url: '/collections/crew-socks', description: 'Premium combed cotton crew socks engineered for daily comfort.' },
+    { name: 'Bamboo Collection', url: '/collections/bamboo', description: 'Ultra-soft, breathable organic bamboo socks made for everyday rotation.' },
+    { name: 'Contact Us', url: '/contact', description: 'Reach BLCK customer support via email or WhatsApp.' },
+  ];
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    '@id': `${SITE_URL}/#sitenavigation`,
+    name: 'BLCK Official Key Sections',
+    itemListElement: navItems.map((item, idx) => ({
+      '@type': 'SiteNavigationElement',
+      position: idx + 1,
+      name: item.name,
+      description: item.description,
+      url: buildCanonicalUrl(item.url),
+    })),
   };
 }
 
@@ -205,6 +228,94 @@ export function buildFaqSchema(faqs = []) {
 }
 
 export const SEO_LANDING_PAGES = {
+  'crew-socks': {
+    slug: 'crew-socks',
+    path: '/collections/crew-socks',
+    title: 'Premium Crew Socks | BLCK™',
+    description:
+      'Discover BLCK Premium Crew Socks in India. Breathable combed cotton, seamless toe closure, and streetwear jacquard designs crafted for everyday expression.',
+    eyebrow: 'CREW SOCKS COLLECTION / STREETWEAR ROTATION',
+    h1: 'Crew Socks Collection.',
+    subtitle:
+      'High-density jacquard knits, breathable combed cotton, and stay-up arch support tailored for everyday streetwear comfort across India.',
+    editorialHeading: 'Premium Crew Socks Engineered for Daily Rotation',
+    editorialParagraphs: [
+      'BLCK Crew Socks are built with combed cotton blends, breathable arch support, and seamless toe closures to handle long daily commutes and all-day sneaker wear comfortably.',
+      'From clean tonal everyday styles to expressive jacquard artwork, every pair is processed within 1–3 business days and shipped pan-India.',
+    ],
+    highlights: [
+      { label: 'Combed Cotton Blend', detail: 'Soft everyday comfort with breathable arch support' },
+      { label: 'Seamless Toe Closure', detail: 'Smooth toe construction engineered to minimize friction' },
+      { label: 'Pan-India Shipping', detail: 'Metro cities 3–5 business days, nationwide 5–8 business days' },
+    ],
+    internalLinks: [
+      { label: 'Shop All Socks', to: '/shop' },
+      { label: 'Bamboo Collection', to: '/collections/bamboo' },
+      { label: 'Contact Us', to: '/contact' },
+      { label: 'Comfortable Socks', to: '/collections/comfortable-socks' },
+    ],
+    faqs: [
+      {
+        question: 'What makes BLCK Crew Socks comfortable for daily wear?',
+        answer:
+          'BLCK Crew Socks feature a soft combed cotton blend, breathable arch support, and a seamless toe closure designed for steady, all-day comfort inside sneakers and everyday footwear.',
+      },
+      {
+        question: 'What size do BLCK Crew Socks come in?',
+        answer:
+          'Our crew socks are offered in versatile everyday sizing listed on each product page, including Free Size (UK 6–11) across our signature collections.',
+      },
+      {
+        question: 'Does BLCK deliver Crew Socks across India?',
+        answer:
+          'Yes. Orders are processed within 1–3 business days and delivered in an estimated 3–5 business days for Metro cities and 5–8 business days for other locations across India.',
+      },
+    ],
+  },
+  bamboo: {
+    slug: 'bamboo',
+    path: '/collections/bamboo',
+    title: 'Bamboo Socks Collection | BLCK™',
+    description:
+      'Shop BLCK Bamboo Socks Collection in India. Ultra-soft organic bamboo fiber socks designed for breathable all-day freshness and everyday expression.',
+    eyebrow: 'ORGANIC BAMBOO SERIES / BREATHABLE COMFORT',
+    h1: 'Bamboo Socks Collection.',
+    subtitle:
+      'Ultra-soft organic bamboo fiber socks engineered for breathable airflow, smooth feel, and clean everyday styling across India.',
+    editorialHeading: 'Why Choose BLCK Organic Bamboo Socks',
+    editorialParagraphs: [
+      'Crafted with organic bamboo fibers and seamless everyday finishing, the BLCK Bamboo Collection delivers lightweight softness and breathable comfort suited for Indian weather.',
+      'Available in single pairs and full collector bundles, every order ships nationwide across India and Delhi NCR.',
+    ],
+    highlights: [
+      { label: 'Organic Bamboo Fiber', detail: 'Naturally smooth texture built for all-day breathability' },
+      { label: 'Seamless Everyday Finish', detail: 'Arch support and clean crew silhouette' },
+      { label: 'Single Pairs & Bundles', detail: 'Shop individual colors or curated multi-pair packs' },
+    ],
+    internalLinks: [
+      { label: 'Shop All Socks', to: '/shop' },
+      { label: 'Crew Socks Collection', to: '/collections/crew-socks' },
+      { label: 'Contact Us', to: '/contact' },
+      { label: 'Shipping Policy', to: '/policies/shipping' },
+    ],
+    faqs: [
+      {
+        question: 'Why are bamboo socks ideal for everyday wear in India?',
+        answer:
+          'Organic bamboo fibers offer a soft, breathable feel that helps keep feet comfortable across warm climates and long daily schedules.',
+      },
+      {
+        question: 'Can I buy BLCK Bamboo Socks as a combo or bundle?',
+        answer:
+          'Yes, you can shop individual Bamboo pairs as well as 3-pair combos and full Bamboo Bundle Packs directly on blckofficial.com.',
+      },
+      {
+        question: 'How long does delivery take across India?',
+        answer:
+          'Orders dispatch within 1–3 business days after payment confirmation, arriving in approximately 3–5 business days in Metro cities and 5–8 business days in other regions.',
+      },
+    ],
+  },
   'socks-india': {
     slug: 'socks-india',
     path: '/collections/socks-india',

@@ -23,6 +23,8 @@ export default function MainRoute() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="/collections" element={<Collections />} />
+        <Route path="/collections/crew-socks" element={<SeoCollectionLanding pageKey="crew-socks" />} />
+        <Route path="/collections/bamboo" element={<SeoCollectionLanding pageKey="bamboo" />} />
         <Route path="/collections/socks-india" element={<SeoCollectionLanding pageKey="socks-india" />} />
         <Route path="/collections/socks-delhi" element={<SeoCollectionLanding pageKey="socks-delhi" />} />
         <Route path="/collections/comfortable-socks" element={<SeoCollectionLanding pageKey="comfortable-socks" />} />

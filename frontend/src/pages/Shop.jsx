@@ -7,14 +7,14 @@ export default function Shop() {
   return (
     <>
       <SeoHead
-        title="Shop Premium & Comfortable Streetwear Socks in India | BLCK"
-        description="Shop BLCK's full catalog of premium streetwear socks, everyday comfortable crew socks, 3-pair combos, bundle packs and Green Monster 310 online across India and Delhi."
+        title="Shop All Socks | BLCK™"
+        description="Shop all BLCK premium crew socks, bamboo socks, 3-pair combos and limited-edition collections online across India and Delhi."
         canonicalPath="/shop"
         ogImage="/assets/shop-hero-banner.jpg"
         schemas={[
           buildBreadcrumbSchema([
             { name: 'Home', url: '/' },
-            { name: 'Shop Socks', url: '/shop' },
+            { name: 'Shop All Socks', url: '/shop' },
           ]),
         ]}
       />

@@ -52,8 +52,8 @@ export default function Collections() {
   return (
     <div className="pt-24 md:pt-28 pb-24 bg-[#f7f7f4] min-h-screen text-[#111]">
       <SeoHead
-        title="BLCK Collections & Green Monster 310 Socks in India | BLCK Official"
-        description="Explore BLCK signature streetwear socks collections in India, featuring the Green Monster 310 capsule drop, Color Theory, Art of Socks, and Bamboo essentials."
+        title="Streetwear Socks Collections | BLCK™"
+        description="Explore BLCK signature streetwear socks collections in India, featuring Color Theory, Art of Socks, Crew Socks, and Bamboo essentials."
         canonicalPath="/collections"
         ogImage="/assets/editorial-crop.webp"
         schemas={[

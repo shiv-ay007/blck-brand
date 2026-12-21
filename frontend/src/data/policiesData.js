@@ -214,12 +214,12 @@ export const policiesData = [
         number: '01',
         heading: 'Business Information',
         details: [
-          { label: 'Brand / Entity', value: 'BLCK Official' },
-          { label: 'Brand Name', value: 'BLCK / BLCK Socks' },
+          { label: 'Brand / Entity', value: 'BLCK' },
+          { label: 'Brand Name', value: 'UNDERWHERE APPAREL' },
           { label: 'Website', value: 'https://www.blckofficial.com', href: 'https://www.blckofficial.com' },
           {
             label: 'Registered Address',
-            value: 'Plot No. 81, Third Floor, Near Deepan Hospital, Kapashera, New Delhi, Delhi – 110097, India',
+            value: 'NEW DELHI INDIA',
           },
           { label: 'Customer Support Email', value: 'Contact@blckofficial.com', href: 'mailto:Contact@blckofficial.com' },
           { label: 'WhatsApp Support', value: '+91 9899733351', href: 'https://wa.me/919899733351' },
@@ -353,7 +353,7 @@ export const policiesData = [
           { label: 'Grievance WhatsApp', value: '+91 9899733351', href: 'https://wa.me/919899733351' },
           {
             label: 'Address',
-            value: 'Plot No. 81, Third Floor, Near Deepan Hospital, Kapashera, New Delhi, Delhi – 110097, India',
+            value: 'New Delhi India',
           },
         ],
       },
