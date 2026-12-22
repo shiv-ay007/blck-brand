@@ -3,6 +3,7 @@ import { X, Sparkles, Search, Check, Loader2, IndianRupee } from 'lucide-react';
 import { useGetCategoriesQuery } from '../store/api/categoryApi.js';
 import { useGetProductsQuery } from '../store/api/productApi.js';
 import toast from 'react-hot-toast';
+import ShippingBoxFields from './ShippingBoxFields.jsx';
 
 export default function ComboModal({
   isOpen,
@@ -21,6 +22,10 @@ export default function ComboModal({
   const [description, setDescription] = useState('');
   const [salePrice, setSalePrice] = useState('');
   const [comparePrice, setComparePrice] = useState('');
+  const [lengthCm, setLengthCm] = useState('25');
+  const [widthCm, setWidthCm] = useState('15');
+  const [heightCm, setHeightCm] = useState('10');
+  const [weightGrams, setWeightGrams] = useState(exactProducts ? '200' : '500');
   const [productSearch, setProductSearch] = useState('');
   const [formError, setFormError] = useState('');
 
@@ -45,6 +50,10 @@ export default function ComboModal({
       setDescription(combo.description || '');
       setSalePrice(combo.salePrice !== undefined ? String(combo.salePrice) : '');
       setComparePrice(combo.comparePrice ? String(combo.comparePrice) : '');
+      setLengthCm(String(combo.shippingDimensions?.lengthCm ?? 25));
+      setWidthCm(String(combo.shippingDimensions?.widthCm ?? 15));
+      setHeightCm(String(combo.shippingDimensions?.heightCm ?? 10));
+      setWeightGrams(String(combo.weightGrams ?? (exactProducts ? 200 : 500)));
     } else {
       setName('');
       setSelectedProducts([]);
@@ -52,6 +61,10 @@ export default function ComboModal({
       setDescription('');
       setSalePrice('');
       setComparePrice('');
+      setLengthCm('25');
+      setWidthCm('15');
+      setHeightCm('10');
+      setWeightGrams(exactProducts ? '200' : '500');
     }
     setCategoryFilterId('');
     setProductSearch('');
@@ -131,6 +144,12 @@ export default function ComboModal({
       description: description.trim(),
       salePrice: Number(salePrice),
       comparePrice: Number(comparePrice) || 0,
+      weightGrams: Number(weightGrams) || (exactProducts ? 200 : 500),
+      shippingDimensions: {
+        lengthCm: Number(lengthCm) || 25,
+        widthCm: Number(widthCm) || 15,
+        heightCm: Number(heightCm) || 10,
+      },
     });
   };
 
@@ -373,6 +392,20 @@ export default function ComboModal({
           </div>
 
           {formError && <p className="text-xs text-rose-500 font-mono">{formError}</p>}
+
+          {/* Delhivery Box Dimensions & Weight */}
+          <ShippingBoxFields
+            lengthCm={lengthCm}
+            widthCm={widthCm}
+            heightCm={heightCm}
+            weightGrams={weightGrams}
+            onChange={(field, value) => {
+              if (field === 'lengthCm') setLengthCm(value);
+              else if (field === 'widthCm') setWidthCm(value);
+              else if (field === 'heightCm') setHeightCm(value);
+              else if (field === 'weightGrams') setWeightGrams(value);
+            }}
+          />
 
           {/* Actions */}
           <div className="pt-4 border-t border-[#deded8] flex items-center justify-end gap-3">

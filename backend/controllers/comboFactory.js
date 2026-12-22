@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Product from "../models/product.model.js";
+import { parseShippingSpecs } from "../utils/shippingBox.js";
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -50,6 +51,8 @@ export const createComboController = (
   Model,
   { label = "Combo", exactCount = null, minCount = 2 }
 ) => {
+  const defaultWeight = label.toLowerCase().includes("bundle") ? 500 : 200;
+
   const create = async (req, res) => {
     try {
       const {
@@ -75,6 +78,11 @@ export const createComboController = (
         return res.status(400).json({ success: false, message: "Valid sale price is required" });
       }
 
+      const { shippingDimensions, weightGrams } = parseShippingSpecs(
+        req.body,
+        defaultWeight
+      );
+
       const doc = await Model.create({
         name: name.trim(),
         subtitle: subtitle?.trim() || "",
@@ -82,6 +90,8 @@ export const createComboController = (
         products,
         salePrice: Number(salePrice),
         comparePrice: Number(comparePrice) || 0,
+        weightGrams,
+        shippingDimensions,
         isActive: parseBool(isActive, true),
       });
 
@@ -224,6 +234,22 @@ export const createComboController = (
 
       if (isActive !== undefined) {
         doc.isActive = parseBool(isActive, doc.isActive);
+      }
+
+      if (
+        req.body.weightGrams !== undefined ||
+        req.body.lengthCm !== undefined ||
+        req.body.widthCm !== undefined ||
+        req.body.heightCm !== undefined ||
+        req.body.shippingDimensions !== undefined
+      ) {
+        const { shippingDimensions, weightGrams } = parseShippingSpecs(
+          req.body,
+          doc.weightGrams || defaultWeight,
+          doc.shippingDimensions || undefined
+        );
+        doc.shippingDimensions = shippingDimensions;
+        doc.weightGrams = weightGrams;
       }
 
       await doc.save();

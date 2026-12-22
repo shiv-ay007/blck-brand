@@ -62,6 +62,18 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
 
+    weightGrams: {
+      type: Number,
+      default: 100,
+      min: [10, "Weight cannot be less than 10g"],
+    },
+
+    shippingDimensions: {
+      lengthCm: { type: Number, default: 25, min: 1 },
+      widthCm: { type: Number, default: 15, min: 1 },
+      heightCm: { type: Number, default: 10, min: 1 },
+    },
+
     image: {
       url: { type: String, default: "" },
       publicId: { type: String, default: "" },

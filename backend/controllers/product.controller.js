@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Product from "../models/product.model.js";
 import Category from "../models/category.model.js";
 import { uploadFile } from "../services/storage.service.js";
+import { DEFAULT_WEIGHT_BY_TYPE, parseShippingSpecs } from "../utils/shippingBox.js";
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -120,6 +121,10 @@ export const createProduct = async (req, res) => {
     const parsedSizes =
       typeof sizes === "string" ? JSON.parse(sizes) : sizes || ["One Size"];
     const parsedFabricDetails = parseStringArray(fabricDetails, []);
+    const { shippingDimensions, weightGrams } = parseShippingSpecs(
+      req.body,
+      DEFAULT_WEIGHT_BY_TYPE.product
+    );
 
     const product = await Product.create({
       name: name.trim(),
@@ -132,6 +137,8 @@ export const createProduct = async (req, res) => {
       sizes: parsedSizes,
       fitFabricTitle: fitFabricTitle?.trim() || "FIT & FABRIC COMBED COTTON",
       fabricDetails: parsedFabricDetails,
+      weightGrams,
+      shippingDimensions,
       image: imageData,
       images: galleryImages,
       isActive: parseBool(isActive, true),
@@ -309,6 +316,21 @@ export const updateProduct = async (req, res) => {
     }
     if (fabricDetails !== undefined) {
       product.fabricDetails = parseStringArray(fabricDetails, []);
+    }
+    if (
+      req.body.weightGrams !== undefined ||
+      req.body.lengthCm !== undefined ||
+      req.body.widthCm !== undefined ||
+      req.body.heightCm !== undefined ||
+      req.body.shippingDimensions !== undefined
+    ) {
+      const { shippingDimensions, weightGrams } = parseShippingSpecs(
+        req.body,
+        product.weightGrams || DEFAULT_WEIGHT_BY_TYPE.product,
+        product.shippingDimensions || undefined
+      );
+      product.shippingDimensions = shippingDimensions;
+      product.weightGrams = weightGrams;
     }
 
     // Handle new main image

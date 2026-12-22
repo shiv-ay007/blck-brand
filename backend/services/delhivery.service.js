@@ -1,3 +1,5 @@
+import { DEFAULT_SHIPPING_BOX, normalizeBoxDimensions } from "../utils/shippingBox.js";
+
 const DEFAULT_BASE_URL = "https://staging-express.delhivery.com";
 const DEFAULT_PICKUP_LOCATION = "BLCK Warehouse";
 
@@ -92,10 +94,15 @@ export async function createDelhiveryShipment({
   order,
   pickupLocationOverride,
   weightGramsOverride,
+  dimensionsOverride,
 }) {
   const { token, baseUrl, pickupLocation, isDummyMode } = getDelhiveryConfig();
   const chosenPickup = pickupLocationOverride?.trim() || pickupLocation;
   const chosenWeight = Math.max(100, Number(weightGramsOverride) || order.totalWeightGrams || 100);
+  const chosenDims = normalizeBoxDimensions(
+    dimensionsOverride || order.shippingDimensions,
+    DEFAULT_SHIPPING_BOX
+  );
 
   if (isDummyMode) {
     const awb = `DLV${Date.now().toString().slice(-8)}${Math.floor(100 + Math.random() * 899)}`;
@@ -107,13 +114,15 @@ export async function createDelhiveryShipment({
       status: "Manifested",
       location: `${chosenPickup} (New Delhi)`,
       pickupLocation: chosenPickup,
+      weightGrams: chosenWeight,
+      dimensions: chosenDims,
       expectedDelivery: addDaysFormatted(4),
       shippedAt: now,
       trackingHistory: [
         {
           status: "Manifested",
           location: `${chosenPickup}, Delhi NCR`,
-          remarks: `Prepaid order ${order.orderNumber} manifested via Delhivery (${chosenWeight}g)`,
+          remarks: `Prepaid order ${order.orderNumber} manifested via Delhivery (${chosenWeight}g · ${chosenDims.lengthCm}x${chosenDims.widthCm}x${chosenDims.heightCm} cm)`,
           timestamp: now,
         },
       ],
@@ -122,6 +131,7 @@ export async function createDelhiveryShipment({
         dummy: true,
         waybill: awb,
         weightGrams: chosenWeight,
+        dimensions: chosenDims,
       },
     };
   }
@@ -152,9 +162,9 @@ export async function createDelhiveryShipment({
     seller_name: "BLCK",
     seller_inv: order.orderNumber,
     quantity: String(totalQty),
-    shipment_length: "25",
-    shipment_width: "15",
-    shipment_height: "10",
+    shipment_length: String(chosenDims.lengthCm),
+    shipment_width: String(chosenDims.widthCm),
+    shipment_height: String(chosenDims.heightCm),
     weight: String(chosenWeight),
     shipping_mode: "Surface",
     address_type: order.shippingAddress.label === "Work" ? "office" : "home",
@@ -221,6 +231,8 @@ export async function createDelhiveryShipment({
     status: "Manifested",
     location: chosenPickup,
     pickupLocation: chosenPickup,
+    weightGrams: chosenWeight,
+    dimensions: chosenDims,
     expectedDelivery: addDaysFormatted(4),
     shippedAt: now,
     trackingHistory: [

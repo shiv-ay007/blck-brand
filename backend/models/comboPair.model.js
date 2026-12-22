@@ -46,6 +46,18 @@ const comboPairSchema = new mongoose.Schema(
       min: [0, "Compare price cannot be negative"],
     },
 
+    weightGrams: {
+      type: Number,
+      default: 200,
+      min: [10, "Weight cannot be less than 10g"],
+    },
+
+    shippingDimensions: {
+      lengthCm: { type: Number, default: 25, min: 1 },
+      widthCm: { type: Number, default: 15, min: 1 },
+      heightCm: { type: Number, default: 10, min: 1 },
+    },
+
     isActive: {
       type: Boolean,
       required: true,

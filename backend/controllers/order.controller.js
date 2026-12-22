@@ -17,17 +17,16 @@ import {
   trackDelhiveryShipment,
 } from "../services/delhivery.service.js";
 import { ensurePaymentRecord } from "../services/payment-record.service.js";
+import {
+  DEFAULT_SHIPPING_BOX,
+  DEFAULT_WEIGHT_BY_TYPE,
+  computeOrderPackaging,
+  normalizeBoxDimensions,
+} from "../utils/shippingBox.js";
 
 const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const SHIPPING_CHARGE_INR = 0;
-
-// Weight policy: Individual product = 100g, 3-Pair Combo = 200g, Bundle Combo = 500g
-const WEIGHT_BY_TYPE = {
-  product: 100,
-  comboPair: 200,
-  bundleCombo: 500,
-};
 
 function mergeTrackingHistory(current = [], incoming = []) {
   const history = [...current];
@@ -72,6 +71,8 @@ function applyShipmentToOrder(order, shipment) {
     status: shipment.status,
     location: shipment.location,
     pickupLocation: shipment.pickupLocation,
+    weightGrams: shipment.weightGrams || order.totalWeightGrams || 100,
+    dimensions: shipment.dimensions || order.shippingDimensions || { ...DEFAULT_SHIPPING_BOX },
     expectedDelivery: shipment.expectedDelivery,
     shippedAt: shipment.shippedAt,
     lastTrackedAt: new Date(),
@@ -139,7 +140,6 @@ async function resolveAuthoritativeItems(rawItems) {
 
   const resolvedItems = [];
   let subtotal = 0;
-  let totalWeightGrams = 0;
 
   for (const row of rawItems) {
     const rawId = String(row?.id || row?.itemId || "").trim();
@@ -198,12 +198,18 @@ async function resolveAuthoritativeItems(rawItems) {
       }
     }
 
-    const weightPerUnit = WEIGHT_BY_TYPE[itemType] || 100;
+    const weightPerUnit =
+      Number(itemDoc?.weightGrams) > 0
+        ? Number(itemDoc.weightGrams)
+        : DEFAULT_WEIGHT_BY_TYPE[itemType] || 100;
+    const itemBox = normalizeBoxDimensions(
+      itemDoc?.shippingDimensions,
+      DEFAULT_SHIPPING_BOX
+    );
     const itemWeightGrams = weightPerUnit * qty;
     const lineTotal = unitPrice * qty;
 
     subtotal += lineTotal;
-    totalWeightGrams += itemWeightGrams;
 
     resolvedItems.push({
       itemId: rawId,
@@ -215,6 +221,7 @@ async function resolveAuthoritativeItems(rawItems) {
       unitPrice,
       lineTotal,
       weightGrams: itemWeightGrams,
+      shippingDimensions: itemBox,
     });
   }
 
@@ -222,10 +229,13 @@ async function resolveAuthoritativeItems(rawItems) {
     throw new Error("No valid items in order");
   }
 
+  const { totalWeightGrams, shippingDimensions } = computeOrderPackaging(resolvedItems);
+
   return {
     items: resolvedItems,
     subtotal,
-    totalWeightGrams: Math.max(100, totalWeightGrams),
+    totalWeightGrams,
+    shippingDimensions,
   };
 }
 
@@ -244,7 +254,8 @@ export const createCheckoutSession = async (req, res) => {
       });
     }
 
-    const { items, subtotal, totalWeightGrams } = await resolveAuthoritativeItems(rawItems);
+    const { items, subtotal, totalWeightGrams, shippingDimensions } =
+      await resolveAuthoritativeItems(rawItems);
 
     let discountAmount = 0;
     let appliedCode = null;
@@ -374,7 +385,8 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       });
     }
 
-    const { items, subtotal, totalWeightGrams } = await resolveAuthoritativeItems(rawItems);
+    const { items, subtotal, totalWeightGrams, shippingDimensions } =
+      await resolveAuthoritativeItems(rawItems);
 
     let discountAmount = 0;
     let appliedCode = null;
@@ -410,6 +422,7 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       },
       items,
       totalWeightGrams,
+      shippingDimensions,
       pricing: {
         subtotal,
         discountCode: appliedCode,
@@ -680,16 +693,47 @@ export const shipOrderToDelhivery = async (req, res) => {
       });
     }
 
-    const { pickupLocation, weightGrams } = req.body || {};
+    const {
+      pickupLocation,
+      weightGrams,
+      lengthCm,
+      widthCm,
+      heightCm,
+      shippingDimensions,
+    } = req.body || {};
+
+    const hasCustomDims =
+      lengthCm !== undefined ||
+      widthCm !== undefined ||
+      heightCm !== undefined ||
+      shippingDimensions !== undefined;
+
+    const dimensionsOverride = hasCustomDims
+      ? normalizeBoxDimensions(
+          {
+            ...(shippingDimensions && typeof shippingDimensions === "object"
+              ? shippingDimensions
+              : {}),
+            ...(lengthCm !== undefined ? { lengthCm } : {}),
+            ...(widthCm !== undefined ? { widthCm } : {}),
+            ...(heightCm !== undefined ? { heightCm } : {}),
+          },
+          order.shippingDimensions || DEFAULT_SHIPPING_BOX
+        )
+      : undefined;
 
     const shipment = await createDelhiveryShipment({
       order,
       pickupLocationOverride: pickupLocation,
       weightGramsOverride: weightGrams,
+      dimensionsOverride,
     });
 
     if (weightGrams && Number(weightGrams) >= 100) {
       order.totalWeightGrams = Number(weightGrams);
+    }
+    if (shipment.dimensions) {
+      order.shippingDimensions = shipment.dimensions;
     }
 
     applyShipmentToOrder(order, shipment);

@@ -45,6 +45,11 @@ const orderItemSchema = new mongoose.Schema(
       required: true,
       min: 1,
     },
+    shippingDimensions: {
+      lengthCm: { type: Number, default: 25, min: 1 },
+      widthCm: { type: Number, default: 15, min: 1 },
+      heightCm: { type: Number, default: 10, min: 1 },
+    },
   },
   { _id: false }
 );
@@ -111,6 +116,11 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 100,
+    },
+    shippingDimensions: {
+      lengthCm: { type: Number, default: 25, min: 1 },
+      widthCm: { type: Number, default: 15, min: 1 },
+      heightCm: { type: Number, default: 10, min: 1 },
     },
     pricing: {
       subtotal: { type: Number, required: true, min: 0 },
@@ -182,6 +192,12 @@ const orderSchema = new mongoose.Schema(
       status: { type: String, default: "Pending Dispatch" },
       location: { type: String, default: "" },
       pickupLocation: { type: String, default: "" },
+      weightGrams: { type: Number, default: 100 },
+      dimensions: {
+        lengthCm: { type: Number, default: 25 },
+        widthCm: { type: Number, default: 15 },
+        heightCm: { type: Number, default: 10 },
+      },
       expectedDelivery: { type: String, default: "" },
       shippedAt: { type: Date, default: null },
       lastTrackedAt: { type: Date, default: null },

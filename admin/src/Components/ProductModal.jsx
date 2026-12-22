@@ -9,6 +9,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useGetCategoriesQuery } from '../store/api/categoryApi.js';
+import ShippingBoxFields from './ShippingBoxFields.jsx';
 
 export default function ProductModal({ isOpen, onClose, onSave, product, isSaving }) {
   const fileInputRef = useRef(null);
@@ -40,6 +41,10 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
     sizes: ['One Size'],
     fitFabricTitle: 'FIT & FABRIC COMBED COTTON',
     fabricDetails: [],
+    lengthCm: 25,
+    widthCm: 15,
+    heightCm: 10,
+    weightGrams: 100,
     isActive: true,
   });
 
@@ -63,6 +68,10 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         sizes: Array.isArray(product.sizes) ? product.sizes : ['One Size'],
         fitFabricTitle: product.fitFabricTitle || 'FIT & FABRIC COMBED COTTON',
         fabricDetails: Array.isArray(product.fabricDetails) ? product.fabricDetails : [],
+        lengthCm: product.shippingDimensions?.lengthCm ?? 25,
+        widthCm: product.shippingDimensions?.widthCm ?? 15,
+        heightCm: product.shippingDimensions?.heightCm ?? 10,
+        weightGrams: product.weightGrams ?? 100,
         isActive: product.isActive ?? true,
       });
       // Existing image
@@ -99,6 +108,10 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
         sizes: ['One Size'],
         fitFabricTitle: 'FIT & FABRIC COMBED COTTON',
         fabricDetails: [],
+        lengthCm: 25,
+        widthCm: 15,
+        heightCm: 10,
+        weightGrams: 100,
         isActive: true,
       });
       setMainImageFile(null);
@@ -224,6 +237,10 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
       formData.fitFabricTitle.trim() || 'FIT & FABRIC COMBED COTTON'
     );
     fd.append('fabricDetails', JSON.stringify(finalFabricDetails));
+    fd.append('lengthCm', String(formData.lengthCm || 25));
+    fd.append('widthCm', String(formData.widthCm || 15));
+    fd.append('heightCm', String(formData.heightCm || 10));
+    fd.append('weightGrams', String(formData.weightGrams || 100));
     fd.append('isActive', String(formData.isActive));
 
     // Main image
@@ -480,6 +497,17 @@ export default function ProductModal({ isOpen, onClose, onSave, product, isSavin
               )}
             </div>
           </div>
+
+          {/* Delhivery Box Dimensions & Weight */}
+          <ShippingBoxFields
+            lengthCm={formData.lengthCm}
+            widthCm={formData.widthCm}
+            heightCm={formData.heightCm}
+            weightGrams={formData.weightGrams}
+            onChange={(field, value) =>
+              setFormData((prev) => ({ ...prev, [field]: value }))
+            }
+          />
 
           {/* Main Product Image */}
           <div className="p-4 bg-[#fbfbfa] border border-[#deded8] rounded-2xl space-y-3">

@@ -10,8 +10,8 @@ const seedAdmin = async () => {
 
     await Admin.create({
       name: "Super Admin",
-      email: "admin@gmail.com",
-      password: "123456",
+      email: "blck@gmail.com",
+      password: "blck@123",
       role: "Super Admin",
     });
 

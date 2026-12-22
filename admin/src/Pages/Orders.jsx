@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import StatusBadge from '../Components/StatusBadge.jsx';
+import ShippingBoxFields from '../Components/ShippingBoxFields.jsx';
 import {
   useGetAdminOrdersQuery,
   useShipOrderToDelhiveryMutation,
@@ -71,6 +72,9 @@ export default function Orders() {
   const [shipModalOrder, setShipModalOrder] = useState(null);
   const [pickupLocation, setPickupLocation] = useState('');
   const [parcelWeight, setParcelWeight] = useState('100');
+  const [boxLength, setBoxLength] = useState('25');
+  const [boxWidth, setBoxWidth] = useState('15');
+  const [boxHeight, setBoxHeight] = useState('10');
   const [copiedAwb, setCopiedAwb] = useState('');
   const [trackingOrderId, setTrackingOrderId] = useState(null);
 
@@ -118,9 +122,13 @@ export default function Orders() {
   };
 
   const openShipModal = (order) => {
+    const dims = order.delhivery?.dimensions || order.shippingDimensions || {};
     setShipModalOrder(order);
     setPickupLocation(order.delhivery?.pickupLocation || envPickupLocation);
     setParcelWeight(String(order.totalWeightGrams || 100));
+    setBoxLength(String(dims.lengthCm ?? 25));
+    setBoxWidth(String(dims.widthCm ?? 15));
+    setBoxHeight(String(dims.heightCm ?? 10));
   };
 
   const handleDispatchSubmit = async (e) => {
@@ -134,6 +142,9 @@ export default function Orders() {
         id: shipModalOrder._id,
         ...(trimmedPickup ? { pickupLocation: trimmedPickup } : {}),
         weightGrams: numericWeight,
+        lengthCm: Math.max(1, Number(boxLength) || 25),
+        widthCm: Math.max(1, Number(boxWidth) || 15),
+        heightCm: Math.max(1, Number(boxHeight) || 10),
       }).unwrap();
 
       toast.success(
@@ -544,23 +555,19 @@ export default function Orders() {
                 </p>
               </div>
 
-              <div>
-                <label className="block text-xs font-mono font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
-                  Parcel Weight (grams)
-                </label>
-                <input
-                  type="number"
-                  min="100"
-                  step="50"
-                  required
-                  value={parcelWeight}
-                  onChange={(e) => setParcelWeight(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm font-mono font-bold text-black focus:outline-none focus:border-black"
-                />
-                <p className="text-[11px] text-neutral-500 mt-1">
-                  Calculated weight: {shipModalOrder.totalWeightGrams || 100}g (Product 100g · 3-Pair Combo 200g · Bundle 500g)
-                </p>
-              </div>
+              <ShippingBoxFields
+                lengthCm={boxLength}
+                widthCm={boxWidth}
+                heightCm={boxHeight}
+                weightGrams={parcelWeight}
+                minWeight={100}
+                onChange={(field, value) => {
+                  if (field === 'lengthCm') setBoxLength(value);
+                  else if (field === 'widthCm') setBoxWidth(value);
+                  else if (field === 'heightCm') setBoxHeight(value);
+                  else if (field === 'weightGrams') setParcelWeight(value);
+                }}
+              />
 
               <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button
@@ -598,7 +605,19 @@ export default function Orders() {
                 </div>
                 <p className="text-xs text-neutral-500 font-mono mt-1">
                   Placed: {formatDateTime(activeSelectedOrder.createdAt)} · Parcel Weight:{' '}
-                  {activeSelectedOrder.totalWeightGrams || 100}g
+                  {activeSelectedOrder.totalWeightGrams || 100}g · Box:{' '}
+                  {(activeSelectedOrder.delhivery?.dimensions?.lengthCm ??
+                    activeSelectedOrder.shippingDimensions?.lengthCm ??
+                    25)}{' '}
+                  ×{' '}
+                  {(activeSelectedOrder.delhivery?.dimensions?.widthCm ??
+                    activeSelectedOrder.shippingDimensions?.widthCm ??
+                    15)}{' '}
+                  ×{' '}
+                  {(activeSelectedOrder.delhivery?.dimensions?.heightCm ??
+                    activeSelectedOrder.shippingDimensions?.heightCm ??
+                    10)}{' '}
+                  cm
                 </p>
               </div>
               <button

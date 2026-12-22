@@ -214,12 +214,12 @@ export const policiesData = [
         number: '01',
         heading: 'Business Information',
         details: [
-          { label: 'Brand / Entity', value: 'BLCK' },
-          { label: 'Brand Name', value: 'UNDERWHERE APPAREL' },
+          { label: 'Brand / Entity', value: 'UNDERWHERE APPAREL PVT LTD' },
+          { label: 'Brand Name', value: 'BLCK' },
           { label: 'Website', value: 'https://www.blckofficial.com', href: 'https://www.blckofficial.com' },
           {
             label: 'Registered Address',
-            value: 'NEW DELHI INDIA',
+            value: 'NEW DELHI,INDIA',
           },
           { label: 'Customer Support Email', value: 'Contact@blckofficial.com', href: 'mailto:Contact@blckofficial.com' },
           { label: 'WhatsApp Support', value: '+91 9899733351', href: 'https://wa.me/919899733351' },
