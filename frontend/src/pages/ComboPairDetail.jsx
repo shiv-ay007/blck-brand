@@ -18,6 +18,7 @@ import { useWishlist } from '../context/WishlistContext.jsx';
 import PincodeChecker from '../components/product/PincodeChecker.jsx';
 import SeoHead from '../components/seo/SeoHead.jsx';
 import { buildBreadcrumbSchema, buildProductSchema } from '../utils/seoConfig.js';
+import { trackViewContent } from '../utils/metaPixel.js';
 
 export default function ComboPairDetail() {
   const { id } = useParams();
@@ -34,6 +35,16 @@ export default function ComboPairDetail() {
     setActiveIndex(0);
     setQty(1);
   }, [id]);
+
+  useEffect(() => {
+    if (!combo?._id) return;
+    trackViewContent({
+      id: combo._id,
+      name: combo.name,
+      price: Number(combo.salePrice ?? 0),
+      category: '3-Pair Socks Combo',
+    });
+  }, [combo?._id]);
 
   if (isLoading) {
     return (

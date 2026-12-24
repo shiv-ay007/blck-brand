@@ -22,6 +22,7 @@ import { formatINR } from '../../utils/currency.js';
 import { isValidIndianPincode, lookupIndianPincode } from '../../utils/pincodeLookup.js';
 import { loadRazorpayScript } from '../../utils/razorpayLoader.js';
 import { showSweetToast } from '../../utils/sweetToast.jsx';
+import { trackInitiateCheckout, trackPurchase } from '../../utils/metaPixel.js';
 import {
   selectCurrentUser,
   selectIsUserAuthenticated,
@@ -357,6 +358,11 @@ export default function CheckoutFormSection() {
     };
 
     sessionStorage.setItem('blck_demo_last_order', JSON.stringify(orderSummary));
+    trackPurchase({
+      orderId: savedOrder.orderNumber,
+      items: savedOrder.items || verifyPayload?.items || [],
+      total: savedOrder.pricing?.total ?? payableTotal,
+    });
     clearCart();
     setDummyRzpSession(null);
     navigate('/order-confirmed', { replace: true });
@@ -425,6 +431,12 @@ export default function CheckoutFormSection() {
       }).unwrap();
 
       const session = sessionRes.data;
+
+      trackInitiateCheckout({
+        items: itemsPayload,
+        total: session.pricing?.total ?? payableTotal,
+        numItems: itemCount,
+      });
 
       if (session.isDummyMode) {
         setDummyRzpSession({

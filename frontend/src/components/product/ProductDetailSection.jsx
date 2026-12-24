@@ -19,6 +19,7 @@ import ProductCard from '../common/ProductCard.jsx';
 import PincodeChecker from './PincodeChecker.jsx';
 import SeoHead from '../seo/SeoHead.jsx';
 import { buildBreadcrumbSchema, buildProductSchema } from '../../utils/seoConfig.js';
+import { trackViewContent } from '../../utils/metaPixel.js';
 
 export default function ProductDetailSection() {
   // const { slug } = useParams();
@@ -52,6 +53,16 @@ export default function ProductDetailSection() {
   useEffect(() => {
     setSelectedSize(availableSizes[0] || '');
   }, [id, availableSizesKey, availableSizes]);
+
+  useEffect(() => {
+    if (!product?.id) return;
+    trackViewContent({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      category: product.category || 'Streetwear Socks',
+    });
+  }, [product?.id]);
 
   if (isLoading) {
     return (

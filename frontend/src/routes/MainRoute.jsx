@@ -1,4 +1,6 @@
-import { Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { trackPageView } from '../utils/metaPixel.js';
 import Layout from '../components/layout/Layout.jsx';
 import Home from '../pages/Home.jsx';
 import Collections from '../pages/Collections.jsx';
@@ -17,9 +19,26 @@ import Profile from '../pages/Profile.jsx';
 import NotFound from '../pages/NotFound.jsx';
 import SeoCollectionLanding from '../pages/SeoCollectionLanding.jsx';
 
+function MetaPixelRouteTracker() {
+  const { pathname, search } = useLocation();
+  const hasMounted = useRef(false);
+
+  useEffect(() => {
+    if (!hasMounted.current) {
+      hasMounted.current = true;
+      return;
+    }
+    trackPageView();
+  }, [pathname, search]);
+
+  return null;
+}
+
 export default function MainRoute() {
   return (
-    <Routes>
+    <>
+      <MetaPixelRouteTracker />
+      <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="/collections" element={<Collections />} />
@@ -46,5 +65,6 @@ export default function MainRoute() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </>
   );
 }

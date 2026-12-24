@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { products } from '../data/products.js';
 import { formatINR } from '../utils/currency.js';
 import { showSweetToast } from '../utils/sweetToast.jsx';
+import { trackAddToCart } from '../utils/metaPixel.js';
 
 const STORAGE_KEY = 'blck_frontend_demo_cart_v1';
 const COUPON_STORAGE_KEY = 'blck_applied_coupon_v1';
@@ -108,6 +109,14 @@ export function CartProvider({ children }) {
       title: matchedProduct.name,
       subtitle: `Size: ${size} · Qty: ${quantity} · ${formatINR(unitPrice * quantity)}`,
       variant: 'cart',
+    });
+
+    trackAddToCart({
+      id,
+      name: matchedProduct.name,
+      price: unitPrice,
+      qty: quantity,
+      category: matchedProduct.category?.name || matchedProduct.category || 'Socks',
     });
   };
 

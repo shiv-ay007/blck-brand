@@ -18,6 +18,7 @@ import { useWishlist } from '../context/WishlistContext.jsx';
 import PincodeChecker from '../components/product/PincodeChecker.jsx';
 import SeoHead from '../components/seo/SeoHead.jsx';
 import { buildBreadcrumbSchema, buildProductSchema } from '../utils/seoConfig.js';
+import { trackViewContent } from '../utils/metaPixel.js';
 
 export default function BundleComboDetail() {
   const { id } = useParams();
@@ -34,6 +35,16 @@ export default function BundleComboDetail() {
     setActiveIndex(0);
     setQty(1);
   }, [id]);
+
+  useEffect(() => {
+    if (!bundle?._id) return;
+    trackViewContent({
+      id: bundle._id,
+      name: bundle.name,
+      price: Number(bundle.salePrice ?? 0),
+      category: 'Socks Bundle Pack',
+    });
+  }, [bundle?._id]);
 
   if (isLoading) {
     return (
