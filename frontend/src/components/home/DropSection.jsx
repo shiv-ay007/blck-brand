@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Bookmark, Check, Layers, Loader2, ShoppingCart, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Check, Layers, Loader2, ShoppingCart, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useCart } from '../../context/CartContext.jsx';
 import { useWishlist } from '../../context/WishlistContext.jsx';
 // import { trioCombos, bundleCombos } from '../../data/products.js';
@@ -10,6 +10,8 @@ import {
 } from '../../store/api/catalogApi.js';
 import { normalizeProduct } from '../../utils/normalizeProduct.js';
 import { formatINR } from '../../utils/currency.js';
+import { resolveComboCategoryInfo } from '../../utils/comboCustomPicker.js';
+import ComboCustomBuilderModal from './ComboCustomBuilderModal.jsx';
 
 // export { trioCombos, bundleCombos };
 
@@ -28,6 +30,12 @@ function normalizeComboItem(raw, isBundle = false) {
   const savings = Math.max(0, compareAt - price);
   const pairCount = socks.length;
 
+  const detailPath = isBundle ? `/bundle-combo/${raw._id}` : `/combo-pair/${raw._id}`;
+  const { categoryId, categoryName } = resolveComboCategoryInfo(
+    { detailPath, collectionName: socks[0]?.category || '' },
+    raw
+  );
+
   return {
     id: raw._id,
     _id: raw._id,
@@ -42,29 +50,48 @@ function normalizeComboItem(raw, isBundle = false) {
     packLabel: `${pairCount}-Pack Combo`,
     boxLabel: `${pairCount} In Box`,
     setSubtitle: raw.subtitle || `${pairCount}-Pair Set`,
-    collectionName: socks[0]?.category || (isBundle ? 'Collector Bundle' : 'Signature Trio'),
-    detailPath: isBundle ? `/bundle-combo/${raw._id}` : `/combo-pair/${raw._id}`,
+    collectionName: categoryName || socks[0]?.category || (isBundle ? 'Collector Bundle' : 'Signature Trio'),
+    categoryId,
+    categoryName: categoryName || socks[0]?.category || '',
+    allowCustomSelection: isBundle ? false : raw.allowCustomSelection !== false,
+    detailPath,
     gridColsClass: pairCount <= 4 ? 'grid-cols-2' : pairCount <= 6 ? 'grid-cols-3' : 'grid-cols-4',
     image: socks[0]?.image || '/assets/blck-monogram.png',
   };
 }
 
-function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onToggleBookmark }) {
+function ComboCard({
+  combo,
+  isBundle = false,
+  isAdded,
+  isBookmarked,
+  onAdd,
+  onCustomize,
+  onToggleBookmark,
+}) {
   const navigate = useNavigate();
   const pairCount = combo.socks.length;
 
   return (
     <div
-      onClick={() => navigate(combo.detailPath)}
+      onClick={(e) => (isBundle ? navigate(combo.detailPath) : onAdd(combo, e))}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          navigate(combo.detailPath);
+          if (isBundle) {
+            navigate(combo.detailPath);
+          } else {
+            onAdd(combo, e);
+          }
         }
       }}
-      className="group relative rounded-3xl bg-white border border-[#04161d]/15 hover:border-[#04161d] p-5 sm:p-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl flex flex-col justify-between cursor-pointer"
+      className={`group relative rounded-3xl bg-white border p-5 sm:p-6 transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-2xl active:scale-[0.985] flex flex-col justify-between cursor-pointer select-none ${
+        !isBundle && isAdded
+          ? 'border-emerald-500 ring-2 ring-emerald-500/25 shadow-xl'
+          : 'border-[#04161d]/15 hover:border-[#04161d]'
+      }`}
     >
       {/* Top Badges & Wishlist Bookmark */}
       <div className="flex items-center justify-between gap-2 mb-4">
@@ -227,13 +254,24 @@ function ComboCard({ combo, isBundle = false, isAdded, isBookmarked, onAdd, onTo
             )}
           </button>
 
-          <Link
-            to={combo.detailPath}
-            onClick={(e) => e.stopPropagation()}
-            className="py-3.5 px-3.5 rounded-xl border border-gray-200 hover:border-[#04161d] text-[#112340] hover:bg-gray-50 font-mono text-[11px] font-bold uppercase tracking-wider transition-all no-underline shrink-0"
-          >
-            Details
-          </Link>
+          {!isBundle && combo.allowCustomSelection ? (
+            <button
+              type="button"
+              onClick={(e) => onCustomize?.(combo, e)}
+              className="py-3.5 px-3.5 rounded-xl border border-[#068F8F]/40 bg-[#068F8F]/[0.06] hover:bg-[#068F8F] text-[#068F8F] hover:text-white font-mono text-[11px] font-bold uppercase tracking-wider transition-all shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <SlidersHorizontal size={13} />
+              <span>Customize</span>
+            </button>
+          ) : (
+            <Link
+              to={combo.detailPath}
+              onClick={(e) => e.stopPropagation()}
+              className="py-3.5 px-3.5 rounded-xl border border-gray-200 hover:border-[#04161d] text-[#112340] hover:bg-gray-50 font-mono text-[11px] font-bold uppercase tracking-wider transition-all no-underline shrink-0"
+            >
+              Details
+            </Link>
+          )}
         </div>
       </div>
     </div>
@@ -244,6 +282,7 @@ export default function DropSection() {
   const { addItem } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const [addedComboId, setAddedComboId] = useState(null);
+  const [customizingCombo, setCustomizingCombo] = useState(null);
 
   const { data: comboPairsRes, isLoading: loadingPairs } = useGetActiveComboPairsQuery();
   const { data: bundleCombosRes, isLoading: loadingBundles } = useGetActiveBundleCombosQuery();
@@ -271,11 +310,33 @@ export default function DropSection() {
         samplePrice: combo.price,
         price: combo.price,
         category: combo.pairBadge,
+        detailPath: combo.detailPath,
+        ...(combo.pairBadge === '3-PAIR COMBO' && Array.isArray(combo.socks)
+          ? {
+              selectedSocks: combo.socks.slice(0, 3).map((s) => ({
+                id: s.id,
+                name: s.name,
+                image: s.image,
+              })),
+            }
+          : {}),
       },
       'One Size',
       1
     );
     setAddedComboId(combo.id);
+    setTimeout(() => setAddedComboId(null), 2200);
+  };
+
+  const handleOpenCustomize = (combo, e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCustomizingCombo(combo);
+  };
+
+  const handleAddCustomCombo = (payload) => {
+    addItem(payload, 'One Size', 1);
+    setAddedComboId(payload.id);
     setTimeout(() => setAddedComboId(null), 2200);
   };
 
@@ -328,6 +389,7 @@ export default function DropSection() {
                 isAdded={addedComboId === combo.id}
                 isBookmarked={isWishlisted(combo.id)}
                 onAdd={handleAddCombo}
+                onCustomize={handleOpenCustomize}
                 onToggleBookmark={handleToggleBookmark}
               />
             ))}
@@ -390,6 +452,13 @@ export default function DropSection() {
           )}
         </div>
       </div>
+
+      <ComboCustomBuilderModal
+        isOpen={Boolean(customizingCombo)}
+        combo={customizingCombo}
+        onClose={() => setCustomizingCombo(null)}
+        onAddCustomCombo={handleAddCustomCombo}
+      />
     </section>
   );
 }

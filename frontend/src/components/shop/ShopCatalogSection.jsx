@@ -7,8 +7,11 @@ import { normalizeProduct } from '../../utils/normalizeProduct.js';
 
 const LEGACY_CAT_PATTERNS = {
   'arts-of-product': /art\s*of\s*sock/i,
+  '6b18539c562122c207748843': /art\s*of\s*sock/i,
   'color-theory': /colou?r\s*theory/i,
+  '6b18536a562122c207748842': /colou?r\s*theory/i,
   'bamboo-collection': /bamboo/i,
+  '6b18534a562122c207748841': /bamboo/i,
 };
 
 function matchesSelectedCategory(col, selectedCategory) {
@@ -161,15 +164,15 @@ export default function ShopCatalogSection() {
       </div>
 
       {/* Category Filter Pills + Search Bar + Sort Toolbar */}
-      <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto mt-8 sm:mt-10">
-        <div className="bg-white rounded-2xl border border-[#deded8] shadow-xs p-4 sm:p-5 flex flex-col gap-4">
+      <div className="w-[min(100%-24px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto mt-5 sm:mt-10">
+        <div className="bg-white rounded-2xl border border-[#deded8] shadow-xs p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4">
           {/* Top Row: Live Search Bar + Category Select + Sort */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3.5">
             {/* Search Input */}
-            <div className="relative flex-1 max-w-xl">
+            <div className="relative flex-1 lg:max-w-xl">
               <Search
                 size={16}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#068F8F] pointer-events-none"
+                className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-[#068F8F] pointer-events-none"
               />
               <input
                 type="text"
@@ -177,7 +180,7 @@ export default function ShopCatalogSection() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search socks by name, color, SKU, or category..."
                 aria-label="Search products"
-                className="w-full pl-11 pr-10 py-2.5 sm:py-3 rounded-xl bg-[#f7f7f4] border border-[#deded8] focus:border-[#068F8F] focus:bg-white text-xs sm:text-sm text-[#112340] placeholder:text-gray-400 outline-none transition-colors"
+                className="w-full pl-10 sm:pl-11 pr-9 py-2.5 sm:py-3 rounded-xl bg-[#f7f7f4] border border-[#deded8] focus:border-[#068F8F] focus:bg-white text-xs sm:text-sm text-[#112340] placeholder:text-gray-400 outline-none transition-colors"
               />
               {query && (
                 <button
@@ -192,17 +195,17 @@ export default function ShopCatalogSection() {
             </div>
 
             {/* Right Controls: Category Quick Filter Dropdown & Sort By */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#f7f7f4] border border-[#deded8]">
-                <SlidersHorizontal size={14} className="text-[#068F8F]" />
-                <label htmlFor="category-select" className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 rounded-xl bg-[#f7f7f4] border border-[#deded8] min-w-0">
+                <SlidersHorizontal size={13} className="text-[#068F8F] shrink-0" />
+                <label htmlFor="category-select" className="hidden sm:inline text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500 shrink-0">
                   CATEGORY
                 </label>
                 <select
                   id="category-select"
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="border-0 bg-transparent font-mono font-bold text-xs uppercase text-[#112340] outline-none cursor-pointer pr-1"
+                  className="w-full min-w-0 border-0 bg-transparent font-mono font-bold text-[11px] sm:text-xs uppercase text-[#112340] outline-none cursor-pointer pr-1 truncate"
                 >
                   <option value="all">All ({totalCatalogCount})</option>
                   {categories.map((col) => (
@@ -213,15 +216,15 @@ export default function ShopCatalogSection() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#f7f7f4] border border-[#deded8]">
-                <label htmlFor="sort-by" className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 rounded-xl bg-[#f7f7f4] border border-[#deded8] min-w-0">
+                <label htmlFor="sort-by" className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500 shrink-0">
                   SORT
                 </label>
                 <select
                   id="sort-by"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="border-0 bg-transparent font-mono font-bold text-xs uppercase text-[#112340] outline-none cursor-pointer pr-1"
+                  className="w-full min-w-0 border-0 bg-transparent font-mono font-bold text-[11px] sm:text-xs uppercase text-[#112340] outline-none cursor-pointer pr-1 truncate"
                 >
                   <option value="featured">Featured</option>
                   <option value="low">Price: Low to High</option>
@@ -233,12 +236,12 @@ export default function ShopCatalogSection() {
           </div>
 
           {/* Bottom Row: Category Pill Tabs + Live Count */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#ecece6]">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 pt-2.5 sm:pt-3 border-t border-[#ecece6]">
+            <div className="flex items-center sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible pb-0.5 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 type="button"
                 onClick={() => setSelectedCategory('all')}
-                className={`px-4 py-2 rounded-full text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer border whitespace-nowrap shrink-0 ${
                   selectedCategory === 'all'
                     ? 'bg-[#041a20] text-white border-[#041a20] shadow-sm'
                     : 'bg-[#f7f7f4] text-[#112340] border-[#deded8] hover:border-[#068F8F] hover:text-[#068F8F]'
@@ -254,7 +257,7 @@ export default function ShopCatalogSection() {
                     key={col.id}
                     type="button"
                     onClick={() => setSelectedCategory(col.id)}
-                    className={`px-4 py-2 rounded-full text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer border whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'bg-[#068F8F] text-white border-[#068F8F] shadow-sm'
                         : 'bg-[#f7f7f4] text-[#112340] border-[#deded8] hover:border-[#068F8F] hover:text-[#068F8F]'
@@ -268,7 +271,7 @@ export default function ShopCatalogSection() {
               })}
             </div>
 
-            <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-gray-500">
+            <div className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-gray-500">
               SHOWING <span className="text-[#068F8F]">{totalShown}</span> PRODUCTS
             </div>
           </div>

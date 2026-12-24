@@ -12,4 +12,5 @@ export const {
   label: "3 Combo Pair",
   exactCount: 3,
   minCount: 3,
+  enableCustomSelection: true,
 });

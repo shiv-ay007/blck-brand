@@ -20,6 +20,17 @@ const comboPairSchema = new mongoose.Schema(
       default: "",
     },
 
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      default: null,
+    },
+
+    allowCustomSelection: {
+      type: Boolean,
+      default: true,
+    },
+
     products: {
       type: [
         {

@@ -50,6 +50,19 @@ const orderItemSchema = new mongoose.Schema(
       widthCm: { type: Number, default: 15, min: 1 },
       heightCm: { type: Number, default: 10, min: 1 },
     },
+    selectedItems: {
+      type: [
+        {
+          productId: { type: String, default: "" },
+          name: { type: String, trim: true, default: "" },
+          skuCode: { type: String, trim: true, default: "" },
+          categoryName: { type: String, trim: true, default: "" },
+          image: { type: String, default: "" },
+          qty: { type: Number, default: 1, min: 1 },
+        },
+      ],
+      default: [],
+    },
   },
   { _id: false }
 );

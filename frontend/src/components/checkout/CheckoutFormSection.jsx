@@ -23,6 +23,7 @@ import { isValidIndianPincode, lookupIndianPincode } from '../../utils/pincodeLo
 import { loadRazorpayScript } from '../../utils/razorpayLoader.js';
 import { showSweetToast } from '../../utils/sweetToast.jsx';
 import { trackInitiateCheckout, trackPurchase } from '../../utils/metaPixel.js';
+import SelectedSocksChips from '../cart/SelectedSocksChips.jsx';
 import {
   selectCurrentUser,
   selectIsUserAuthenticated,
@@ -303,6 +304,10 @@ export default function CheckoutFormSection() {
       category: line.product.category,
       unitPrice: Number(line.product.samplePrice ?? line.product.price ?? 0),
       image: line.product.image,
+      ...(Array.isArray(line.product?.selectedProductIds) &&
+      line.product.selectedProductIds.length
+        ? { selectedProductIds: line.product.selectedProductIds }
+        : {}),
     }));
 
   const handleApplyCoupon = async () => {
@@ -1019,11 +1024,11 @@ export default function CheckoutFormSection() {
               YOUR ORDER ({itemCount})
             </h2>
 
-            <div className="flex flex-col gap-4 max-h-[320px] overflow-y-auto pr-1">
+            <div className="flex flex-col gap-4 max-h-[380px] overflow-y-auto pr-1 pt-2">
               {lines.map((line) => (
                 <div
-                  className="flex items-center gap-3.5"
-                  key={line.id + line.size}
+                  className="flex items-start gap-3.5"
+                  key={`${line.id}-${line.size}-${line.customKey || line.product?.customKey || ''}`}
                 >
                   <div className="relative w-16 h-16 rounded-xl bg-[#f7f7f4] border border-[#ecece6] p-1.5 flex items-center justify-center shrink-0">
                     <img
@@ -1042,6 +1047,16 @@ export default function CheckoutFormSection() {
                     <p className="text-[11px] font-mono text-gray-500 mt-0.5 mb-0">
                       Size: {line.size} · {getLineWeightGrams(line)}g
                     </p>
+                    {Array.isArray(line.product.selectedSocks) &&
+                    line.product.selectedSocks.length > 0 ? (
+                      <SelectedSocksChips socks={line.product.selectedSocks} compact />
+                    ) : (
+                      line.product.customSelectionText && (
+                        <p className="text-[11px] font-semibold text-[#068F8F] mt-0.5 mb-0 leading-snug">
+                          Picks: {line.product.customSelectionText}
+                        </p>
+                      )
+                    )}
                   </div>
                   <span className="text-sm font-sans font-bold whitespace-nowrap text-[#112340]">
                     {formatINR(line.product.samplePrice * line.qty)}

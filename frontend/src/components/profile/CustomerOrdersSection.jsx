@@ -25,6 +25,7 @@ import {
   useTrackMyReturnMutation,
 } from '../../store/api/returnApi.js';
 import { formatINR } from '../../utils/currency.js';
+import SelectedSocksChips from '../cart/SelectedSocksChips.jsx';
 
 const DELIVERY_STEPS = ['Confirmed', 'Shipped', 'In Transit', 'Out for Delivery', 'Delivered'];
 const ACTIVE_STATUSES = new Set(['Confirmed', 'Processing', 'Shipped', 'In Transit', 'Out for Delivery']);
@@ -680,28 +681,33 @@ export default function CustomerOrdersSection({ mode = 'active' }) {
                         {(order.items || []).map((item, idx) => (
                           <div
                             key={idx}
-                            className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#f7f7f4]/70 border border-[#ecece6]"
+                            className="p-2.5 rounded-xl bg-[#f7f7f4]/70 border border-[#ecece6] space-y-2"
                           >
-                            <div className="flex items-center gap-3 min-w-0">
-                              {item.image && (
-                                <img
-                                  src={item.image}
-                                  alt={item.name}
-                                  className="w-11 h-11 rounded-lg bg-white border border-[#e5e5e0] object-contain p-1 shrink-0"
-                                />
-                              )}
-                              <div className="min-w-0">
-                                <strong className="block text-xs sm:text-sm font-serif text-[#112340] truncate">
-                                  {item.name}
-                                </strong>
-                                <span className="text-[11px] font-mono text-gray-500">
-                                  Size: {item.size} · Qty: {item.qty} · {item.weightGrams}g
-                                </span>
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                {item.image && (
+                                  <img
+                                    src={item.image}
+                                    alt={item.name}
+                                    className="w-11 h-11 rounded-lg bg-white border border-[#e5e5e0] object-contain p-1 shrink-0"
+                                  />
+                                )}
+                                <div className="min-w-0">
+                                  <strong className="block text-xs sm:text-sm font-serif text-[#112340] truncate">
+                                    {item.name}
+                                  </strong>
+                                  <span className="text-[11px] font-mono text-gray-500">
+                                    Size: {item.size} · Qty: {item.qty} · {item.weightGrams}g
+                                  </span>
+                                </div>
                               </div>
+                              <strong className="text-xs sm:text-sm font-mono text-[#112340] shrink-0">
+                                {formatINR(item.lineTotal)}
+                              </strong>
                             </div>
-                            <strong className="text-xs sm:text-sm font-mono text-[#112340] shrink-0">
-                              {formatINR(item.lineTotal)}
-                            </strong>
+                            {Array.isArray(item.selectedItems) && item.selectedItems.length > 0 && (
+                              <SelectedSocksChips socks={item.selectedItems} compact />
+                            )}
                           </div>
                         ))}
                       </div>

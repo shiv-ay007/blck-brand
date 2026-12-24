@@ -6,7 +6,7 @@ import { selectCurrentUser, selectIsUserAuthenticated } from '../../store/authSl
 import BrandLogo from '../common/BrandLogo.jsx';
 import { useCart } from '../../context/CartContext.jsx';
 import { useWishlist } from '../../context/WishlistContext.jsx';
-import { collections } from '../../data/products.js';
+import { useGetCategoriesWithProductsQuery } from '../../store/api/catalogApi.js';
 
 const menuItems = [
   { label: 'Home', to: '/', tag: 'ARCHIVE ENTRY' },
@@ -30,6 +30,12 @@ export default function Header() {
   const mobileMenuRef = useRef(null);
   const [query, setQuery] = useState('');
   const [searchCategory, setSearchCategory] = useState('all');
+
+  const { data: categoriesRes } = useGetCategoriesWithProductsQuery();
+  const collections = (categoriesRes?.data || []).map((col) => ({
+    id: col._id,
+    name: col.name,
+  }));
 
   // Handle scroll state for transparent / solid navbar
   useEffect(() => {

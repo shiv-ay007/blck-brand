@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatINR } from '../../utils/currency.js';
+import SelectedSocksChips from '../cart/SelectedSocksChips.jsx';
 
 export default function CartDrawer() {
   const {
@@ -63,8 +64,11 @@ export default function CartDrawer() {
         {/* Items List */}
         {lines.length ? (
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 md:p-7 flex flex-col gap-4 divide-y divide-gray-200/80">
-            {lines.map((line) => (
-              <div key={line.id + line.size} className="flex gap-4 pt-4 first:pt-0">
+            {lines.map((line) => {
+              const rowCustomKey = line.customKey || line.product?.customKey || '';
+              const itemHref = line.product.detailPath || `/product/${line.product.slug}`;
+              return (
+              <div key={`${line.id}-${line.size}-${rowCustomKey}`} className="flex gap-4 pt-4 first:pt-0">
                 <img
                   src={line.product.image}
                   alt={line.product.name}
@@ -73,7 +77,7 @@ export default function CartDrawer() {
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
                     <Link
-                      to={`/product/${line.product.slug}`}
+                      to={itemHref}
                       onClick={() => setDrawerOpen(false)}
                       className="text-sm font-bold text-[#0f172a] hover:text-[#068F8F] transition-colors truncate block no-underline"
                     >
@@ -82,13 +86,23 @@ export default function CartDrawer() {
                     <small className="text-xs text-gray-500 block mt-0.5 font-mono">
                       {line.size} / {formatINR(line.product.samplePrice)}
                     </small>
+                    {Array.isArray(line.product.selectedSocks) &&
+                    line.product.selectedSocks.length > 0 ? (
+                      <SelectedSocksChips socks={line.product.selectedSocks} compact />
+                    ) : (
+                      line.product.customSelectionText && (
+                        <small className="text-[11px] text-[#068F8F] font-semibold block mt-1 leading-snug">
+                          Picks: {line.product.customSelectionText}
+                        </small>
+                      )
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between mt-2 pt-1">
                     <div className="inline-flex items-center border border-gray-300 rounded-lg overflow-hidden bg-white shadow-2xs">
                       <button
                         type="button"
-                        onClick={() => updateQty(line.id, line.size, line.qty - 1)}
+                        onClick={() => updateQty(line.id, line.size, line.qty - 1, rowCustomKey)}
                         className="w-7 h-7 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors border-none cursor-pointer"
                         aria-label="Decrease quantity"
                       >
@@ -99,7 +113,7 @@ export default function CartDrawer() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => updateQty(line.id, line.size, line.qty + 1)}
+                        onClick={() => updateQty(line.id, line.size, line.qty + 1, rowCustomKey)}
                         className="w-7 h-7 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors border-none cursor-pointer"
                         aria-label="Increase quantity"
                       >
@@ -110,14 +124,15 @@ export default function CartDrawer() {
                     <button
                       type="button"
                       className="text-[11px] text-red-500 hover:text-red-700 font-medium underline border-none bg-transparent cursor-pointer p-0"
-                      onClick={() => removeItem(line.id, line.size)}
+                      onClick={() => removeItem(line.id, line.size, rowCustomKey)}
                     >
                       Remove
                     </button>
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-4">

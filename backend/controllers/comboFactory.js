@@ -47,11 +47,29 @@ const POPULATE_PRODUCTS = {
   populate: { path: "category", select: "name _id" },
 };
 
+const POPULATE_CATEGORY = {
+  path: "category",
+  select: "name _id",
+};
+
+const resolveComboCategoryId = async (categoryInput, products = []) => {
+  if (categoryInput && mongoose.Types.ObjectId.isValid(categoryInput)) {
+    return categoryInput;
+  }
+  const firstId = Array.isArray(products) && products[0] ? products[0] : null;
+  if (!firstId || !mongoose.Types.ObjectId.isValid(firstId)) return null;
+  const firstProduct = await Product.findById(firstId).select("category").lean();
+  return firstProduct?.category || null;
+};
+
 export const createComboController = (
   Model,
-  { label = "Combo", exactCount = null, minCount = 2 }
+  { label = "Combo", exactCount = null, minCount = 2, enableCustomSelection = false }
 ) => {
   const defaultWeight = label.toLowerCase().includes("bundle") ? 500 : 200;
+  const populateSpecs = enableCustomSelection
+    ? [POPULATE_PRODUCTS, POPULATE_CATEGORY]
+    : [POPULATE_PRODUCTS];
 
   const create = async (req, res) => {
     try {
@@ -83,7 +101,7 @@ export const createComboController = (
         defaultWeight
       );
 
-      const doc = await Model.create({
+      const createPayload = {
         name: name.trim(),
         subtitle: subtitle?.trim() || "",
         description: description?.trim() || "",
@@ -93,9 +111,16 @@ export const createComboController = (
         weightGrams,
         shippingDimensions,
         isActive: parseBool(isActive, true),
-      });
+      };
 
-      const populated = await doc.populate(POPULATE_PRODUCTS);
+      if (enableCustomSelection) {
+        createPayload.category = await resolveComboCategoryId(req.body.category, products);
+        createPayload.allowCustomSelection = parseBool(req.body.allowCustomSelection, true);
+      }
+
+      const doc = await Model.create(createPayload);
+
+      const populated = await doc.populate(populateSpecs);
 
       return res.status(201).json({
         success: true,
@@ -122,7 +147,7 @@ export const createComboController = (
 
       if (req.query.all === "true") {
         const items = await Model.find(filter)
-          .populate(POPULATE_PRODUCTS)
+          .populate(populateSpecs)
           .sort({ createdAt: -1 });
 
         return res.status(200).json({
@@ -142,7 +167,7 @@ export const createComboController = (
 
       const [items, total] = await Promise.all([
         Model.find(filter)
-          .populate(POPULATE_PRODUCTS)
+          .populate(populateSpecs)
           .sort({ createdAt: -1 })
           .skip(skip)
           .limit(limit),
@@ -170,7 +195,7 @@ export const createComboController = (
         return res.status(400).json({ success: false, message: `Invalid ${label} ID` });
       }
 
-      const doc = await Model.findOne({ _id: id, isDeleted: false }).populate(POPULATE_PRODUCTS);
+      const doc = await Model.findOne({ _id: id, isDeleted: false }).populate(populateSpecs);
       if (!doc) {
         return res.status(404).json({ success: false, message: `${label} not found` });
       }
@@ -236,6 +261,24 @@ export const createComboController = (
         doc.isActive = parseBool(isActive, doc.isActive);
       }
 
+      if (enableCustomSelection) {
+        if (req.body.category !== undefined) {
+          doc.category = await resolveComboCategoryId(
+            req.body.category,
+            products !== undefined ? products : doc.products
+          );
+        } else if (!doc.category) {
+          doc.category = await resolveComboCategoryId(null, doc.products);
+        }
+
+        if (req.body.allowCustomSelection !== undefined) {
+          doc.allowCustomSelection = parseBool(
+            req.body.allowCustomSelection,
+            doc.allowCustomSelection
+          );
+        }
+      }
+
       if (
         req.body.weightGrams !== undefined ||
         req.body.lengthCm !== undefined ||
@@ -253,7 +296,7 @@ export const createComboController = (
       }
 
       await doc.save();
-      const updated = await doc.populate(POPULATE_PRODUCTS);
+      const updated = await doc.populate(populateSpecs);
 
       return res.status(200).json({
         success: true,

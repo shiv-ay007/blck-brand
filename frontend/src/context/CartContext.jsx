@@ -32,6 +32,15 @@ function toProductSnapshot(item) {
     samplePrice: unitPrice,
     price: unitPrice,
     category: item.category?.name || item.category || 'BLCK',
+    ...(item.detailPath ? { detailPath: item.detailPath } : {}),
+    ...(item.customKey ? { customKey: item.customKey } : {}),
+    ...(Array.isArray(item.selectedProductIds) && item.selectedProductIds.length
+      ? { selectedProductIds: item.selectedProductIds }
+      : {}),
+    ...(Array.isArray(item.selectedSocks) && item.selectedSocks.length
+      ? { selectedSocks: item.selectedSocks }
+      : {}),
+    ...(item.customSelectionText ? { customSelectionText: item.customSelectionText } : {}),
   };
 }
 
@@ -45,6 +54,7 @@ function readInitialCart() {
         id: row.id,
         qty: Math.max(1, Number(row.qty) || 1),
         size: row.size || 'One Size',
+        ...(row.customKey ? { customKey: row.customKey } : {}),
         ...(row.productData ? { productData: row.productData } : {}),
       }));
   } catch {
@@ -80,12 +90,15 @@ export function CartProvider({ children }) {
     if (!matchedProduct) return;
 
     const productSnapshot = staticMatch ? undefined : toProductSnapshot(matchedProduct);
+    const customKey = (isObj && idOrProduct.customKey) || '';
 
     setItems((existing) => {
-      const current = existing.find((row) => row.id === id && row.size === size);
+      const current = existing.find(
+        (row) => row.id === id && row.size === size && (row.customKey || '') === customKey
+      );
       if (current) {
         return existing.map((row) =>
-          row.id === id && row.size === size
+          row.id === id && row.size === size && (row.customKey || '') === customKey
             ? {
                 ...row,
                 qty: row.qty + quantity,
@@ -96,18 +109,25 @@ export function CartProvider({ children }) {
       }
       return [
         ...existing,
-        { id, size, qty: quantity, ...(productSnapshot ? { productData: productSnapshot } : {}) },
+        {
+          id,
+          size,
+          qty: quantity,
+          ...(customKey ? { customKey } : {}),
+          ...(productSnapshot ? { productData: productSnapshot } : {}),
+        },
       ];
     });
 
     const displayImage = matchedProduct.image?.url || matchedProduct.image;
     const unitPrice = Number(matchedProduct.samplePrice ?? matchedProduct.price ?? matchedProduct.salePrice ?? 0);
+    const customLabel = isObj && idOrProduct.customSelectionText ? ` · ${idOrProduct.customSelectionText}` : '';
 
     showSweetToast({
       image: displayImage,
       badge: 'Added to Your Bag',
       title: matchedProduct.name,
-      subtitle: `Size: ${size} · Qty: ${quantity} · ${formatINR(unitPrice * quantity)}`,
+      subtitle: `Size: ${size} · Qty: ${quantity} · ${formatINR(unitPrice * quantity)}${customLabel}`,
       variant: 'cart',
     });
 
@@ -134,7 +154,9 @@ export function CartProvider({ children }) {
 
         if (!staticMatch && !snapshot) return;
 
-        const currentIdx = updated.findIndex((row) => row.id === id && row.size === size);
+        const currentIdx = updated.findIndex(
+          (row) => row.id === id && row.size === size && (row.customKey || '') === (item?.customKey || '')
+        );
         if (currentIdx >= 0) {
           updated[currentIdx] = {
             ...updated[currentIdx],
@@ -142,7 +164,13 @@ export function CartProvider({ children }) {
             ...(snapshot ? { productData: snapshot } : {}),
           };
         } else {
-          updated.push({ id, size, qty: quantity, ...(snapshot ? { productData: snapshot } : {}) });
+          updated.push({
+            id,
+            size,
+            qty: quantity,
+            ...(item?.customKey ? { customKey: item.customKey } : {}),
+            ...(snapshot ? { productData: snapshot } : {}),
+          });
         }
       });
       return updated;
@@ -164,18 +192,20 @@ export function CartProvider({ children }) {
 
   const addToCart = (productOrId, size = 'One Size', qty = 1) => addItem(productOrId, size, qty);
 
-  const updateQty = (id, size, qty) =>
+  const updateQty = (id, size, qty, customKey = '') =>
     setItems((current) =>
       current.map((row) =>
-        row.id === id && row.size === size
+        row.id === id && row.size === size && (row.customKey || '') === (customKey || '')
           ? { ...row, qty: Math.max(1, Number(qty) || 1) }
           : row
       )
     );
 
-  const removeItem = (id, size) =>
+  const removeItem = (id, size, customKey = '') =>
     setItems((current) =>
-      current.filter((row) => !(row.id === id && row.size === size))
+      current.filter(
+        (row) => !(row.id === id && row.size === size && (row.customKey || '') === (customKey || ''))
+      )
     );
 
   const clearCart = () => {

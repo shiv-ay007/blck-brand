@@ -538,6 +538,36 @@ export default function Orders() {
                 </p>
               </div>
 
+              {Array.isArray(shipModalOrder.items) && shipModalOrder.items.length > 0 && (
+                <div className="rounded-xl bg-neutral-50 border border-neutral-200 p-3.5 text-xs space-y-2 max-h-40 overflow-y-auto">
+                  <p className="font-mono font-bold uppercase tracking-wider text-[10px] text-neutral-500">
+                    Packing List
+                  </p>
+                  {shipModalOrder.items.map((item, idx) => (
+                    <div key={`${item.itemId || idx}-ship`} className="space-y-1">
+                      <p className="font-semibold text-black">
+                        {item.name} ×{item.qty}
+                      </p>
+                      {Array.isArray(item.selectedItems) && item.selectedItems.length > 0 && (
+                        <div className="pl-2.5 border-l-2 border-[#028f99]/40 space-y-0.5 text-[11px] text-neutral-600">
+                          {item.selectedItems[0]?.categoryName && (
+                            <p className="font-mono uppercase text-[10px] font-bold text-[#028f99]">
+                              Collection: {item.selectedItems[0].categoryName}
+                            </p>
+                          )}
+                          {item.selectedItems.map((sub, sIdx) => (
+                            <p key={`${sub.productId || sIdx}-ship-sub`}>
+                              • {sub.name}
+                              {sub.skuCode ? ` (${sub.skuCode})` : ''} ×{sub.qty}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-mono font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
                   Delhivery Pickup Warehouse Name
@@ -837,33 +867,80 @@ export default function Orders() {
                     {(activeSelectedOrder.items || []).map((item, idx) => (
                       <div
                         key={`${item.itemId || idx}-${item.name}`}
-                        className="p-3.5 flex items-center justify-between gap-3"
+                        className="p-3.5 space-y-2.5"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {item.image ? (
-                            <img
-                              src={item.image}
-                              alt={item.name}
-                              className="w-11 h-11 rounded-lg object-cover border border-neutral-200 bg-white shrink-0"
-                            />
-                          ) : (
-                            <div className="w-11 h-11 rounded-lg border border-neutral-200 bg-white flex items-center justify-center shrink-0">
-                              <Package size={16} className="text-neutral-400" />
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {item.image ? (
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="w-11 h-11 rounded-lg object-cover border border-neutral-200 bg-white shrink-0"
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-lg border border-neutral-200 bg-white flex items-center justify-center shrink-0">
+                                <Package size={16} className="text-neutral-400" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-black font-bold text-sm truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-xs text-neutral-500 font-mono">
+                                Qty: {item.qty} × ₹{item.unitPrice} · {item.size || 'Free Size'} ·{' '}
+                                {item.weightGrams || 100}g
+                              </p>
                             </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-black font-bold text-sm truncate">
-                              {item.name}
-                            </p>
-                            <p className="text-xs text-neutral-500 font-mono">
-                              Qty: {item.qty} × ₹{item.unitPrice} · {item.size || 'Free Size'} ·{' '}
-                              {item.weightGrams || 100}g
-                            </p>
                           </div>
+                          <p className="font-mono font-bold text-black shrink-0">
+                            ₹{Number(item.lineTotal || 0).toLocaleString('en-IN')}
+                          </p>
                         </div>
-                        <p className="font-mono font-bold text-black shrink-0">
-                          ₹{Number(item.lineTotal || 0).toLocaleString('en-IN')}
-                        </p>
+
+                        {Array.isArray(item.selectedItems) && item.selectedItems.length > 0 && (
+                          <div className="ml-0 sm:ml-14 p-3 rounded-xl bg-white border border-neutral-200 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-600">
+                                Picked Socks ({item.selectedItems.reduce((s, p) => s + (p.qty || 1), 0)} Pairs / Box)
+                              </span>
+                              {item.selectedItems[0]?.categoryName && (
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#028f99]/10 text-[#028f99] border border-[#028f99]/25">
+                                  {item.selectedItems[0].categoryName}
+                                </span>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                              {item.selectedItems.map((sub, sIdx) => (
+                                <div
+                                  key={`${sub.productId || sIdx}-${sub.name}`}
+                                  className="flex items-center gap-2 p-1.5 rounded-lg bg-neutral-50 border border-neutral-200/80 min-w-0"
+                                >
+                                  {sub.image ? (
+                                    <img
+                                      src={sub.image}
+                                      alt={sub.name}
+                                      className="w-8 h-8 rounded object-contain bg-white border border-neutral-200 shrink-0"
+                                    />
+                                  ) : (
+                                    <div className="w-8 h-8 rounded bg-white border border-neutral-200 flex items-center justify-center shrink-0">
+                                      <Package size={12} className="text-neutral-400" />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-neutral-900 truncate">
+                                      {sub.name}
+                                    </p>
+                                    <p className="text-[10px] font-mono text-neutral-500 truncate">
+                                      ×{sub.qty}
+                                      {item.qty > 1 ? ` (Total ×${sub.qty * item.qty})` : ''}
+                                      {sub.skuCode ? ` · ${sub.skuCode}` : ''}
+                                    </p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

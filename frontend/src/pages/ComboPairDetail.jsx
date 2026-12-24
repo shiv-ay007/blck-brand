@@ -8,6 +8,7 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { useGetComboPairByIdQuery } from '../store/api/catalogApi.js';
@@ -19,6 +20,8 @@ import PincodeChecker from '../components/product/PincodeChecker.jsx';
 import SeoHead from '../components/seo/SeoHead.jsx';
 import { buildBreadcrumbSchema, buildProductSchema } from '../utils/seoConfig.js';
 import { trackViewContent } from '../utils/metaPixel.js';
+import { resolveComboCategoryInfo } from '../utils/comboCustomPicker.js';
+import ComboCustomBuilderModal from '../components/home/ComboCustomBuilderModal.jsx';
 
 export default function ComboPairDetail() {
   const { id } = useParams();
@@ -30,6 +33,7 @@ export default function ComboPairDetail() {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [qty, setQty] = useState(1);
+  const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -85,6 +89,26 @@ export default function ComboPairDetail() {
   const price = Number(combo.salePrice ?? 0);
   const compareAt = Number(combo.comparePrice ?? 0);
   const savings = Math.max(0, compareAt - price);
+  const { categoryId, categoryName } = resolveComboCategoryInfo(
+    { detailPath: `/combo-pair/${combo._id}`, collectionName: includedProducts[0]?.category || '' },
+    combo
+  );
+  const allowCustomSelection = combo.allowCustomSelection !== false;
+
+  const comboBuilderData = {
+    id: combo._id,
+    _id: combo._id,
+    name: combo.name,
+    price,
+    compareAt,
+    savings,
+    socks: includedProducts,
+    image: includedProducts[0]?.image || '/assets/blck-monogram.png',
+    detailPath: `/combo-pair/${combo._id}`,
+    categoryId,
+    categoryName,
+    collectionName: categoryName || includedProducts[0]?.category || 'Collection',
+  };
 
   const comboCartPayload = {
     id: combo._id,
@@ -94,7 +118,13 @@ export default function ComboPairDetail() {
     samplePrice: price,
     price,
     category: '3-PAIR COMBO',
+    detailPath: `/combo-pair/${combo._id}`,
     socks: includedProducts,
+    selectedSocks: includedProducts.slice(0, 3).map((s) => ({
+      id: s.id,
+      name: s.name,
+      image: s.image,
+    })),
     pairBadge: '3-PAIR COMBO',
   };
 
@@ -316,9 +346,29 @@ export default function ComboPairDetail() {
             </button>
           </div>
 
+          {allowCustomSelection && (
+            <button
+              type="button"
+              onClick={() => setIsCustomModalOpen(true)}
+              className="mt-3 w-full h-[48px] px-5 rounded-xl border-2 border-[#068F8F] bg-[#068F8F]/[0.06] hover:bg-[#068F8F] text-[#068F8F] hover:text-white font-mono text-xs font-bold uppercase tracking-[0.08em] inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <SlidersHorizontal size={15} />
+              <span>
+                Customize Your 3 Pairs ({categoryName || 'Same Collection'})
+              </span>
+            </button>
+          )}
+
           <PincodeChecker />
         </div>
       </div>
+
+      <ComboCustomBuilderModal
+        isOpen={isCustomModalOpen}
+        combo={comboBuilderData}
+        onClose={() => setIsCustomModalOpen(false)}
+        onAddCustomCombo={(payload) => addItem(payload, 'One Size', qty)}
+      />
     </section>
   );
 }

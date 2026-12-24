@@ -17,6 +17,7 @@ import { useCart } from '../../context/CartContext.jsx';
 import { useValidateCouponMutation } from '../../store/api/orderApi.js';
 import { formatINR } from '../../utils/currency.js';
 import { showSweetToast } from '../../utils/sweetToast.jsx';
+import SelectedSocksChips from './SelectedSocksChips.jsx';
 
 export default function CartDetailsSection() {
   const {
@@ -98,11 +99,11 @@ export default function CartDetailsSection() {
             {lines.map((line) => (
               <div
                 className="rounded-2xl bg-white border border-[#e5e5e0] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 shadow-2xs hover:border-[#7CC5BE] transition-colors"
-                key={line.id + line.size}
+                key={`${line.id}-${line.size}-${line.customKey || line.product?.customKey || ''}`}
               >
                 <div className="flex items-center gap-4 flex-1 min-w-0">
                   <Link
-                    to={`/product/${line.product.slug}`}
+                    to={line.product.detailPath || `/product/${line.product.slug}`}
                     className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-[#f7f7f4] border border-[#ecece6] p-2.5 flex items-center justify-center shrink-0 overflow-hidden"
                   >
                     <img
@@ -117,7 +118,7 @@ export default function CartDetailsSection() {
                       {line.product.category}
                     </span>
                     <Link
-                      to={`/product/${line.product.slug}`}
+                      to={line.product.detailPath || `/product/${line.product.slug}`}
                       className="block font-serif text-lg sm:text-xl font-bold tracking-tight text-[#112340] hover:text-[#068F8F] transition-colors truncate mt-0.5"
                     >
                       {line.product.name}
@@ -125,6 +126,16 @@ export default function CartDetailsSection() {
                     <p className="text-xs font-mono text-gray-500 mt-1 mb-0">
                       Size: <strong className="text-[#112340]">{line.size}</strong> · {formatINR(line.product.samplePrice)} each
                     </p>
+                    {Array.isArray(line.product.selectedSocks) &&
+                    line.product.selectedSocks.length > 0 ? (
+                      <SelectedSocksChips socks={line.product.selectedSocks} />
+                    ) : (
+                      line.product.customSelectionText && (
+                        <p className="text-xs font-semibold text-[#068F8F] mt-1 mb-0">
+                          Custom 3-Pair Picks: {line.product.customSelectionText}
+                        </p>
+                      )
+                    )}
                   </div>
                 </div>
 
@@ -134,7 +145,14 @@ export default function CartDetailsSection() {
                     <button
                       type="button"
                       className="w-8 h-full grid place-items-center text-[#112340] hover:text-[#068F8F] transition-colors cursor-pointer bg-transparent border-0"
-                      onClick={() => updateQty(line.id, line.size, line.qty - 1)}
+                      onClick={() =>
+                        updateQty(
+                          line.id,
+                          line.size,
+                          line.qty - 1,
+                          line.customKey || line.product?.customKey || ''
+                        )
+                      }
                       aria-label="Decrease quantity"
                     >
                       <Minus size={14} />
@@ -145,7 +163,14 @@ export default function CartDetailsSection() {
                     <button
                       type="button"
                       className="w-8 h-full grid place-items-center text-[#112340] hover:text-[#068F8F] transition-colors cursor-pointer bg-transparent border-0"
-                      onClick={() => updateQty(line.id, line.size, line.qty + 1)}
+                      onClick={() =>
+                        updateQty(
+                          line.id,
+                          line.size,
+                          line.qty + 1,
+                          line.customKey || line.product?.customKey || ''
+                        )
+                      }
                       aria-label="Increase quantity"
                     >
                       <Plus size={14} />
@@ -159,7 +184,13 @@ export default function CartDetailsSection() {
                     <button
                       type="button"
                       className="w-8 h-8 rounded-full hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors grid place-items-center cursor-pointer bg-transparent border-0"
-                      onClick={() => removeItem(line.id, line.size)}
+                      onClick={() =>
+                        removeItem(
+                          line.id,
+                          line.size,
+                          line.customKey || line.product?.customKey || ''
+                        )
+                      }
                       aria-label="Remove item"
                     >
                       <Trash2 size={16} />

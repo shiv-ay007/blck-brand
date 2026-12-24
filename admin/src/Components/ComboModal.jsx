@@ -17,6 +17,8 @@ export default function ComboModal({
 }) {
   const [name, setName] = useState('');
   const [categoryFilterId, setCategoryFilterId] = useState('');
+  const [comboCategoryId, setComboCategoryId] = useState('');
+  const [allowCustomSelection, setAllowCustomSelection] = useState(true);
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
@@ -54,6 +56,14 @@ export default function ComboModal({
       setWidthCm(String(combo.shippingDimensions?.widthCm ?? 15));
       setHeightCm(String(combo.shippingDimensions?.heightCm ?? 10));
       setWeightGrams(String(combo.weightGrams ?? (exactProducts ? 200 : 500)));
+      const inferredCatId =
+        combo.category?._id ||
+        combo.category ||
+        combo.products?.[0]?.category?._id ||
+        combo.products?.[0]?.category ||
+        '';
+      setComboCategoryId(inferredCatId);
+      setAllowCustomSelection(combo.allowCustomSelection !== false);
     } else {
       setName('');
       setSelectedProducts([]);
@@ -65,6 +75,8 @@ export default function ComboModal({
       setWidthCm('15');
       setHeightCm('10');
       setWeightGrams(exactProducts ? '200' : '500');
+      setComboCategoryId('');
+      setAllowCustomSelection(true);
     }
     setCategoryFilterId('');
     setProductSearch('');
@@ -150,6 +162,12 @@ export default function ComboModal({
         widthCm: Number(widthCm) || 15,
         heightCm: Number(heightCm) || 10,
       },
+      ...(exactProducts === 3
+        ? {
+            category: comboCategoryId || undefined,
+            allowCustomSelection,
+          }
+        : {}),
     });
   };
 
@@ -392,6 +410,47 @@ export default function ComboModal({
           </div>
 
           {formError && <p className="text-xs text-rose-500 font-mono">{formError}</p>}
+
+          {exactProducts === 3 && (
+            <div className="p-4 bg-[#f7f7f4] border border-[#deded8] rounded-2xl space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-1.5 font-mono">
+                    Collection / Category (For Mix & Match)
+                  </label>
+                  <select
+                    value={comboCategoryId}
+                    onChange={(e) => setComboCategoryId(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs border border-[#deded8] rounded-xl focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white font-medium"
+                  >
+                    <option value="">Auto-detect from 1st default product</option>
+                    {categories.map((cat) => (
+                      <option key={cat._id} value={cat._id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <label className="flex items-start gap-2.5 cursor-pointer pt-4 sm:pt-5">
+                  <input
+                    type="checkbox"
+                    checked={allowCustomSelection}
+                    onChange={(e) => setAllowCustomSelection(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-[#028f99] rounded cursor-pointer"
+                  />
+                  <div>
+                    <span className="block text-xs font-semibold text-neutral-900">
+                      Allow Customer 3-Pair Customization
+                    </span>
+                    <span className="block text-[11px] text-neutral-500 leading-snug">
+                      Let customers swap & pick any 3 socks from this collection
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          )}
 
           {/* Delhivery Box Dimensions & Weight */}
           <ShippingBoxFields

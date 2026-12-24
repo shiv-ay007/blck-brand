@@ -136,7 +136,21 @@ export async function createDelhiveryShipment({
     };
   }
 
-  const productsDesc = order.items.map((item) => `${item.name} x${item.qty}`).join(", ");
+  const productsDesc = order.items
+    .map((item) => {
+      if (
+        item.itemType === "comboPair" &&
+        Array.isArray(item.selectedItems) &&
+        item.selectedItems.length > 0
+      ) {
+        const pickedSummary = item.selectedItems
+          .map((sub) => (sub.qty > 1 ? `${sub.name} x${sub.qty}` : sub.name))
+          .join(" + ");
+        return `${item.name} [${pickedSummary}] x${item.qty}`;
+      }
+      return `${item.name} x${item.qty}`;
+    })
+    .join(", ");
   const totalQty = order.items.reduce((sum, item) => sum + item.qty, 0);
   const cleanPhone = normalizePhone10(order.customerSnapshot?.phone || "");
   const cleanPin = String(order.shippingAddress?.pincode || "").replace(/\D/g, "").slice(0, 6);

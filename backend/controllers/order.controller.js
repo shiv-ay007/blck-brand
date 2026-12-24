@@ -133,6 +133,82 @@ async function createShipmentAfterPayment(order) {
   return true;
 }
 
+const groupSelectedProducts = (orderedProducts = []) => {
+  const grouped = new Map();
+  for (const prod of orderedProducts) {
+    if (!prod?._id) continue;
+    const key = String(prod._id);
+    if (grouped.has(key)) {
+      grouped.get(key).qty += 1;
+    } else {
+      grouped.set(key, {
+        productId: key,
+        name: prod.name || "BLCK Socks",
+        skuCode: prod.skuCode || "",
+        categoryName: prod.category?.name || "",
+        image: prod.image?.url || "",
+        qty: 1,
+      });
+    }
+  }
+  return Array.from(grouped.values());
+};
+
+const resolveComboPairSelectedItems = async (itemDoc, rawSelectedIds) => {
+  const comboCatId = String(
+    itemDoc?.category?._id ||
+      itemDoc?.category ||
+      itemDoc?.products?.[0]?.category?._id ||
+      itemDoc?.products?.[0]?.category ||
+      ""
+  );
+
+  if (Array.isArray(rawSelectedIds) && rawSelectedIds.length > 0) {
+    if (itemDoc?.allowCustomSelection === false) {
+      throw new Error(`"${itemDoc.name}" does not allow custom selection`);
+    }
+    if (rawSelectedIds.length !== 3) {
+      throw new Error(`Please select exactly 3 pairs for "${itemDoc.name}"`);
+    }
+
+    const cleanIds = rawSelectedIds.map((id) => String(id || "").trim());
+    const invalidId = cleanIds.find((id) => !mongoose.Types.ObjectId.isValid(id));
+    if (invalidId) {
+      throw new Error(`Invalid sock selection in "${itemDoc.name}"`);
+    }
+
+    const uniqueIds = [...new Set(cleanIds)];
+    const foundProducts = await Product.find({
+      _id: { $in: uniqueIds },
+      isDeleted: false,
+      isActive: true,
+    })
+      .populate("category", "name _id")
+      .lean();
+
+    const byId = new Map(foundProducts.map((p) => [String(p._id), p]));
+    const orderedProducts = [];
+
+    for (const pid of cleanIds) {
+      const prod = byId.get(pid);
+      if (!prod) {
+        throw new Error(`One or more selected socks in "${itemDoc.name}" are unavailable`);
+      }
+      const prodCatId = String(prod.category?._id || prod.category || "");
+      if (comboCatId && prodCatId !== comboCatId) {
+        throw new Error(
+          `All 3 socks in "${itemDoc.name}" must belong to the same collection`
+        );
+      }
+      orderedProducts.push(prod);
+    }
+
+    return groupSelectedProducts(orderedProducts);
+  }
+
+  return groupSelectedProducts(itemDoc?.products || []);
+};
+
 async function resolveAuthoritativeItems(rawItems) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new Error("Your cart is empty");
@@ -163,7 +239,12 @@ async function resolveAuthoritativeItems(rawItems) {
         unitPrice = Number(itemDoc.price);
       } else {
         itemDoc = await ComboPair.findOne({ _id: rawId, isDeleted: false, isActive: true })
-          .populate("products", "image name")
+          .populate("category", "name _id")
+          .populate({
+            path: "products",
+            select: "image name skuCode category isActive",
+            populate: { path: "category", select: "name _id" },
+          })
           .lean();
         if (itemDoc) {
           itemType = "comboPair";
@@ -209,6 +290,17 @@ async function resolveAuthoritativeItems(rawItems) {
     const itemWeightGrams = weightPerUnit * qty;
     const lineTotal = unitPrice * qty;
 
+    let selectedItems = [];
+    if (itemType === "comboPair" && itemDoc) {
+      selectedItems = await resolveComboPairSelectedItems(
+        itemDoc,
+        row?.selectedProductIds
+      );
+      if (selectedItems[0]?.image) {
+        image = selectedItems[0].image;
+      }
+    }
+
     subtotal += lineTotal;
 
     resolvedItems.push({
@@ -222,6 +314,7 @@ async function resolveAuthoritativeItems(rawItems) {
       lineTotal,
       weightGrams: itemWeightGrams,
       shippingDimensions: itemBox,
+      selectedItems,
     });
   }
 
@@ -473,7 +566,7 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
       );
     }
 
-    // Best-effort product stock decrement for individual products
+    // Best-effort product stock decrement for individual products & combo picks
     for (const line of items) {
       if (line.itemType === "product" && mongoose.Types.ObjectId.isValid(line.itemId)) {
         updates.push(
@@ -482,6 +575,18 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
             { $inc: { stock: -line.qty } }
           )
         );
+      } else if (Array.isArray(line.selectedItems) && line.selectedItems.length > 0) {
+        for (const sub of line.selectedItems) {
+          const decQty = (Number(sub.qty) || 1) * line.qty;
+          if (mongoose.Types.ObjectId.isValid(sub.productId) && decQty > 0) {
+            updates.push(
+              Product.findOneAndUpdate(
+                { _id: sub.productId, stock: { $gte: decQty } },
+                { $inc: { stock: -decQty } }
+              )
+            );
+          }
+        }
       }
     }
 
