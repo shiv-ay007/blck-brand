@@ -127,7 +127,7 @@ export default function Footer() {
 
       {/* Bottom Legal / Copyright Bar */}
       <div className="w-[min(100%-32px,1460px)] sm:w-[min(100%-92px,1460px)] mx-auto border-t border-[#0f4a54] min-h-[80px] py-5 sm:py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-white/60 font-mono text-[10px] font-bold tracking-[0.09em] uppercase">
-        <span>© {new Date().getFullYear()} BLCK. ALL RIGHTS RESERVED.</span>
+        <span>© {new Date().getFullYear()} UNDERWHERE APPAREL PVT LTD. ALL RIGHTS RESERVED.</span>
         <span className="flex items-center gap-1.5">
           <span>MADE FOR THE ONES WHO DON'T FOLLOW.</span>
           <ArrowRight size={13} />

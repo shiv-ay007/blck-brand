@@ -50,6 +50,7 @@ export const baseApi = createApi({
     'Enquiry',
     'Payment',
     'Return',
+    'WhatsApp',
   ],
   endpoints: () => ({}),
 });

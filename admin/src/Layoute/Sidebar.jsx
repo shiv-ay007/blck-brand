@@ -11,6 +11,7 @@ import {
   RotateCcw,
   FileSpreadsheet,
   MessageSquare,
+  MessageCircle,
   Settings,
   LogOut,
   ExternalLink,
@@ -72,6 +73,7 @@ export default function Sidebar({ isCollapsed, onToggle, isMobileOpen, onCloseMo
     { label: 'Returns & Refunds', to: '/returns', icon: RotateCcw },
     { label: 'Reports & Exports', to: '/reports', icon: FileSpreadsheet },
     { label: 'Contact Enquiries', to: '/enquiries', icon: MessageSquare },
+    { label: 'WhatsApp Recovery', to: '/whatsapp-recovery', icon: MessageCircle },
     { label: 'Store Settings', to: '/settings', icon: Settings },
   ];
 

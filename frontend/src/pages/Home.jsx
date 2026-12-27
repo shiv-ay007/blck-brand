@@ -33,8 +33,8 @@ export default function Home() {
         BLCK™ — Premium &amp; Comfortable Streetwear Socks in India
       </h1>
       <HeroSection />
-      <CollectionsSection />
       <DropSection />
+      <CollectionsSection />
       <ProductCardsSection title="All Products" viewAllLink="/shop" />
       <BrandStatsBar />
       <LookbookGallerySection />

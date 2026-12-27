@@ -68,7 +68,7 @@ export default function CollectionsSection() {
   }, [pausedColId, categories]);
 
   return (
-    <section className="relative w-full py-14 sm:py-18 md:py-22 bg-[#7CC5BE] text-[#04161d] font-sans border-t border-black/10">
+    <section className="relative w-full py-14 sm:py-18 md:py-22 bg-[#7CC5BE] text-[#04161d] font-sans border-t border-[#04161d]/15">
       <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 md:px-8 relative z-10">
         
         {/* Main Section Header */}

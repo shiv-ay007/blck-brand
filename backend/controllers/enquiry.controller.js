@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Enquiry from "../models/enquiry.model.js";
+import { sendAdminContactAlert } from "../services/email.service.js";
 
 const escapeRegex = (str = "") => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -28,6 +29,10 @@ export const createEnquiry = async (req, res) => {
       subject: subject.trim(),
       message: message.trim(),
       status: "New",
+    });
+
+    sendAdminContactAlert(enquiry).catch((mailErr) => {
+      console.warn("[Mail] Contact enquiry alert failed:", mailErr.message);
     });
 
     return res.status(201).json({

@@ -15,7 +15,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useCart } from '../../context/CartContext.jsx';
 import { formatINR } from '../../utils/currency.js';
@@ -36,6 +36,8 @@ import {
 } from '../../store/api/customerApi.js';
 import {
   useCreateRazorpayOrderMutation,
+  useGetRecoveryCartQuery,
+  useTrackAbandonedCartMutation,
   useValidateCouponMutation,
   useVerifyRazorpayPaymentMutation,
 } from '../../store/api/orderApi.js';
@@ -77,10 +79,12 @@ export default function CheckoutFormSection() {
     couponShortfall,
     discountAmount,
     finalTotal,
+    addItems,
     clearCart,
   } = useCart();
   const payableTotal = finalTotal + SHIPPING_CHARGE;
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useDispatch();
 
   const isAuthenticated = useSelector(selectIsUserAuthenticated);
@@ -91,6 +95,11 @@ export default function CheckoutFormSection() {
   const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
   const [createRazorpayOrder, { isLoading: isCreatingRzp }] = useCreateRazorpayOrderMutation();
   const [verifyRazorpayPayment, { isLoading: isVerifyingRzp }] = useVerifyRazorpayPaymentMutation();
+  const [trackAbandonedCart] = useTrackAbandonedCartMutation();
+  const recoverToken = searchParams.get('recover') || '';
+  const { data: recoveryRes } = useGetRecoveryCartQuery(recoverToken, {
+    skip: !recoverToken,
+  });
 
   const [form, setForm] = useState(initialForm);
   const [pinLoading, setPinLoading] = useState(false);
@@ -124,6 +133,76 @@ export default function CheckoutFormSection() {
       setSelectedAddressId(def._id);
     }
   }, [isAuthenticated, savedAddresses, selectedAddressId]);
+
+  const syncAbandonedCart = (source = 'checkout_visit', overrideUser = null, extra = {}) => {
+    const userObj = overrideUser || currentUser;
+    if (!userObj?.phone || !lines.length) return;
+
+    const payloadItems = lines.map((line) => ({
+      id: line.id,
+      qty: line.qty,
+      size: line.size || 'Free Size',
+      name: line.product.name,
+      category: line.product.category,
+      unitPrice: Number(line.product.samplePrice ?? line.product.price ?? 0),
+      image: line.product.image,
+      detailPath: line.product.detailPath || '',
+      selectedProductIds: line.product.selectedProductIds || [],
+      selectedSocks: line.product.selectedSocks || [],
+      customSelectionText: line.product.customSelectionText || '',
+    }));
+
+    trackAbandonedCart({
+      customerId: userObj._id || userObj.id,
+      name: `${userObj.firstName || ''} ${userObj.lastName || ''}`.trim() || userObj.name,
+      firstName: userObj.firstName,
+      email: userObj.email,
+      phone: userObj.phone,
+      items: payloadItems,
+      subtotal,
+      couponCode: appliedCoupon?.code || '',
+      source,
+      ...extra,
+    }).catch(() => {});
+  };
+
+  useEffect(() => {
+    const recoveredItems = recoveryRes?.data?.items;
+    if (!recoverToken || !Array.isArray(recoveredItems) || !recoveredItems.length) return;
+
+    if (!lines.length) {
+      const restored = recoveredItems.map((item) => ({
+        id: item.id,
+        _id: item.id,
+        name: item.name,
+        image: item.image,
+        samplePrice: item.unitPrice,
+        price: item.unitPrice,
+        category: item.category || 'BLCK',
+        size: item.size || 'One Size',
+        qty: item.qty || 1,
+        detailPath: item.detailPath || '',
+        customKey: item.selectedProductIds?.length
+          ? `custom:${item.selectedProductIds.join(',')}`
+          : '',
+        selectedProductIds: item.selectedProductIds || [],
+        selectedSocks: item.selectedSocks || [],
+        customSelectionText: item.customSelectionText || '',
+      }));
+      addItems(restored, 'Your Saved Bag is Ready');
+    }
+    if (recoveryRes?.data?.couponCode) {
+      setCouponInput(recoveryRes.data.couponCode);
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('recover');
+    setSearchParams(next, { replace: true });
+  }, [recoveryRes, recoverToken]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !currentUser?.phone || !lines.length) return;
+    syncAbandonedCart('checkout_visit');
+  }, [isAuthenticated, currentUser?._id, currentUser?.phone, lines.length, subtotal]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -226,6 +305,7 @@ export default function CheckoutFormSection() {
       }).unwrap();
 
       dispatch(setCredentials(res.data));
+      syncAbandonedCart('checkout_save', res.data.user);
       showSweetToast({
         image: lines[0]?.product?.image,
         badge: res.data.user.customerId || 'Saved',
@@ -502,6 +582,9 @@ export default function CheckoutFormSection() {
         },
         modal: {
           ondismiss: () => {
+            syncAbandonedCart('razorpay_dismissed', null, {
+              razorpayOrderId: session.razorpayOrderId,
+            });
             showSweetToast({
               image: lines[0]?.product?.image,
               badge: 'Payment Cancelled',
@@ -514,6 +597,9 @@ export default function CheckoutFormSection() {
       });
 
       rzp.on('payment.failed', (failRes) => {
+        syncAbandonedCart('razorpay_dismissed', null, {
+          razorpayOrderId: session.razorpayOrderId,
+        });
         showSweetToast({
           image: lines[0]?.product?.image,
           badge: 'Payment Failed',

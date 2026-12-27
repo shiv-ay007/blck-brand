@@ -18,6 +18,16 @@ import {
 } from "../services/delhivery.service.js";
 import { ensurePaymentRecord } from "../services/payment-record.service.js";
 import {
+  sendAdminNewOrderAlert,
+  sendOrderConfirmationEmail,
+  sendOrderShippedEmail,
+} from "../services/email.service.js";
+import {
+  sendOrderConfirmedWhatsApp,
+  sendOrderShippedWhatsApp,
+} from "../services/aisensy.service.js";
+import { markCustomerCartsRecovered } from "./whatsapp.controller.js";
+import {
   DEFAULT_SHIPPING_BOX,
   DEFAULT_WEIGHT_BY_TYPE,
   computeOrderPackaging,
@@ -592,6 +602,23 @@ export const verifyPaymentAndCreateOrder = async (req, res) => {
 
     await Promise.all(updates);
 
+    sendOrderConfirmationEmail(order).catch((mailErr) => {
+      console.warn("[Mail] Order confirmation email failed:", mailErr.message);
+    });
+    sendAdminNewOrderAlert(order).catch((mailErr) => {
+      console.warn("[Mail] Admin order alert failed:", mailErr.message);
+    });
+    markCustomerCartsRecovered({
+      customerId: customer._id,
+      phone: customer.phone,
+      orderNumber: order.orderNumber,
+    }).catch((recErr) => {
+      console.warn("[AiSensy] Mark cart recovered failed:", recErr.message);
+    });
+    sendOrderConfirmedWhatsApp(order).catch((waErr) => {
+      console.warn("[AiSensy] Order confirmed WhatsApp failed:", waErr.message);
+    });
+
     return res.status(201).json({
       success: true,
       message: shipmentCreated
@@ -844,6 +871,13 @@ export const shipOrderToDelhivery = async (req, res) => {
     applyShipmentToOrder(order, shipment);
 
     await order.save();
+
+    sendOrderShippedEmail(order).catch((mailErr) => {
+      console.warn("[Mail] Order shipped email failed:", mailErr.message);
+    });
+    sendOrderShippedWhatsApp(order).catch((waErr) => {
+      console.warn("[AiSensy] Order shipped WhatsApp failed:", waErr.message);
+    });
 
     return res.status(200).json({
       success: true,

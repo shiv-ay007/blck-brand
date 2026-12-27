@@ -31,6 +31,7 @@ import Discounts from '../Pages/Discounts.jsx';
 import Shipping from '../Pages/Shipping.jsx';
 import Returns from '../Pages/Returns.jsx';
 import Reports from '../Pages/Reports.jsx';
+import WhatsAppRecovery from '../Pages/WhatsAppRecovery.jsx';
 
 function ProtectedRoute({ children }) {
   const dispatch = useDispatch();
@@ -143,6 +144,7 @@ export default function MainRoutes() {
         <Route path="returns" element={<Returns />} />
         <Route path="reports" element={<Reports />} />
         <Route path="enquiries" element={<Enquiries />} />
+        <Route path="whatsapp-recovery" element={<WhatsAppRecovery />} />
         <Route path="settings" element={<Settings />} />
       </Route>
 

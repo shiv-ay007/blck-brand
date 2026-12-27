@@ -38,6 +38,16 @@ export const orderApi = baseApi.injectEndpoints({
     checkDeliveryServiceability: builder.mutation({
       query: (pincode) => `/shipping/serviceability/${encodeURIComponent(pincode)}`,
     }),
+    trackAbandonedCart: builder.mutation({
+      query: (body) => ({
+        url: '/whatsapp/abandoned-cart',
+        method: 'POST',
+        body,
+      }),
+    }),
+    getRecoveryCart: builder.query({
+      query: (token) => `/whatsapp/recover/${encodeURIComponent(token)}`,
+    }),
   }),
 });
 
@@ -48,4 +58,6 @@ export const {
   useGetMyOrdersQuery,
   useTrackMyOrderMutation,
   useCheckDeliveryServiceabilityMutation,
+  useTrackAbandonedCartMutation,
+  useGetRecoveryCartQuery,
 } = orderApi;

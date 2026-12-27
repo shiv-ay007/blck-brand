@@ -15,6 +15,7 @@ import enquiryRoutes from "./enquiry.routes.js";
 import returnRoutes from "./return.routes.js";
 import paymentRoutes from "./payment.routes.js";
 import shippingRoutes from "./shipping.routes.js";
+import whatsappRoutes from "./whatsapp.routes.js";
 
 const router = express.Router();
 
@@ -42,5 +43,6 @@ router.use("/payments", paymentRoutes);
 router.use("/shipping", shippingRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/enquiries", enquiryRoutes);
+router.use("/whatsapp", whatsappRoutes);
 
 export default router;

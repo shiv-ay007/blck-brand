@@ -348,16 +348,16 @@ export default function DropSection() {
 
   return (
     <section
-      className="relative w-full pb-16 sm:pb-20 md:pb-24 bg-[#7CC5BE] text-[#04161d] font-sans overflow-hidden"
+      className="relative w-full pt-14 sm:pt-18 md:pt-22 pb-16 sm:pb-20 md:pb-24 bg-[#7CC5BE] text-[#04161d] font-sans border-t border-black/10 overflow-hidden"
       id="signature-trio"
     >
       <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 md:px-8 relative z-10">
-        {/* 04 // Signature 3-Pair Combos Header */}
+        {/* 01 // Signature 3-Pair Combos Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 sm:pb-8 border-b border-[#04161d]/15 mb-8 sm:mb-12">
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#04161d]/80 mb-2.5">
               <Sparkles size={13} className="text-[#04161d]" />
-              04 // Signature 3-Pair Combos · Daily Rotation Packs
+              01 // Signature 3-Pair Combos · Daily Rotation Packs
             </div>
             <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-[#04161d] m-0 font-serif">
               THE 3-PAIR COMBOS
@@ -400,7 +400,7 @@ export default function DropSection() {
           </div>
         )}
 
-        {/* 05 // Full-Category Bundle Combo Section */}
+        {/* 02 // Full-Category Bundle Combo Section */}
         <div
           id="bundle-combo"
           className="mt-16 sm:mt-20 pt-14 sm:pt-16 border-t border-[#04161d]/15"
@@ -409,7 +409,7 @@ export default function DropSection() {
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#04161d]/80 mb-2.5">
                 <Layers size={13} className="text-[#04161d]" />
-                05 // Full-Category Collector Packs · Complete Rotation
+                02 // Full-Category Collector Packs · Complete Rotation
               </div>
               <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight text-[#04161d] m-0 font-serif">
                 BUNDLE COMBO
