@@ -219,7 +219,7 @@ const resolveComboPairSelectedItems = async (itemDoc, rawSelectedIds) => {
   return groupSelectedProducts(itemDoc?.products || []);
 };
 
-async function resolveAuthoritativeItems(rawItems) {
+export async function resolveAuthoritativeItems(rawItems) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new Error("Your cart is empty");
   }
@@ -639,7 +639,7 @@ export const getMyOrders = async (req, res) => {
   try {
     const orders = await Order.find({
       customer: req.customer._id,
-      "payment.status": "Paid",
+      "payment.status": { $in: ["Paid", "COD"] },
     })
       .sort({ createdAt: -1 })
       .lean();
@@ -664,7 +664,7 @@ export const trackMyOrder = async (req, res) => {
     const order = await Order.findOne({
       _id: id,
       customer: req.customer._id,
-      "payment.status": "Paid",
+      "payment.status": { $in: ["Paid", "COD"] },
     });
 
     if (!order) {
@@ -704,10 +704,10 @@ export const trackMyOrder = async (req, res) => {
   }
 };
 
-// GET /api/orders (Admin Protected) — Strictly shows ONLY Paid orders
+// GET /api/orders (Admin Protected) — Confirmed Paid & COD orders
 export const getAdminOrders = async (req, res) => {
   try {
-    const filter = { "payment.status": "Paid" };
+    const filter = { "payment.status": { $in: ["Paid", "COD"] } };
     const { status, search, tab } = req.query;
 
     if (tab === "ready_to_ship") {
@@ -741,18 +741,21 @@ export const getAdminOrders = async (req, res) => {
 
     const [orders, totalPaid, readyToShip, inTransit, delivered] = await Promise.all([
       Order.find(filter).sort({ createdAt: -1 }).lean(),
-      Order.countDocuments({ "payment.status": "Paid" }),
+      Order.countDocuments({ "payment.status": { $in: ["Paid", "COD"] } }),
       Order.countDocuments({
-        "payment.status": "Paid",
+        "payment.status": { $in: ["Paid", "COD"] },
         "delhivery.isShipped": false,
         orderStatus: { $in: ["Confirmed", "Processing"] },
       }),
       Order.countDocuments({
-        "payment.status": "Paid",
+        "payment.status": { $in: ["Paid", "COD"] },
         "delhivery.isShipped": true,
         orderStatus: { $in: ["Shipped", "In Transit", "Out for Delivery"] },
       }),
-      Order.countDocuments({ "payment.status": "Paid", orderStatus: "Delivered" }),
+      Order.countDocuments({
+        "payment.status": { $in: ["Paid", "COD"] },
+        orderStatus: "Delivered",
+      }),
     ]);
 
     const delhiveryCfg = getDelhiveryConfig();
@@ -786,7 +789,7 @@ export const getAdminOrderById = async (req, res) => {
   try {
     const order = await Order.findOne({
       _id: req.params.id,
-      "payment.status": "Paid",
+      "payment.status": { $in: ["Paid", "COD"] },
     });
 
     if (!order) {
@@ -799,12 +802,12 @@ export const getAdminOrderById = async (req, res) => {
   }
 };
 
-// POST /api/orders/:id/ship (Admin Protected) — Manually ship paid order via Delhivery
+// POST /api/orders/:id/ship (Admin Protected) — Manually ship confirmed order via Delhivery
 export const shipOrderToDelhivery = async (req, res) => {
   try {
     const order = await Order.findOne({
       _id: req.params.id,
-      "payment.status": "Paid",
+      "payment.status": { $in: ["Paid", "COD"] },
     });
 
     if (!order) {
@@ -897,7 +900,7 @@ export const trackAdminOrder = async (req, res) => {
   try {
     const order = await Order.findOne({
       _id: req.params.id,
-      "payment.status": "Paid",
+      "payment.status": { $in: ["Paid", "COD"] },
     });
 
     if (!order) {
@@ -953,7 +956,7 @@ export const updateAdminOrderStatus = async (req, res) => {
 
     const order = await Order.findOne({
       _id: req.params.id,
-      "payment.status": "Paid",
+      "payment.status": { $in: ["Paid", "COD"] },
     });
 
     if (!order) {

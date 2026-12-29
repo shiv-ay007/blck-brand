@@ -33,6 +33,12 @@ export const orderApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Order'],
     }),
+    syncShopfloCatalog: builder.mutation({
+      query: () => ({
+        url: '/orders/shopflo/sync-catalog',
+        method: 'POST',
+      }),
+    }),
   }),
 });
 
@@ -42,4 +48,5 @@ export const {
   useShipOrderToDelhiveryMutation,
   useTrackAdminOrderMutation,
   useUpdateAdminOrderStatusMutation,
+  useSyncShopfloCatalogMutation,
 } = orderApi;

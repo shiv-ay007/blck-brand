@@ -18,7 +18,7 @@ export async function ensurePaymentRecord(order) {
         method: payment.method || "Razorpay Prepaid",
         amountPaise: Math.round(Number(order.pricing?.total || 0) * 100),
         currency: "INR",
-        status: "Paid",
+        status: payment.status === "COD" ? "COD" : "Paid",
         razorpayOrderId: payment.razorpayOrderId,
         razorpayPaymentId: payment.razorpayPaymentId,
         isDummyMode: Boolean(payment.isDummyMode),

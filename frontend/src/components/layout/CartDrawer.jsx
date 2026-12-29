@@ -1,8 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Minus, Plus, X } from 'lucide-react';
+import { ArrowRight, Loader2, Minus, Plus, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext.jsx';
+import {
+  useCreateShopfloSessionMutation,
+  useGetCheckoutModeQuery,
+} from '../../store/api/orderApi.js';
 import { formatINR } from '../../utils/currency.js';
+import { launchShopfloCheckout } from '../../utils/shopfloCheckout.js';
 import SelectedSocksChips from '../cart/SelectedSocksChips.jsx';
 
 export default function CartDrawer() {
@@ -12,9 +17,33 @@ export default function CartDrawer() {
     lines,
     itemCount,
     subtotal,
+    appliedCoupon,
+    couponEligible,
+    finalTotal,
     updateQty,
     removeItem,
   } = useCart();
+  const { data: checkoutModeRes } = useGetCheckoutModeQuery();
+  const [createShopfloSession] = useCreateShopfloSessionMutation();
+  const [isLaunchingCheckout, setIsLaunchingCheckout] = useState(false);
+  const shopfloEnabled = Boolean(checkoutModeRes?.data?.shopfloEnabled);
+
+  const handleDrawerCheckout = async () => {
+    if (!lines.length || isLaunchingCheckout) return;
+    setIsLaunchingCheckout(true);
+    try {
+      await launchShopfloCheckout({
+        lines,
+        couponCode: couponEligible ? appliedCoupon?.code : '',
+        createShopfloSession,
+        backUrl: `${window.location.origin}/cart`,
+        total: finalTotal ?? subtotal,
+        itemCount,
+      });
+    } finally {
+      setIsLaunchingCheckout(false);
+    }
+  };
 
   useEffect(() => {
     if (!drawerOpen) return undefined;
@@ -161,14 +190,29 @@ export default function CartDrawer() {
             <p className="text-[11px] font-mono text-gray-500 m-0">
               Inclusive of all taxes · Free Pan-India delivery
             </p>
-            <Link
-              to="/checkout"
-              onClick={() => setDrawerOpen(false)}
-              className="w-full min-h-[50px] bg-[#041a20] hover:bg-[#068F8F] text-white rounded-xl font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-between px-6 transition-all duration-200 no-underline shadow-md cursor-pointer mt-1"
-            >
-              <span className="text-white">GO TO CHECKOUT</span>
-              <ArrowRight size={16} className="text-white" />
-            </Link>
+            {shopfloEnabled ? (
+              <button
+                type="button"
+                onClick={handleDrawerCheckout}
+                disabled={isLaunchingCheckout}
+                className="w-full min-h-[50px] bg-[#041a20] hover:bg-[#068F8F] disabled:opacity-60 text-white rounded-xl font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-between px-6 transition-all duration-200 shadow-md cursor-pointer mt-1 border-0"
+              >
+                <span className="text-white inline-flex items-center gap-2">
+                  {isLaunchingCheckout && <Loader2 size={15} className="animate-spin" />}
+                  {isLaunchingCheckout ? 'OPENING CHECKOUT...' : 'GO TO CHECKOUT'}
+                </span>
+                <ArrowRight size={16} className="text-white" />
+              </button>
+            ) : (
+              <Link
+                to="/checkout"
+                onClick={() => setDrawerOpen(false)}
+                className="w-full min-h-[50px] bg-[#041a20] hover:bg-[#068F8F] text-white rounded-xl font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-between px-6 transition-all duration-200 no-underline shadow-md cursor-pointer mt-1"
+              >
+                <span className="text-white">GO TO CHECKOUT</span>
+                <ArrowRight size={16} className="text-white" />
+              </Link>
+            )}
             <Link
               to="/cart"
               onClick={() => setDrawerOpen(false)}

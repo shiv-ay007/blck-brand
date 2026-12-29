@@ -43,7 +43,7 @@ const paymentSchema = new mongoose.Schema(
     currency: { type: String, default: "INR" },
     status: {
       type: String,
-      enum: ["Paid", "Partially Refunded", "Refunded"],
+      enum: ["Paid", "COD", "Partially Refunded", "Refunded"],
       default: "Paid",
       index: true,
     },

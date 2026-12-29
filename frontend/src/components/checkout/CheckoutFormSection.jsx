@@ -22,6 +22,7 @@ import { formatINR } from '../../utils/currency.js';
 import { isValidIndianPincode, lookupIndianPincode } from '../../utils/pincodeLookup.js';
 import { loadRazorpayScript } from '../../utils/razorpayLoader.js';
 import { showSweetToast } from '../../utils/sweetToast.jsx';
+import { launchShopfloCheckout } from '../../utils/shopfloCheckout.js';
 import { trackInitiateCheckout, trackPurchase } from '../../utils/metaPixel.js';
 import SelectedSocksChips from '../cart/SelectedSocksChips.jsx';
 import {
@@ -36,6 +37,8 @@ import {
 } from '../../store/api/customerApi.js';
 import {
   useCreateRazorpayOrderMutation,
+  useCreateShopfloSessionMutation,
+  useGetCheckoutModeQuery,
   useGetRecoveryCartQuery,
   useTrackAbandonedCartMutation,
   useValidateCouponMutation,
@@ -96,6 +99,10 @@ export default function CheckoutFormSection() {
   const [createRazorpayOrder, { isLoading: isCreatingRzp }] = useCreateRazorpayOrderMutation();
   const [verifyRazorpayPayment, { isLoading: isVerifyingRzp }] = useVerifyRazorpayPaymentMutation();
   const [trackAbandonedCart] = useTrackAbandonedCartMutation();
+  const { data: checkoutModeRes } = useGetCheckoutModeQuery();
+  const [createShopfloSession] = useCreateShopfloSessionMutation();
+  const [isLaunchingShopflo, setIsLaunchingShopflo] = useState(false);
+  const shopfloEnabled = Boolean(checkoutModeRes?.data?.shopfloEnabled);
   const recoverToken = searchParams.get('recover') || '';
   const { data: recoveryRes } = useGetRecoveryCartQuery(recoverToken, {
     skip: !recoverToken,
@@ -117,7 +124,7 @@ export default function CheckoutFormSection() {
     [lines]
   );
 
-  const isPaying = isCreatingRzp || isVerifyingRzp;
+  const isPaying = isCreatingRzp || isVerifyingRzp || isLaunchingShopflo;
 
   const savedAddresses = currentUser?.shippingAddresses || [];
 
@@ -456,6 +463,48 @@ export default function CheckoutFormSection() {
   const submit = async (event) => {
     event.preventDefault();
     if (!lines.length || isPaying) return;
+
+    if (shopfloEnabled) {
+      setIsLaunchingShopflo(true);
+      try {
+        let activeCouponCode = couponEligible ? appliedCoupon?.code : undefined;
+        if (!appliedCoupon && couponInput.trim()) {
+          try {
+            const valRes = await validateCoupon({
+              code: couponInput.trim().toUpperCase(),
+              subtotal,
+            }).unwrap();
+            setAppliedCoupon(valRes.data);
+            setCouponInput(valRes.data.code);
+            activeCouponCode = valRes.data.code;
+            setCouponError('');
+          } catch (couponErr) {
+            const msg = couponErr?.data?.message || 'Invalid coupon code';
+            setCouponError(msg);
+            showSweetToast({
+              image: lines[0]?.product?.image,
+              badge: 'Coupon Invalid',
+              title: msg,
+              subtitle: 'Fix or clear the promo code to continue',
+              variant: 'wishlist-remove',
+            });
+            return;
+          }
+        }
+
+        await launchShopfloCheckout({
+          lines,
+          couponCode: activeCouponCode || '',
+          createShopfloSession,
+          backUrl: `${window.location.origin}/checkout`,
+          total: payableTotal,
+          itemCount,
+        });
+      } finally {
+        setIsLaunchingShopflo(false);
+      }
+      return;
+    }
 
     if (!isAuthenticated) {
       showSweetToast({
@@ -1097,8 +1146,10 @@ export default function CheckoutFormSection() {
               <span className="text-white inline-flex items-center gap-2">
                 {isPaying && <Loader2 size={16} className="animate-spin" />}
                 {isPaying
-                  ? 'PROCESSING PAYMENT...'
-                  : `PAY NOW VIA RAZORPAY — ${formatINR(payableTotal)}`}
+                  ? 'PROCESSING CHECKOUT...'
+                  : shopfloEnabled
+                    ? `PROCEED TO SMART CHECKOUT — ${formatINR(payableTotal)}`
+                    : `PAY NOW VIA RAZORPAY — ${formatINR(payableTotal)}`}
               </span>
               <ArrowRight size={18} className="text-white" />
             </button>

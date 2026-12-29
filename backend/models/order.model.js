@@ -149,7 +149,7 @@ const orderSchema = new mongoose.Schema(
       },
       status: {
         type: String,
-        enum: ["Paid"],
+        enum: ["Paid", "COD", "Pending"],
         required: true,
         default: "Paid",
       },
@@ -179,6 +179,14 @@ const orderSchema = new mongoose.Schema(
         type: Boolean,
         default: false,
       },
+    },
+    shopflo: {
+      orderId: { type: String, default: "", index: true },
+      checkoutId: { type: String, default: "", index: true },
+      checkoutToken: { type: String, default: "" },
+      sessionId: { type: String, default: "" },
+      gateway: { type: String, default: "" },
+      noteAttributes: { type: Array, default: [] },
     },
     orderStatus: {
       type: String,

@@ -156,6 +156,9 @@ export async function createDelhiveryShipment({
   const cleanPin = String(order.shippingAddress?.pincode || "").replace(/\D/g, "").slice(0, 6);
   const formattedOrderDate = formatDelhiveryDateTime(order.createdAt);
 
+  const isCodOrder = String(order.payment?.status || "").toUpperCase() === "COD";
+  const codAmountValue = isCodOrder ? String(Math.round(Number(order.pricing?.total || 0))) : "0";
+
   const shipmentObj = {
     name: sanitizeDelhiveryText(order.customerSnapshot?.name || "Customer"),
     add: sanitizeDelhiveryText(
@@ -169,9 +172,9 @@ export async function createDelhiveryShipment({
     country: sanitizeDelhiveryText(order.shippingAddress.country || "India"),
     phone: cleanPhone,
     order: order.orderNumber,
-    payment_mode: "Prepaid",
+    payment_mode: isCodOrder ? "COD" : "Prepaid",
     products_desc: sanitizeDelhiveryText(productsDesc).slice(0, 200),
-    cod_amount: "0",
+    cod_amount: codAmountValue,
     total_amount: String(order.pricing?.total || 0),
     seller_name: "BLCK",
     seller_inv: order.orderNumber,

@@ -4,7 +4,6 @@ import Footer from './Footer.jsx';
 import CartDrawer from './CartDrawer.jsx';
 import WishlistDrawer from './WishlistDrawer.jsx';
 import ScrollToTop from '../common/ScrollToTop.jsx';
-import FloatingWhatsApp from '../common/FloatingWhatsApp.jsx';
 
 export default function Layout() {
   return (
@@ -17,7 +16,6 @@ export default function Layout() {
       <Footer />
       <CartDrawer />
       <WishlistDrawer />
-      <FloatingWhatsApp />
     </>
   );
 }

@@ -12,6 +12,7 @@ import {
   Send,
   ShieldCheck,
   Truck,
+  UploadCloud,
   X,
 } from 'lucide-react';
 import StatusBadge from '../Components/StatusBadge.jsx';
@@ -19,12 +20,13 @@ import ShippingBoxFields from '../Components/ShippingBoxFields.jsx';
 import {
   useGetAdminOrdersQuery,
   useShipOrderToDelhiveryMutation,
+  useSyncShopfloCatalogMutation,
   useTrackAdminOrderMutation,
   useUpdateAdminOrderStatusMutation,
 } from '../store/api/orderApi.js';
 
 const ORDER_TABS = [
-  { key: 'all', label: 'All Paid' },
+  { key: 'all', label: 'All Orders' },
   { key: 'ready_to_ship', label: 'Ready to Ship' },
   { key: 'shipped', label: 'Shipped & Transit' },
   { key: 'delivered', label: 'Delivered' },
@@ -94,6 +96,8 @@ export default function Orders() {
     useShipOrderToDelhiveryMutation();
   const [trackAdminOrder] = useTrackAdminOrderMutation();
   const [updateAdminOrderStatus] = useUpdateAdminOrderStatusMutation();
+  const [syncShopfloCatalog, { isLoading: isSyncingShopflo }] =
+    useSyncShopfloCatalogMutation();
 
   const orders = ordersRes?.data || [];
   const stats = ordersRes?.stats || {
@@ -193,6 +197,18 @@ export default function Orders() {
     }
   };
 
+  const handleSyncShopflo = async () => {
+    try {
+      const response = await syncShopfloCatalog().unwrap();
+      toast.success(
+        response?.message ||
+          `Synced ${response?.data?.synced ?? 0} catalog items to Shopflo`
+      );
+    } catch (error) {
+      toast.error(error?.data?.message || 'Failed to sync catalog to Shopflo');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -204,23 +220,35 @@ export default function Orders() {
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-700">
               <ShieldCheck size={13} />
-              Paid Orders Only · Razorpay
+              Confirmed Orders · Prepaid &amp; COD
             </span>
           </div>
           <p className="text-neutral-600 mt-1 text-sm font-medium">
-            Confirmed prepaid orders appear here. Manually ship via Delhivery and sync live AWB tracking.
+            Confirmed prepaid &amp; COD orders appear here. Manually ship via Delhivery and sync live AWB tracking.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="inline-flex items-center gap-2 self-start sm:self-auto px-4 py-2.5 rounded-xl border border-neutral-300 bg-white text-black text-xs font-mono font-bold uppercase tracking-wider hover:bg-neutral-100 transition-colors disabled:opacity-60 cursor-pointer"
-        >
-          <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
-          Refresh Orders
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleSyncShopflo}
+            disabled={isSyncingShopflo}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-teal-700 bg-[#041a20] text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-[#068F8F] transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            <UploadCloud size={14} className={isSyncingShopflo ? 'animate-pulse' : ''} />
+            {isSyncingShopflo ? 'Syncing Shopflo...' : 'Sync Shopflo Catalog'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-neutral-300 bg-white text-black text-xs font-mono font-bold uppercase tracking-wider hover:bg-neutral-100 transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />
+            Refresh Orders
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
@@ -385,9 +413,20 @@ export default function Orders() {
                           ₹{Number(order.pricing?.total || 0).toLocaleString('en-IN')}
                         </p>
                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Paid
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border ${
+                              order.payment?.status === 'COD'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            }`}
+                          >
+                            {order.payment?.status || 'Paid'}
                           </span>
+                          {order.shopflo?.shopfloOrderId && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-teal-50 text-teal-800 border border-teal-200">
+                              Shopflo
+                            </span>
+                          )}
                           {order.payment?.isDummyMode && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-neutral-100 text-neutral-600 border border-neutral-200">
                               Test

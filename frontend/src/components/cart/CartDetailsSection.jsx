@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Loader2,
   Minus,
   Plus,
   RotateCcw,
@@ -14,8 +15,13 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext.jsx';
-import { useValidateCouponMutation } from '../../store/api/orderApi.js';
+import {
+  useCreateShopfloSessionMutation,
+  useGetCheckoutModeQuery,
+  useValidateCouponMutation,
+} from '../../store/api/orderApi.js';
 import { formatINR } from '../../utils/currency.js';
+import { launchShopfloCheckout } from '../../utils/shopfloCheckout.js';
 import { showSweetToast } from '../../utils/sweetToast.jsx';
 import SelectedSocksChips from './SelectedSocksChips.jsx';
 
@@ -34,6 +40,27 @@ export default function CartDetailsSection() {
     updateQty,
     removeItem,
   } = useCart();
+  const { data: checkoutModeRes } = useGetCheckoutModeQuery();
+  const [createShopfloSession] = useCreateShopfloSessionMutation();
+  const [isLaunchingCheckout, setIsLaunchingCheckout] = useState(false);
+  const shopfloEnabled = Boolean(checkoutModeRes?.data?.shopfloEnabled);
+
+  const handleCartCheckout = async () => {
+    if (!lines.length || isLaunchingCheckout) return;
+    setIsLaunchingCheckout(true);
+    try {
+      await launchShopfloCheckout({
+        lines,
+        couponCode: couponEligible ? appliedCoupon?.code : '',
+        createShopfloSession,
+        backUrl: `${window.location.origin}/cart`,
+        total: finalTotal,
+        itemCount,
+      });
+    } finally {
+      setIsLaunchingCheckout(false);
+    }
+  };
 
   const [validateCoupon, { isLoading: isValidatingCoupon }] = useValidateCouponMutation();
   const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
@@ -300,13 +327,28 @@ export default function CartDetailsSection() {
               </strong>
             </div>
 
-            <Link
-              className="h-[52px] w-full rounded-xl inline-flex justify-between items-center px-6 transition-all duration-200 font-mono text-xs font-bold tracking-[0.08em] uppercase whitespace-nowrap bg-[#041a20] hover:bg-[#068F8F] text-white shadow-sm hover:shadow-md no-underline"
-              to="/checkout"
-            >
-              <span className="text-white">CONTINUE TO CHECKOUT</span>
-              <ArrowRight size={17} className="text-white" />
-            </Link>
+            {shopfloEnabled ? (
+              <button
+                type="button"
+                onClick={handleCartCheckout}
+                disabled={isLaunchingCheckout}
+                className="h-[52px] w-full rounded-xl inline-flex justify-between items-center px-6 transition-all duration-200 font-mono text-xs font-bold tracking-[0.08em] uppercase whitespace-nowrap bg-[#041a20] hover:bg-[#068F8F] disabled:opacity-60 text-white shadow-sm hover:shadow-md border-0 cursor-pointer"
+              >
+                <span className="text-white inline-flex items-center gap-2">
+                  {isLaunchingCheckout && <Loader2 size={16} className="animate-spin" />}
+                  {isLaunchingCheckout ? 'OPENING SMART CHECKOUT...' : 'CONTINUE TO CHECKOUT'}
+                </span>
+                <ArrowRight size={17} className="text-white" />
+              </button>
+            ) : (
+              <Link
+                className="h-[52px] w-full rounded-xl inline-flex justify-between items-center px-6 transition-all duration-200 font-mono text-xs font-bold tracking-[0.08em] uppercase whitespace-nowrap bg-[#041a20] hover:bg-[#068F8F] text-white shadow-sm hover:shadow-md no-underline"
+                to="/checkout"
+              >
+                <span className="text-white">CONTINUE TO CHECKOUT</span>
+                <ArrowRight size={17} className="text-white" />
+              </Link>
+            )}
 
             <div className="mt-5 pt-5 border-t border-[#ecece6] grid grid-cols-1 gap-2.5 text-[11px] font-mono text-gray-500">
               <div className="flex items-center gap-2">

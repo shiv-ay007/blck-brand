@@ -48,6 +48,20 @@ export const orderApi = baseApi.injectEndpoints({
     getRecoveryCart: builder.query({
       query: (token) => `/whatsapp/recover/${encodeURIComponent(token)}`,
     }),
+    getCheckoutMode: builder.query({
+      query: () => '/orders/checkout/mode',
+    }),
+    createShopfloSession: builder.mutation({
+      query: (body) => ({
+        url: '/orders/checkout/shopflo-session',
+        method: 'POST',
+        body,
+      }),
+    }),
+    getPublicOrderSummary: builder.query({
+      query: (orderNumber) =>
+        `/orders/public-summary/${encodeURIComponent(orderNumber)}`,
+    }),
   }),
 });
 
@@ -60,4 +74,7 @@ export const {
   useCheckDeliveryServiceabilityMutation,
   useTrackAbandonedCartMutation,
   useGetRecoveryCartQuery,
+  useGetCheckoutModeQuery,
+  useCreateShopfloSessionMutation,
+  useGetPublicOrderSummaryQuery,
 } = orderApi;
