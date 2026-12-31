@@ -52,7 +52,11 @@ export async function launchShopfloCheckout({
       throw new Error('Shopflo checkout URL was not returned');
     }
 
-    window.location.href = checkoutUrl;
+    if (window.Shopflo && window.Shopflo.openFloCheckout) {
+      window.Shopflo.openFloCheckout(checkoutUrl);
+    } else {
+      window.location.href = checkoutUrl;
+    }
     return true;
   } catch (err) {
     showSweetToast({
